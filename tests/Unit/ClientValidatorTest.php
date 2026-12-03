@@ -1,0 +1,125 @@
+<?php
+
+namespace Tests\Unit;
+
+use App\Validator\ClientValidator;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+class ClientValidatorTest extends TestCase
+{
+    private function validRegistration(): array
+    {
+        return [
+            'name' => 'Jan',
+            'surname' => 'Kowalski',
+            'login' => 'jan_kowalski',
+            'password' => 'Haslo1234',
+            'confirmPassword' => 'Haslo1234',
+            'email' => 'jan@example.com',
+            'country' => 'PL',
+            'city' => 'Lublin',
+            'street' => 'Lipowa',
+            'houseNumber' => '12A',
+            'apartmentNumber' => '',
+            'zipCode' => '20-001',
+            'countryCode' => '+48',
+            'phoneNumber' => '600700800',
+        ];
+    }
+
+    public function testValidRegistrationPasses(): void
+    {
+        $validator = new ClientValidator('register');
+
+        $this->assertTrue($validator->validate($this->validRegistration()));
+        $this->assertSame([], $validator->getErrors());
+    }
+
+    public function testPolishCharactersAreAccepted(): void
+    {
+        $data = $this->validRegistration();
+        $data['name'] = 'Łukasz';
+        $data['surname'] = 'Żółkiewski-Śliwa';
+        $data['city'] = 'Bielsko-Biała';
+        $data['street'] = 'Świętego Józefa';
+
+        $validator = new ClientValidator('register');
+
+        $this->assertTrue($validator->validate($data), json_encode($validator->getErrors()));
+    }
+
+    public static function invalidFields(): array
+    {
+        return [
+            'name lowercase' => ['name', 'jan'],
+            'name with digits' => ['name', 'Jan2'],
+            'surname too short' => ['surname', 'K'],
+            'login too short' => ['login', 'abc'],
+            'login with space' => ['login', 'jan kowalski'],
+            'password without uppercase' => ['password', 'haslo1234'],
+            'password too short' => ['password', 'Haslo1'],
+            'email invalid' => ['email', 'jan@'],
+            'city lowercase' => ['city', 'lublin'],
+            'street lowercase' => ['street', 'lipowa'],
+            'house number empty' => ['houseNumber', ''],
+            'apartment number special chars' => ['apartmentNumber', '!!'],
+        ];
+    }
+
+    #[DataProvider('invalidFields')]
+    public function testInvalidFieldIsReported(string $field, string $value): void
+    {
+        $data = $this->validRegistration();
+        $data[$field] = $value;
+
+        $validator = new ClientValidator('register');
+
+        $this->assertFalse($validator->validate($data));
+        $this->assertArrayHasKey($field, $validator->getErrors());
+    }
+
+    public function testMissingFieldIsReported(): void
+    {
+        $data = $this->validRegistration();
+        unset($data['email']);
+
+        $validator = new ClientValidator('register');
+
+        $this->assertFalse($validator->validate($data));
+        $this->assertArrayHasKey('email', $validator->getErrors());
+    }
+
+    public function testOptionalStreetAndApartmentCanBeEmpty(): void
+    {
+        $data = $this->validRegistration();
+        $data['street'] = '';
+        $data['apartmentNumber'] = '';
+
+        $validator = new ClientValidator('register');
+
+        $this->assertTrue($validator->validate($data));
+    }
+
+    public function testUpdateModeDoesNotRequireLoginOrPassword(): void
+    {
+        $data = $this->validRegistration();
+        unset($data['login'], $data['password'], $data['confirmPassword']);
+
+        $validator = new ClientValidator('update');
+
+        $this->assertTrue($validator->validate($data));
+    }
+
+    public function testErrorsAreResetBetweenValidations(): void
+    {
+        $validator = new ClientValidator('register');
+
+        $invalid = $this->validRegistration();
+        $invalid['email'] = 'wrong';
+
+        $this->assertFalse($validator->validate($invalid));
+        $this->assertTrue($validator->validate($this->validRegistration()));
+        $this->assertSame([], $validator->getErrors());
+    }
+}

@@ -130,7 +130,7 @@ class MainController extends BaseController
         );
 
         $this->page->setTitleKey('offer.title');
-        $this->page->setDescriptionKey('meta.description');
+        $this->page->setDescriptionKey('meta.offer');
 
         $this->render('Pages/Main/offer.php', compact('products', 'filters'));
     }

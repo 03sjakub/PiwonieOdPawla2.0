@@ -1,4 +1,4 @@
-# 🌸 Piwonie od Pawła – Online Roots Shop 
+# 🌸 Piwonie od Pawła – Online Roots Shop
 
 **Piwonie od Pawła** is an e-commerce web application dedicated exclusively to selling peony roots. The project was developed using PHP and MySQL, with a focus on clean application architecture, security, and user experience.
 
@@ -12,6 +12,7 @@ The application includes both a customer-facing online store for browsing and pu
 - [Application Architecture](#-application-architecture)
 - [Requirements](#-requirements)
 - [Installation and Configuration](#-installation-and-configuration)
+- [Tests](#-tests)
 - [Security](#-security)
 - [Author](#-author)
 
@@ -153,6 +154,22 @@ Make sure to provide all other required configuration values, including email cr
 ### 5. Run the application
 
 Configure Apache to point to the project directory and open the application in your web browser.
+
+## 🧪 Tests
+
+The project uses PHPUnit. Install it once as a development dependency:
+
+```bash
+composer require --dev phpunit/phpunit
+```
+
+Run the tests:
+
+```bash
+composer test
+```
+
+The tests do not need a database. They cover form validation, delivery costs and cash on delivery fees, cart validation, language and currency selection, routing, helper functions and page descriptions. They also check that Polish and English translations have the same keys and that every view and asset referenced in the code exists.
 
 ## 🔐 Security
 

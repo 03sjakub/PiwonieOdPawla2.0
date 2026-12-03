@@ -7,6 +7,9 @@ vendor/
 *.log
 logs/
 
+config.php
+/.phpunit.cache
+
 cache/
 tmp/
 
