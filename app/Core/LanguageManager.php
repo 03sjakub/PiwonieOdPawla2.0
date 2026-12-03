@@ -9,8 +9,13 @@ class LanguageManager
 
     public function __construct()
     {
-        $this->lang = $_SESSION['user']['lang'] ?? 'pl';
+        $this->lang = self::normalize($_SESSION['user']['lang'] ?? 'pl');
         $this->loadTranslations();
+    }
+
+    private static function normalize($lang): string
+    {
+        return in_array($lang, ['pl', 'en'], true) ? $lang : 'pl';
     }
 
     protected function loadTranslations()
@@ -20,6 +25,7 @@ class LanguageManager
 
     public function getTranslationsForLanguage(string $lang): array
     {
+        $lang = self::normalize($lang);
         return include(__DIR__ . "/../../lang/{$lang}.php");
     }
 
@@ -30,6 +36,7 @@ class LanguageManager
 
     public function setLanguage($lang)
     {
+        $lang = self::normalize($lang);
         $this->lang = $lang;
         $_SESSION['user']['lang'] = $lang;
         $this->loadTranslations();

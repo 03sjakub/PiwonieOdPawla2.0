@@ -13,11 +13,11 @@ class RequestMiddleware implements MiddlewareInterface
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            if (isset($_POST['lang'])) {
+            if (isset($_POST['lang']) && in_array($_POST['lang'], ['pl', 'en'], true)) {
                 $_SESSION['user']['lang'] = $_POST['lang'];
             }
 
-            if (isset($_POST['currency'])) {
+            if (isset($_POST['currency']) && in_array($_POST['currency'], ['PLN', 'EUR'], true)) {
                 $_SESSION['user']['currency'] = $_POST['currency'];
             }
         }
