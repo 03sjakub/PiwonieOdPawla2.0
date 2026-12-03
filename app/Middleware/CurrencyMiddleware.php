@@ -11,7 +11,8 @@ class CurrencyMiddleware implements MiddlewareInterface {
             session_start();
         }
 
-        $_SESSION['user']['currency'] = $_SESSION['user']['currency'] ?? 'PLN';
+        $currency = $_SESSION['user']['currency'] ?? 'PLN';
+        $_SESSION['user']['currency'] = in_array($currency, ['PLN', 'EUR'], true) ? $currency : 'PLN';
 
         $next();
     }
