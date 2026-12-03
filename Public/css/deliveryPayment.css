@@ -1,0 +1,591 @@
+#DoP {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    width: 80%;
+    max-width: 1500px;
+    margin: 30px auto;
+    gap: 35px;
+}
+
+#formularze {
+    width: 50%;
+    min-width: 0;
+}
+
+#address_form,
+#delivery_form,
+#payment_form {
+    width: 100%;
+    max-width: none;
+    margin: 0 auto 25px;
+    padding: 28px;
+    background: #fff;
+    border: 1px solid rgba(116, 0, 0, .07);
+    border-radius: 24px;
+    box-shadow:
+            0 20px 50px rgba(0, 0, 0, .07),
+            0 6px 20px rgba(0, 0, 0, .035);
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+#address_form h2,
+#delivery_form h2,
+#payment_form h2 {
+    margin: 0 0 25px;
+    text-align: center;
+    color: #222;
+    font-size: 28px;
+    font-weight: 700;
+}
+
+#address_form .form-group {
+    position: relative;
+    margin-bottom: 20px;
+}
+
+#address_form .form-group input,
+#address_form .form-group select {
+    width: 100%;
+    height: 56px;
+    padding: 22px 16px 8px;
+    border: 1px solid #dcdfe5;
+    border-radius: 14px;
+    background: #fafbfc;
+    color: #222;
+    font-size: 15px;
+    box-sizing: border-box;
+    transition:
+            border-color .25s ease,
+            background-color .25s ease,
+            box-shadow .25s ease;
+}
+
+#address_form .form-group input:hover,
+#address_form .form-group select:hover {
+    border-color: rgba(116, 0, 0, .35);
+    background: #fff;
+}
+
+#address_form .form-group input:focus,
+#address_form .form-group select:focus {
+    outline: none;
+    border-color: #740000;
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(116, 0, 0, .12);
+}
+
+#address_form .form-group label,
+#address_form .phone-input label {
+    position: absolute;
+    left: 16px;
+    top: 18px;
+    color: #777;
+    font-size: 15px;
+    font-weight: 600;
+    pointer-events: none;
+    transition: .2s ease;
+}
+
+#address_form .form-group input:focus + label,
+#address_form .form-group input:not(:placeholder-shown) + label,
+#address_form .phone-input input:focus + label,
+#address_form .phone-input input:not(:placeholder-shown) + label,
+#address_form .form-group select:focus + label,
+#address_form .form-group select:valid + label {
+    top: 7px;
+    color: #740000;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+#address_form .form-group select {
+    padding-top: 20px;
+    padding-bottom: 8px;
+}
+
+#address_form .phone-wrapper {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+}
+
+#address_form .phone-wrapper select {
+    width: 140px;
+    flex: 0 0 140px;
+    height: 56px;
+    padding: 0 10px;
+}
+
+#address_form .phone-input {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+
+#address_form .phone-input input {
+    width: 100%;
+}
+
+#address_form .error,
+#payment_form .error,
+#delivery_form .error {
+    display: block;
+    margin-top: 8px;
+    margin-bottom: 12px;
+    padding-left: 4px;
+    color: #d93025;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+}
+
+#address_form .form-group input.error-field,
+#address_form .form-group select.error-field {
+    border-color: #d93025;
+    background: #fff4f4;
+}
+
+#delivery_form .radio-group,
+#payment_form .radio-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+#delivery_form label,
+#payment_form label {
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    padding: 12px 15px;
+    border: 1px solid #e2e4e8;
+    border-radius: 14px;
+    background: #fafbfc;
+    color: #444;
+    font-size: 15px;
+    cursor: pointer;
+    transition:
+            border-color .2s ease,
+            background-color .2s ease,
+            box-shadow .2s ease;
+}
+
+#delivery_form label:hover,
+#payment_form label:hover {
+    border-color: rgba(116, 0, 0, .3);
+    background: #fff;
+}
+
+#delivery_form input[type="radio"],
+#payment_form input[type="radio"] {
+    width: 20px;
+    height: 20px;
+    margin: 0 12px 0 0;
+    accent-color: #740000;
+    flex-shrink: 0;
+}
+
+#delivery_form span,
+#payment_form span {
+    margin-left: auto;
+    color: #740000;
+    font-weight: 700;
+}
+
+#payment_form .bank-account {
+    margin: 4px 0 14px;
+    padding: 14px 16px;
+    background: #f9eeee;
+    border-left: 4px solid #740000;
+    border-radius: 10px;
+    color: #222;
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+#payment_form .bank-account[hidden] {
+    display: none;
+}
+
+#payment_form .bank-account strong {
+    color: #000000;
+    font-size: 17px;
+    word-break: break-word;
+}
+
+#koszykWidok {
+    position: sticky;
+    top: 80px;
+    width: 50%;
+    height: auto;
+    z-index: 10;
+}
+
+#koszyk {
+    width: 100%;
+    margin: 0;
+    padding: 25px;
+    background: #fff;
+    border: 1px solid rgba(116, 0, 0, .07);
+    border-radius: 24px;
+    box-shadow:
+            0 20px 50px rgba(0, 0, 0, .07),
+            0 6px 20px rgba(0, 0, 0, .035);
+
+    box-sizing: border-box;
+}
+
+.koszyk-heading {
+    margin: 0 0 20px;
+    color: #222;
+    font-size: 20px;
+    font-weight: 700;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+#koszykTabela {
+    width: 100%;
+    margin-top: 10px;
+    max-height: calc(100vh - 500px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(116, 0, 0, .35) transparent;
+}
+
+.koszyk-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 12px 5px;
+    margin-bottom: 0;
+    border-bottom: 1px solid #eee;
+    box-sizing: border-box;
+}
+
+.koszyk-row:last-child {
+    border-bottom: none;
+}
+
+.koszyk-row.header {
+    font-weight: 700;
+    background: transparent;
+    color: #555;
+}
+
+.koszyk-cell {
+    flex: 1;
+    text-align: center;
+}
+
+.koszyk-cell.obrazek {
+    flex: 0 0 55px;
+    text-align: left;
+}
+
+.koszyk-header {
+    width: 25%;
+    padding: 5px;
+    color: #555;
+    font-weight: 700;
+    text-align: left;
+}
+
+.koszyk-item {
+    display: flex;
+    align-items: center;
+    width: 25%;
+    padding: 5px;
+    color: #333;
+    text-align: left;
+}
+
+.koszyk-item[colspan="4"] {
+    width: 100%;
+    padding: 15px;
+    color: #888;
+    text-align: center;
+}
+
+.koszyk-img {
+    width: 50px;
+    height: 50px;
+    object-fit: cover;
+    margin-right: 12px;
+    border-radius: 10px;
+}
+
+#narzedziaPodsumuwujace {
+    width: 100%;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid #eee;
+    box-sizing: border-box;
+}
+
+#narzedziaPodsumuwujace strong {
+    display: block;
+    margin-bottom: 15px;
+    color: #222;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+#narzedziaPodsumuwujace a {
+    display: block;
+    text-align: center;
+}
+
+#narzedziaPodsumuwujace button,
+#przejdzDoPodsumowania {
+    display: block;
+    width: 100%;
+    padding: 14px 20px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e2ceb6, #efdbba);
+    color: #740000;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(255, 236, 194, 0.67);
+    transition:
+            transform .25s ease,
+            box-shadow .25s ease,
+            background .25s ease;
+}
+
+#narzedziaPodsumuwujace button:hover,
+#przejdzDoPodsumowania:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 28px rgba(255, 236, 194, 0.75);
+    background: linear-gradient(135deg, #efdec8, #fae9d4);
+}
+
+#narzedziaPodsumuwujace button:active,
+#przejdzDoPodsumowania:active {
+    transform: translateY(0);
+}
+
+
+#narzedziaPodsumuwujace .buttonBack {
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+    padding: 13px 20px;
+    border: 1px solid #740000;
+    border-radius: 14px;
+    box-shadow: 0 10px 24px rgba(116, 0, 0, .25);
+    background: linear-gradient(135deg, #740000, #a30000);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+    box-sizing: border-box;
+    cursor: pointer;
+    transition:
+            background .25s ease,
+            color .25s ease,
+            transform .25s ease;
+}
+
+#narzedziaPodsumuwujace .buttonBack:hover {
+    background: linear-gradient(135deg, #9e0000, #d10000);
+    color: #fff;
+    box-shadow: 0 14px 28px rgba(116, 0, 0, .32);
+    transform: translateY(-2px);
+}
+
+@media screen and (max-width: 1290px) {
+    #DoP {
+        width: 90%;
+
+        flex-direction: column;
+
+        gap: 10px;
+    }
+
+    #formularze {
+        width: 100%;
+    }
+
+    #address_form,
+    #delivery_form,
+    #payment_form {
+        width: 100%;
+    }
+
+    #koszykWidok {
+        position: static;
+        width: 100%;
+    }
+
+    #koszyk {
+        width: 100%;
+    }
+
+    #koszykTabela {
+        max-height: 280px;
+    }
+}
+
+@media screen and (max-width: 768px) {
+
+    #DoP {
+        width: 95%;
+        margin-top: 20px;
+    }
+
+    #address_form,
+    #delivery_form,
+    #payment_form,
+    #koszyk {
+        padding: 22px;
+        border-radius: 20px;
+    }
+
+    #address_form h2,
+    #delivery_form h2,
+    #payment_form h2 {
+        font-size: 25px;
+    }
+
+    #delivery_form label,
+    #payment_form label {
+        font-size: 14px;
+    }
+
+    #delivery_form span,
+    #payment_form span {
+        font-size: 14px;
+    }
+
+    #koszykTabela {
+        max-height: 250px;
+    }
+}
+
+@media screen and (max-width: 600px) {
+
+    #DoP {
+        width: 94%;
+        margin-top: 15px;
+        gap: 5px;
+    }
+
+    #address_form,
+    #delivery_form,
+    #payment_form,
+    #koszyk {
+        padding: 18px;
+        border-radius: 18px;
+    }
+
+
+    #address_form h2,
+    #delivery_form h2,
+    #payment_form h2 {
+        margin-bottom: 20px;
+        font-size: 23px;
+    }
+
+
+    #address_form .form-group input,
+    #address_form .form-group select {
+        height: 54px;
+    }
+
+
+    #address_form .phone-wrapper {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    #address_form .phone-wrapper select {
+        width: 100%;
+        flex: none;
+    }
+
+    #address_form .phone-input {
+        width: 100%;
+    }
+
+    #address_form .phone-input input {
+        width: 100%;
+    }
+
+    #delivery_form label,
+    #payment_form label {
+        min-height: 50px;
+        padding: 10px 12px;
+        font-size: 14px;
+    }
+
+    #delivery_form input[type="radio"],
+    #payment_form input[type="radio"] {
+        width: 18px;
+        height: 18px;
+    }
+
+    #koszykWidok {
+        width: 100%;
+    }
+
+    #koszyk {
+        width: 100%;
+    }
+
+    #koszykTabela {
+        max-height: 300px;
+    }
+
+    .koszyk-row {
+        padding: 10px 2px;
+    }
+
+    .koszyk-img {
+        width: 42px;
+        height: 42px;
+        margin-right: 8px;
+    }
+
+    .koszyk-cell.obrazek {
+        flex: 0 0 45px;
+    }
+
+    #narzedziaPodsumuwujace button,
+    #narzedziaPodsumuwujace .buttonBack {
+        padding: 13px 15px;
+    }
+}
+
+@media screen and (max-width: 480px) {
+
+    #address_form,
+    #delivery_form,
+    #payment_form,
+    #koszyk {
+        padding: 16px;
+    }
+
+    #address_form h2,
+    #delivery_form h2,
+    #payment_form h2 {
+        font-size: 21px;
+    }
+
+    #koszykTabela {
+        max-height: 350px;
+    }
+
+    .koszyk-heading {
+        font-size: 17px;
+    }
+}

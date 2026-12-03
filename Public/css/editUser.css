@@ -1,0 +1,172 @@
+.edit-form-user {
+    width: 90%;
+    max-width: 700px;
+    margin: 30px auto 40px;
+    padding: 28px;
+    background: #fff;
+    border: 1px solid rgba(116, 0, 0, .08);
+    border-radius: 24px;
+    box-shadow:
+            0 12px 30px rgba(0, 0, 0, .06),
+            0 4px 12px rgba(0, 0, 0, .03);
+    font-family: Arial, sans-serif;
+    box-sizing: border-box;
+}
+
+.edit-form-user .form-group {
+    position: relative;
+    margin-bottom: 20px;
+}
+
+.edit-form-user label {
+    display: block;
+    margin: 0 0 7px;
+    color: #555;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.edit-form-user input[type="text"],
+.edit-form-user input[type="email"],
+.edit-form-user input[type="tel"],
+.edit-form-user input[type="number"] {
+    display: block;
+    width: 100%;
+    min-height: 46px;
+    padding: 11px 13px;
+    background: #fff;
+    border: 1px solid #d8d8d8;
+    border-radius: 12px;
+    color: #333;
+    font-family: Arial, sans-serif;
+    font-size: 15px;
+    outline: none;
+    box-sizing: border-box;
+    transition:
+            border-color .25s ease,
+            box-shadow .25s ease,
+            background .25s ease;
+}
+
+.edit-form-user input[type="text"]:hover,
+.edit-form-user input[type="email"]:hover,
+.edit-form-user input[type="tel"]:hover,
+.edit-form-user input[type="number"]:hover {
+    border-color: #c5b5a5;
+}
+
+.edit-form-user input[type="text"]:focus,
+.edit-form-user input[type="email"]:focus,
+.edit-form-user input[type="tel"]:focus,
+.edit-form-user input[type="number"]:focus {
+    background: #fff;
+    border-color: #740000;
+    box-shadow: 0 0 0 4px rgba(116, 0, 0, .10);
+}
+
+.edit-form-user button[type="submit"],
+.edit-form-user .btn-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 50px;
+    padding: 0 22px;
+    border: none;
+    border-radius: 14px;
+    font-family: Arial, sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+    text-align: center;
+    text-decoration: none;
+    box-sizing: border-box;
+    cursor: pointer;
+    transition:
+            background .25s ease,
+            box-shadow .25s ease,
+            transform .25s ease;
+}
+
+.edit-form-user button[type="submit"] {
+    background: linear-gradient(135deg, #740000, #a30000);
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(116, 0, 0, .22);
+}
+
+.edit-form-user button[type="submit"]:hover {
+    background: linear-gradient(135deg, #9e0000, #d10000);
+    box-shadow: 0 12px 24px rgba(116, 0, 0, .30);
+    transform: translateY(-2px);
+}
+
+.edit-form-user .btn-back {
+    margin-top: 10px;
+    background: linear-gradient(135deg, #e2ceb6, #efdbba);
+    color: #740000;
+    box-shadow: 0 8px 20px rgba(255, 236, 194, .55);
+}
+
+.edit-form-user .btn-back:hover {
+    background: linear-gradient(135deg, #efdec8, #fae9d4);
+    box-shadow: 0 12px 24px rgba(255, 236, 194, .70);
+    transform: translateY(-2px);
+}
+
+.edit-form-user button[type="submit"]:active,
+.edit-form-user .btn-back:active {
+    transform: translateY(0);
+}
+
+@media screen and (max-width: 768px) {
+    .edit-form-user {
+        width: 90%;
+        margin-top: 20px;
+        margin-bottom: 30px;
+        padding: 22px;
+        border-radius: 20px;
+    }
+
+    .edit-form-user input[type="text"],
+    .edit-form-user input[type="email"],
+    .edit-form-user input[type="tel"],
+    .edit-form-user input[type="number"] {
+        min-height: 44px;
+        font-size: 14px;
+    }
+
+    .edit-form-user button[type="submit"],
+    .edit-form-user .btn-back {
+        min-height: 48px;
+        font-size: 14px;
+    }
+}
+
+@media screen and (max-width: 480px) {
+    .edit-form-user {
+        width: 94%;
+        padding: 18px;
+        border-radius: 18px;
+    }
+
+    .edit-form-user label {
+        font-size: 13px;
+    }
+
+    .edit-form-user input[type="text"],
+    .edit-form-user input[type="email"],
+    .edit-form-user input[type="tel"],
+    .edit-form-user input[type="number"] {
+        min-height: 43px;
+        padding: 10px 11px;
+        border-radius: 11px;
+    }
+
+    .edit-form-user button[type="submit"],
+    .edit-form-user .btn-back {
+        min-height: 48px;
+        border-radius: 13px;
+    }
+}

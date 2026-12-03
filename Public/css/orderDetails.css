@@ -1,0 +1,313 @@
+.order-details {
+    width: 60%;
+    max-width: 1000px;
+    margin: 30px auto;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+.order-details h1 {
+    margin: 0 0 30px;
+    color: #222;
+    font-size: 30px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.order-products h2 {
+    margin: 30px 0 18px;
+    color: #222;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.order-info {
+    margin-bottom: 25px;
+    padding: 26px;
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, .06);
+    border-radius: 24px;
+    box-shadow:
+            0 12px 30px rgba(0, 0, 0, .06),
+            0 4px 12px rgba(0, 0, 0, .03);
+    box-sizing: border-box;
+}
+
+.order-info p {
+    margin: 9px 0;
+    color: #555;
+    font-size: 16px;
+    line-height: 1.55;
+}
+
+.order-info strong {
+    color: #222;
+    font-weight: 700;
+}
+
+.status {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    margin-top: 5px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    box-sizing: border-box;
+}
+
+.status.paid {
+    background: #dff2e5;
+    color: #18733b;
+}
+
+.status.pending {
+    background: #efdbba;
+    color: #740000;
+}
+
+.status.cancelled {
+    background: #fbe1e3;
+    color: #b4232f;
+}
+
+.order-products {
+    display: flex;
+    flex-direction: column;
+    margin-top: 25px;
+}
+
+.product-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    width: 100%;
+    padding: 14px 4px;
+    margin-bottom: 0;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid #ececec;
+    box-sizing: border-box;
+}
+
+.product-item:last-child {
+    border-bottom: none;
+}
+
+.product-column {
+    flex: 1;
+    padding: 0 10px;
+    box-sizing: border-box;
+    text-align: center;
+}
+
+.product-item p {
+    margin: 5px 0;
+    color: #555;
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.product-item strong {
+    color: #222;
+    font-weight: 700;
+}
+
+.back-btn,
+.pdf-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 50px;
+    margin-top: 20px;
+    margin-bottom: 20px;
+    padding: 0 22px;
+    border-radius: 14px;
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+    box-sizing: border-box;
+    cursor: pointer;
+    transition:
+            background .25s ease,
+            box-shadow .25s ease,
+            transform .25s ease;
+}
+
+.back-btn {
+    background: linear-gradient(135deg, #e2ceb6, #efdbba);
+    color: #740000;
+    box-shadow: 0 10px 24px rgba(255, 236, 194, .67);
+}
+
+.back-btn:hover {
+    background: linear-gradient(135deg, #efdec8, #fae9d4);
+    box-shadow: 0 14px 28px rgba(255, 236, 194, .75);
+    transform: translateY(-2px);
+}
+
+.pdf-btn {
+    background: linear-gradient(135deg, #740000, #a30000);
+    color: #fff;
+    box-shadow: 0 10px 24px rgba(116, 0, 0, .25);
+}
+
+.pdf-btn:hover {
+    background: linear-gradient(135deg, #9e0000, #d10000);
+    color: #fff;
+    box-shadow: 0 14px 28px rgba(116, 0, 0, .32);
+    transform: translateY(-2px);
+}
+
+.order-info .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    margin-top: 10px;
+    padding: 0 18px;
+    background: linear-gradient(135deg, #e2ceb6, #efdbba);
+    border-radius: 12px;
+    color: #740000;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    box-sizing: border-box;
+    box-shadow: 0 8px 20px rgba(255, 236, 194, .55);
+    transition:
+            background .25s ease,
+            box-shadow .25s ease,
+            transform .25s ease;
+}
+
+.order-info .btn:hover {
+    background: linear-gradient(135deg, #efdec8, #fae9d4);
+    box-shadow: 0 12px 24px rgba(255, 236, 194, .7);
+    transform: translateY(-2px);
+}
+
+.btn-data-user {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    min-height: 46px;
+    padding: 0 18px;
+    background: linear-gradient(135deg, #740000, #a30000);
+    border: none;
+    border-radius: 12px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    box-shadow: 0 8px 20px rgba(116, 0, 0, .22);
+    cursor: pointer;
+    box-sizing: border-box;
+    transition:
+            background .25s ease,
+            box-shadow .25s ease,
+            transform .25s ease;
+}
+
+.btn-data-user:hover {
+    background: linear-gradient(135deg, #9e0000, #d10000);
+    box-shadow: 0 12px 24px rgba(116, 0, 0, .30);
+    transform: translateY(-2px);
+}
+
+@media (max-width: 1290px) {
+
+    .order-details {
+        width: 80%;
+    }
+}
+
+@media (max-width: 768px) {
+
+    .order-details {
+        width: 90%;
+        margin: 20px auto;
+    }
+
+    .order-details h1 {
+        margin-bottom: 22px;
+        font-size: 26px;
+    }
+
+    .order-products h2 {
+        margin-top: 25px;
+        font-size: 20px;
+    }
+
+    .order-info {
+        padding: 22px 20px;
+        border-radius: 18px;
+    }
+
+    .order-info p,
+    .product-item p {
+        font-size: 15px;
+    }
+
+    .product-item {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+        padding: 14px 0;
+    }
+
+    .product-column {
+        flex: 1;
+        min-width: 0;
+        padding: 3px 4px;
+        text-align: center;
+        box-sizing: border-box;
+    }
+
+    .product-item p {
+        margin: 3px 0;
+        line-height: 1.35;
+    }
+
+    .back-btn,
+    .pdf-btn {
+        width: 100%;
+        margin-top: 10px;
+        margin-bottom: 8px;
+    }
+
+    .order-info .btn,
+    .btn-data-user {
+        width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .order-details {
+        width: 94%;
+    }
+
+    .order-details h1 {
+        font-size: 23px;
+    }
+
+    .order-products h2 {
+        font-size: 18px;
+    }
+
+    .order-info {
+        padding: 20px 16px;
+        border-radius: 16px;
+    }
+
+    .order-info p,
+    .product-item p {
+        font-size: 14px;
+    }
+
+    .status {
+        font-size: 12px;
+    }
+}

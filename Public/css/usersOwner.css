@@ -1,0 +1,49 @@
+.users-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    margin-top: 25px;
+    box-sizing: border-box;
+}
+
+.user-card {
+    width: 60%;
+    padding: 22px;
+    background: #fff;
+    border: 1px solid rgba(116, 0, 0, .08);
+    border-radius: 18px;
+    box-shadow:
+            0 10px 25px rgba(0, 0, 0, .06),
+            0 3px 10px rgba(0, 0, 0, .03);
+    box-sizing: border-box;
+    cursor: pointer;
+    transition:
+            transform .25s ease,
+            box-shadow .25s ease,
+            border-color .25s ease,
+            background-color .25s ease;
+}
+
+.user-card:hover {
+    transform: translateY(-3px);
+    background-color: #fff;
+    border-color: rgba(116, 0, 0, .15);
+    box-shadow:
+            0 14px 30px rgba(0, 0, 0, .09),
+            0 5px 14px rgba(0, 0, 0, .04);
+}
+
+@media screen and (max-width: 768px) {
+    .users-container {
+        gap: 14px;
+        margin-top: 20px;
+    }
+
+    .user-card {
+        width: 90%;
+        padding: 18px;
+        border-radius: 16px;
+    }
+}

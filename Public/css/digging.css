@@ -1,0 +1,258 @@
+.peonies-wrap {
+    width: 80%;
+    max-width: 1200px;
+    margin: 30px auto 40px;
+    font-family: Arial, sans-serif;
+    box-sizing: border-box;
+}
+
+.peonies-wrap h2 {
+    margin: 0 0 20px;
+    color: #222;
+    font-family: Arial, sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: center;
+}
+
+.peonies-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+}
+
+.peonies-header,
+.peonies-row {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    padding: 15px 18px;
+    border-radius: 14px;
+    box-sizing: border-box;
+}
+
+.peonies-header {
+    background: linear-gradient(135deg, #740000, #8f0000);
+    border: 1px solid #740000;
+    color: #fff;
+    font-weight: 700;
+    box-shadow:
+            0 8px 18px rgba(116, 0, 0, .16);
+}
+
+.peonies-row {
+    background: #fff;
+    border: 1px solid rgba(116, 0, 0, .08);
+    box-shadow:
+            0 8px 20px rgba(0, 0, 0, .05),
+            0 3px 10px rgba(0, 0, 0, .02);
+    transition:
+            transform .25s ease,
+            box-shadow .25s ease,
+            border-color .25s ease;
+}
+
+.peonies-row:hover {
+    transform: translateY(-2px);
+    border-color: rgba(116, 0, 0, .14);
+    box-shadow:
+            0 12px 26px rgba(0, 0, 0, .08),
+            0 4px 12px rgba(0, 0, 0, .03);
+}
+
+.peonies-header div,
+.peonies-row div {
+    flex: 1;
+    min-width: 0;
+    padding: 0 8px;
+    color: #444;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.4;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.peonies-header div {
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+}
+
+.peonies-row .name {
+    color: #222;
+    font-weight: 700;
+    text-align: left;
+}
+
+.peonies-row .todo {
+    color: #740000;
+    font-weight: 700;
+}
+
+.pdf-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    margin-top: 20px;
+    padding: 0 22px;
+    background: linear-gradient(135deg, #740000, #a30000);
+    border: none;
+    border-radius: 14px;
+    color: #fff;
+    font-family: Arial, sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+    text-align: center;
+    text-decoration: none;
+    box-shadow:
+            0 8px 20px rgba(116, 0, 0, .22);
+    box-sizing: border-box;
+    cursor: pointer;
+    transition:
+            background .25s ease,
+            box-shadow .25s ease,
+            transform .25s ease;
+}
+
+.pdf-btn:hover {
+    background: linear-gradient(135deg, #9e0000, #d10000);
+    box-shadow:
+            0 12px 24px rgba(116, 0, 0, .30);
+    transform: translateY(-2px);
+}
+
+.pdf-btn:active {
+    transform: translateY(0);
+}
+
+.pdf-btn:focus {
+    outline: none;
+    box-shadow:
+            0 0 0 4px rgba(116, 0, 0, .12),
+            0 8px 20px rgba(116, 0, 0, .22);
+}
+
+@media screen and (max-width: 992px) {
+
+    .peonies-wrap {
+        width: 90%;
+    }
+
+    .peonies-wrap h2 {
+        font-size: 25px;
+    }
+
+    .peonies-header,
+    .peonies-row {
+        padding: 14px;
+    }
+
+    .peonies-header div,
+    .peonies-row div {
+        padding: 0 5px;
+        font-size: 13px;
+    }
+}
+
+@media screen and (max-width: 768px) {
+
+    .peonies-wrap {
+        width: 90%;
+        margin-top: 20px;
+        margin-bottom: 30px;
+    }
+
+    .peonies-wrap h2 {
+        margin-bottom: 18px;
+        font-size: 23px;
+    }
+
+    .peonies-list {
+        gap: 12px;
+    }
+
+    .peonies-header {
+        display: none;
+    }
+
+    .peonies-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding: 18px;
+        border-radius: 16px;
+    }
+
+    .peonies-row:hover {
+        transform: translateY(-2px);
+    }
+
+    .peonies-row div {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        padding: 5px 0;
+        font-size: 14px;
+        text-align: right;
+        border-bottom: 1px solid #eee;
+    }
+
+    .peonies-row div:last-child {
+        border-bottom: none;
+    }
+
+    .peonies-row .name {
+        justify-content: flex-start;
+        padding-bottom: 10px;
+        color: #222;
+        font-size: 16px;
+        text-align: left;
+    }
+
+    .peonies-row .todo {
+        color: #740000;
+    }
+
+    .pdf-btn {
+        width: 100%;
+        margin-top: 15px;
+    }
+}
+
+@media screen and (max-width: 480px) {
+
+    .peonies-wrap {
+        width: 94%;
+    }
+
+    .peonies-wrap h2 {
+        font-size: 21px;
+    }
+
+    .peonies-row {
+        padding: 16px;
+        border-radius: 15px;
+    }
+
+    .peonies-row div {
+        font-size: 13px;
+    }
+
+    .peonies-row .name {
+        font-size: 15px;
+    }
+
+    .pdf-btn {
+        min-height: 46px;
+        font-size: 14px;
+        border-radius: 13px;
+    }
+}

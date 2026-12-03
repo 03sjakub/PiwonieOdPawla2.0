@@ -1,0 +1,448 @@
+.okienka {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: stretch;
+    gap: 25px;
+    width: 90%;
+    max-width: 1200px;
+    margin: 30px auto;
+}
+
+.okienka > .sectionBox {
+    flex: 1 1 calc(50% - 25px);
+    max-width: calc(50% - 13px);
+    box-sizing: border-box;
+}
+
+.okienka > .sectionBox:nth-child(3) {
+    flex: 1 1 100%;
+    max-width: calc(50% - 13px);
+}
+
+.sectionBox {
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    border: none;
+    border-radius: 24px;
+    padding: 26px;
+    margin: 0;
+    box-shadow:
+            0 20px 50px rgba(0, 0, 0, .08),
+            0 6px 20px rgba(0, 0, 0, .04);
+    font-family: Arial, sans-serif;
+    box-sizing: border-box;
+}
+
+.sectionBox h2 {
+    text-align: center;
+    margin: 0 0 25px;
+    color: #222;
+    font-size: 30px;
+    font-weight: 700;
+}
+
+#login-form {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+#login-form .form-group {
+    position: relative;
+    margin-bottom: 10px;
+}
+
+#login-form .form-group input,
+#login-form .form-group select {
+    width: 100%;
+    height: 56px;
+    padding: 22px 16px 8px;
+    border: 1px solid #dcdfe5;
+    border-radius: 14px;
+    background: #fafbfc;
+    color: #222;
+    font-size: 15px;
+    box-sizing: border-box;
+    transition:
+            border-color .25s ease,
+            background .25s ease,
+            box-shadow .25s ease;
+}
+
+#login-form .form-group label {
+    position: absolute;
+    left: 16px;
+    top: 18px;
+    color: #777;
+    font-size: 15px;
+    font-weight: 600;
+    pointer-events: none;
+    transition: .2s ease;
+}
+
+#login-form .form-group input:focus + label,
+#login-form .form-group input:not(:placeholder-shown) + label,
+#login-form .form-group select:focus + label,
+#login-form .form-group select:valid + label {
+    top: 7px;
+    color: #740000;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+#login-form .form-group input:hover,
+#login-form .form-group select:hover {
+    border-color: rgba(116, 0, 0, .35);
+    background: #fff;
+}
+
+#login-form .form-group input:focus,
+#login-form .form-group select:focus {
+    outline: none;
+    border-color: #740000;
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(116, 0, 0, .12);
+}
+
+#login-form .error {
+    display: block;
+    position: relative;
+    width: 100%;
+    margin-top: 8px;
+    margin-bottom: 0;
+    padding-left: 4px;
+    color: #d93025;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+}
+
+#login-form .form-group input.error-field,
+#login-form .form-group select.error-field {
+    border-color: #d93025;
+    background: #fff4f4;
+}
+
+.section-actions {
+    margin-top: auto;
+}
+
+.sectionBox button {
+    display: block;
+    width: 100%;
+    height: 52px;
+    padding: 0 20px;
+    margin-bottom: 12px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #740000, #a30000);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(116, 0, 0, .25);
+    transition:
+            background .25s ease,
+            box-shadow .25s ease,
+            transform .25s ease;
+}
+
+.sectionBox button:hover {
+    background: linear-gradient(135deg, #9e0000, #d10000);
+    box-shadow: 0 14px 28px rgba(116, 0, 0, .32);
+    transform: translateY(-2px);
+}
+
+.sectionBox button.continuebutton {
+    width: 100%;
+    height: 52px;
+    padding: 0 20px;
+    margin-bottom: 12px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e2ceb6, #efdbba);
+    color: #740000;
+    font-size: 16px;
+    font-weight: 700;
+    box-shadow: 0 10px 24px rgba(255, 236, 194, .67);
+    cursor: pointer;
+    transition:
+            background .25s ease,
+            box-shadow .25s ease,
+            transform .25s ease;
+}
+
+.sectionBox button.continuebutton:hover {
+    background: linear-gradient(135deg, #efdec8, #fae9d4);
+    box-shadow: 0 14px 28px rgba(255, 236, 194, .75);
+    transform: translateY(-2px);
+}
+
+.google-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    height: 56px;
+    margin-bottom: 0;
+    border: 1px solid #dcdfe5;
+    border-radius: 14px;
+    background: #fff;
+    color: #333;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, .04);
+    text-decoration: none;
+    transition:
+            background .2s ease,
+            border-color .2s ease,
+            box-shadow .2s ease,
+            transform .2s ease;
+    box-sizing: border-box;
+}
+
+.google-btn:hover {
+    background: #f7f7f7;
+    border-color: #bbb;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, .07);
+    transform: translateY(-1px);
+}
+
+.google-btn img {
+    width: 18px;
+    height: 18px;
+}
+
+.section-actions > button {
+    margin-bottom: 12px;
+}
+
+.section-actions .social-login {
+    margin-top: 0;
+}
+
+.sectionBox p {
+    font-size: 16px;
+    line-height: 1.5;
+    color: #555;
+    margin-top: 0;
+    margin-bottom: 20px;
+}
+
+.buttonLink {
+    text-decoration: none;
+    color: #740000;
+    font-weight: 700;
+}
+
+.buttonLink:hover {
+    text-decoration: underline;
+}
+
+#narzedziaPodsumuwujace .buttonBack {
+    display: block;
+    width: 100%;
+    padding: 13px 20px;
+    margin-bottom: 0;
+    border: 1px solid #740000;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #740000, #a30000);
+    color: #fff;
+    text-align: center;
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: 700;
+    box-sizing: border-box;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(116, 0, 0, .25);
+    transition:
+            background .25s ease,
+            box-shadow .25s ease,
+            transform .25s ease;
+}
+
+#narzedziaPodsumuwujace .buttonBack:hover {
+    background: linear-gradient(135deg, #9e0000, #d10000);
+    box-shadow: 0 14px 28px rgba(116, 0, 0, .32);
+    transform: translateY(-2px);
+}
+
+.forgot-password {
+    text-align: center;
+    margin-top: 20px;
+}
+
+.forgot-password a {
+    color: #740000;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.forgot-password a:hover {
+    text-decoration: underline;
+}
+
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 9999;
+    inset: 0;
+    background: rgba(0,0,0,.5);
+}
+
+.modal-content {
+    background: #fff;
+    max-width: 420px;
+    width: 90%;
+    padding: 30px;
+    border-radius: 20px;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 20px 50px rgba(0,0,0,.2);
+}
+
+.modal-content h3 {
+    margin-top: 0;
+    margin-bottom: 20px;
+}
+
+.modal-content input {
+    width: 100%;
+    height: 52px;
+    border: 1px solid #dcdfe5;
+    border-radius: 14px;
+    padding: 0 15px;
+    margin-bottom: 15px;
+    box-sizing: border-box;
+}
+
+.modal-content button {
+    width: 100%;
+    height: 52px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg,#740000,#a30000);
+    color: white;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.close {
+    position: absolute;
+    right: 15px;
+    top: 10px;
+    font-size: 28px;
+    cursor: pointer;
+}
+
+@media screen and (max-width: 1290px) {
+    .okienka {
+        flex-direction: column;
+
+        width: 90%;
+        max-width: 950px;
+    }
+
+    .okienka > .sectionBox,
+    .okienka > .sectionBox:nth-child(3) {
+        width: 100%;
+        max-width: 100%;
+    }
+}
+
+@media screen and (max-width: 600px) {
+
+    .okienka {
+        width: 94%;
+        gap: 15px;
+        margin-top: 15px;
+    }
+
+    .sectionBox {
+        padding: 18px;
+        border-radius: 18px;
+    }
+
+    .sectionBox h2 {
+        margin-bottom: 20px;
+        font-size: 23px;
+    }
+
+    #login-form .form-group input,
+    #login-form .form-group select {
+        height: 54px;
+    }
+
+    .sectionBox button,
+    .sectionBox button.continuebutton {
+        height: 52px;
+        font-size: 15px;
+    }
+
+    .google-btn {
+        height: 54px;
+        font-size: 15px;
+    }
+
+    .sectionBox p {
+        font-size: 15px;
+    }
+}
+
+@media screen and (max-width: 400px) {
+
+    .okienka {
+        width: 95%;
+    }
+
+    .sectionBox {
+        padding: 16px;
+
+        border-radius: 16px;
+    }
+
+    .sectionBox h2 {
+        font-size: 21px;
+    }
+}
+
+#login-form .input-wrapper {
+    position: relative;
+}
+
+#login-form .input-wrapper input {
+    padding-right: 48px;
+}
+
+#login-form .togglePassword,
+#login-form .togglePassword:hover {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    height: auto;
+    padding: 0;
+    margin: 0;
+    transform: translateY(-50%);
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    cursor: pointer;
+    font-size: 18px;
+    color: #888;
+    transition: color .2s ease;
+}
+
+#login-form .togglePassword:hover {
+    color: #740000;
+}

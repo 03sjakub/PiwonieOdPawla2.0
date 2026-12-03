@@ -1,0 +1,14 @@
+{
+  "require": {
+    "phpmailer/phpmailer": "^6.9",
+    "tecnickcom/tcpdf": "^6.7",
+    "google/apiclient-services": "^0.446.0",
+    "google/apiclient": "^2.19"
+  },
+  "autoload": {
+    "psr-4": {
+      "Config\\": "app/Config/",
+      "App\\": "app/"
+    }
+  }
+}

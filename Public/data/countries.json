@@ -1,0 +1,487 @@
+{
+  "AT": {
+    "name": {
+      "pl": "Austria",
+      "en": "Austria"
+    },
+    "dialCode": "+43",
+    "currency": "EUR",
+    "postalCode": {
+      "format": "NNNN",
+      "regex": "^\\d{4}$"
+    },
+    "delivery": {
+      "inpost": false,
+      "pickup": false,
+      "cashOnDelivery": false
+    }
+  },
+
+  "BE": {
+    "name": {
+      "pl": "Belgia",
+      "en": "Belgium"
+    },
+    "dialCode": "+32",
+    "currency": "EUR",
+    "postalCode": {
+      "format": "NNNN",
+      "regex": "^\\d{4}$"
+    },
+    "delivery": {
+      "inpost": false,
+      "pickup": false,
+      "cashOnDelivery": false
+    }
+  },
+
+  "BG": {
+    "name": {
+      "pl": "Bułgaria",
+      "en": "Bulgaria"
+    },
+    "dialCode": "+359",
+    "currency": "EUR",
+    "postalCode": {
+      "format": "NNNN",
+      "regex": "^\\d{4}$"
+    },
+    "delivery": {
+      "inpost": false,
+      "pickup": false,
+      "cashOnDelivery": false
+    }
+  },
+
+  "HR": {
+    "name": {
+      "pl": "Chorwacja",
+      "en": "Croatia"
+    },
+    "dialCode": "+385",
+    "currency": "EUR",
+    "postalCode": {
+      "format": "NNNNN",
+      "regex": "^\\d{5}$"
+    },
+    "delivery": {
+      "inpost": false,
+      "pickup": false,
+      "cashOnDelivery": false
+    }
+  },
+
+  "CY": {
+    "name": {
+      "pl": "Cypr",
+      "en": "Cyprus"
+    },
+    "dialCode": "+357",
+    "currency": "EUR",
+    "postalCode": {
+      "format": "NNNN",
+      "regex": "^\\d{4}$"
+    },
+    "delivery": {
+      "inpost": false,
+      "pickup": false,
+      "cashOnDelivery": false
+    }
+  },
+
+  "CZ": {
+    "name": {
+      "pl": "Czechy",
+      "en": "Czechia"
+    },
+    "dialCode": "+420",
+    "currency": "EUR",
+    "postalCode": {
+      "format": "NNN NN",
+      "regex": "^\\d{3}\\s?\\d{2}$"
+    },
+    "delivery": {
+      "inpost": false,
+      "pickup": false,
+      "cashOnDelivery": false
+    }
+  },
+
+  "DK": {
+    "name": {
+      "pl": "Dania",
+      "en": "Denmark"
+    },
+    "dialCode": "+45",
+    "currency": "EUR",
+    "postalCode": {
+      "format": "NNNN",
+      "regex": "^\\d{4}$"
+    },
+    "delivery": {
+      "inpost": false,
+      "pickup": false,
+      "cashOnDelivery": false
+    }
+  },
+
+  "EE": {
+    "name": {
+      "pl": "Estonia",
+      "en": "Estonia"
+    },
+    "dialCode": "+372",
+    "currency": "EUR",
+    "postalCode": {
+      "format": "NNNNN",
+      "regex": "^\\d{5}$"
+    },
+    "delivery": {
+      "inpost": false,
+      "pickup": false,
+      "cashOnDelivery": false
+    }
+  },
+
+  "FI": {
+    "name": {
+      "pl": "Finlandia",
+      "en": "Finland"
+    },
+    "dialCode": "+358",
+    "currency": "EUR",
+    "postalCode": {
+      "format": "NNNNN",
+      "regex": "^\\d{5}$"
+    },
+    "delivery": {
+      "inpost": false,
+      "pickup": false,
+      "cashOnDelivery": false
+    }
+  },
+
+  "FR": {
+    "name": {
+      "pl": "Francja",
+      "en": "France"
+    },
+    "dialCode": "+33",
+    "currency": "EUR",
+    "postalCode": {
+      "format": "NNNNN",
+      "regex": "^\\d{5}$"
+    },
+    "delivery": {
+      "inpost": false,
+      "pickup": false,
+      "cashOnDelivery": false
+    }
+  },
+
+  "GR": {
+    "name": {
+      "pl": "Grecja",
+      "en": "Greece"
+    },
+    "dialCode": "+30",
+    "currency": "EUR",
+    "postalCode": {
+      "format": "NNN NN",
+      "regex": "^\\d{3}\\s?\\d{2}$"
+    },
+    "delivery": {
+      "inpost": false,
+      "pickup": false,
+      "cashOnDelivery": false
+    }
+  },
+
+  "ES": {
+    "name": {
+      "pl": "Hiszpania",
+      "en": "Spain"
+    },
+    "dialCode": "+34",
+    "currency": "EUR",
+    "postalCode": {
+      "format": "NNNNN",
+      "regex": "^\\d{5}$"
+    },
+    "delivery": {
+      "inpost": false,
+      "pickup": false,
+      "cashOnDelivery": false
+    }
+  },
+
+  "IE": {
+    "name": {
+      "pl": "Irlandia",
+      "en": "Ireland"
+    },
+    "dialCode": "+353",
+    "currency": "EUR",
+    "postalCode": {
+      "format": "A99 AAAA",
+      "regex": "^[A-Z]\\d{2}\\s?[A-Z0-9]{4}$"
+    },
+    "delivery": {
+      "inpost": false,
+      "pickup": false,
+      "cashOnDelivery": false
+    }
+  },
+
+  "LT": {
+    "name": {
+      "pl": "Litwa",
+      "en": "Lithuania"
+    },
+    "dialCode": "+370",
+    "currency": "EUR",
+    "postalCode": {
+      "format": "LT-NNNNN",
+      "regex": "^(LT-)?\\d{5}$"
+    },
+    "delivery": {
+      "inpost": false,
+      "pickup": false,
+      "cashOnDelivery": false
+    }
+  },
+
+  "LU": {
+    "name": {
+      "pl": "Luksemburg",
+      "en": "Luxembourg"
+    },
+    "dialCode": "+352",
+    "currency": "EUR",
+    "postalCode": {
+      "format": "NNNN",
+      "regex": "^\\d{4}$"
+    },
+    "delivery": {
+      "inpost": false,
+      "pickup": false,
+      "cashOnDelivery": false
+    }
+  },
+
+  "LV": {
+    "name": {
+      "pl": "Łotwa",
+      "en": "Latvia"
+    },
+    "dialCode": "+371",
+    "currency": "EUR",
+    "postalCode": {
+      "format": "LV-NNNN",
+      "regex": "^(LV-)?\\d{4}$"
+    },
+    "delivery": {
+      "inpost": false,
+      "pickup": false,
+      "cashOnDelivery": false
+    }
+  },
+
+  "MT": {
+    "name": {
+      "pl": "Malta",
+      "en": "Malta"
+    },
+    "dialCode": "+356",
+    "currency": "EUR",
+    "postalCode": {
+      "format": "AAA NNNN",
+      "regex": "^[A-Z]{3}\\s?\\d{4}$"
+    },
+    "delivery": {
+      "inpost": false,
+      "pickup": false,
+      "cashOnDelivery": false
+    }
+  },
+
+  "DE": {
+    "name": {
+      "pl": "Niemcy",
+      "en": "Germany"
+    },
+    "dialCode": "+49",
+    "currency": "EUR",
+    "postalCode": {
+      "format": "NNNNN",
+      "regex": "^\\d{5}$"
+    },
+    "delivery": {
+      "inpost": false,
+      "pickup": false,
+      "cashOnDelivery": false
+    }
+  },
+
+  "NL": {
+    "name": {
+      "pl": "Niderlandy",
+      "en": "Netherlands"
+    },
+    "dialCode": "+31",
+    "currency": "EUR",
+    "postalCode": {
+      "format": "NNNN AA",
+      "regex": "^\\d{4}\\s?[A-Z]{2}$"
+    },
+    "delivery": {
+      "inpost": false,
+      "pickup": false,
+      "cashOnDelivery": false
+    }
+  },
+
+  "PL": {
+    "name": {
+      "pl": "Polska",
+      "en": "Poland"
+    },
+    "dialCode": "+48",
+    "currency": "PLN",
+    "postalCode": {
+      "format": "NN-NNN",
+      "regex": "^\\d{2}-\\d{3}$"
+    },
+    "delivery": {
+      "inpost": false,
+      "pickup": true,
+      "cashOnDelivery": true
+    }
+  },
+
+  "PT": {
+    "name": {
+      "pl": "Portugalia",
+      "en": "Portugal"
+    },
+    "dialCode": "+351",
+    "currency": "EUR",
+    "postalCode": {
+      "format": "NNNN-NNN",
+      "regex": "^\\d{4}-\\d{3}$"
+    },
+    "delivery": {
+      "inpost": false,
+      "pickup": false,
+      "cashOnDelivery": false
+    }
+  },
+
+  "RO": {
+    "name": {
+      "pl": "Rumunia",
+      "en": "Romania"
+    },
+    "dialCode": "+40",
+    "currency": "EUR",
+    "postalCode": {
+      "format": "NNNNNN",
+      "regex": "^\\d{6}$"
+    },
+    "delivery": {
+      "inpost": false,
+      "pickup": false,
+      "cashOnDelivery": false
+    }
+  },
+
+  "SK": {
+    "name": {
+      "pl": "Słowacja",
+      "en": "Slovakia"
+    },
+    "dialCode": "+421",
+    "currency": "EUR",
+    "postalCode": {
+      "format": "NNN NN",
+      "regex": "^\\d{3}\\s?\\d{2}$"
+    },
+    "delivery": {
+      "inpost": false,
+      "pickup": false,
+      "cashOnDelivery": false
+    }
+  },
+
+  "SI": {
+    "name": {
+      "pl": "Słowenia",
+      "en": "Slovenia"
+    },
+    "dialCode": "+386",
+    "currency": "EUR",
+    "postalCode": {
+      "format": "NNNN",
+      "regex": "^\\d{4}$"
+    },
+    "delivery": {
+      "inpost": false,
+      "pickup": false,
+      "cashOnDelivery": false
+    }
+  },
+
+  "SE": {
+    "name": {
+      "pl": "Szwecja",
+      "en": "Sweden"
+    },
+    "dialCode": "+46",
+    "currency": "EUR",
+    "postalCode": {
+      "format": "NNN NN",
+      "regex": "^\\d{3}\\s?\\d{2}$"
+    },
+    "delivery": {
+      "inpost": false,
+      "pickup": false,
+      "cashOnDelivery": false
+    }
+  },
+
+  "HU": {
+    "name": {
+      "pl": "Węgry",
+      "en": "Hungary"
+    },
+    "dialCode": "+36",
+    "currency": "EUR",
+    "postalCode": {
+      "format": "NNNN",
+      "regex": "^\\d{4}$"
+    },
+    "delivery": {
+      "inpost": false,
+      "pickup": false,
+      "cashOnDelivery": false
+    }
+  },
+
+  "IT": {
+    "name": {
+      "pl": "Włochy",
+      "en": "Italy"
+    },
+    "dialCode": "+39",
+    "currency": "EUR",
+    "postalCode": {
+      "format": "NNNNN",
+      "regex": "^\\d{5}$"
+    },
+    "delivery": {
+      "inpost": false,
+      "pickup": false,
+      "cashOnDelivery": false
+    }
+  }
+}

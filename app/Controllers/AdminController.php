@@ -1,0 +1,841 @@
+<?php
+
+namespace App\Controllers;
+
+use App\Core\BaseController;
+use App\Entities\Order;
+use App\Entities\OrderingCustomer;
+use App\Managers\ClientManager;
+use App\Managers\CountryManager;
+use App\Managers\MailDataManager;
+use App\Managers\MailManager;
+use App\Managers\OrderManager;
+use App\Managers\OrderingCustomerManager;
+use App\Managers\OrderItemsManager;
+use App\Managers\PdfManager;
+use App\Managers\StorageManager;
+use http\Params;
+
+class AdminController extends BaseController
+{
+    public function __construct(
+        \App\Core\Page $page,
+        \App\Core\LanguageManager $langManager,
+        \App\Core\CurrencyManager $currencyManager,
+        StorageManager $storageManager,
+        OrderItemsManager $orderItemsManager,
+        OrderingCustomerManager $orderingCustomerManager,
+        OrderManager $orderManager,
+        PdfManager $pdfManager,
+        MailManager $mailManager,
+        MailDataManager $mailDataManager,
+        ClientManager $clientManager,
+        CountryManager $countryManager
+    ) {
+        parent::__construct($page, $langManager, $currencyManager);
+
+        $this->storageManager = $storageManager;
+        $this->orderItemsManager = $orderItemsManager;
+        $this->orderingCustomerManager = $orderingCustomerManager;
+        $this->orderManager = $orderManager;
+        $this->pdfManager = $pdfManager;
+        $this->mailManager = $mailManager;
+        $this->mailDataManager = $mailDataManager;
+        $this->clientManager = $clientManager;
+        $this->countryManager = $countryManager;
+    }
+    public function handle(string $action): void
+    {
+        switch ($action) {
+            case 'dodajProdukt':
+                $this->addProduct();
+                break;
+            case 'edytujProdukt':
+                $this->EditProduct();
+                break;
+            case 'edytujUzytkownika':
+                $this->editUser();
+                break;
+            case 'edytujZamowienie':
+                $this->editOrder();
+                break;
+            case 'historiaZamowienOwner':
+                $this->showOrderHistoryOwner();
+                break;
+            case 'orders':
+                $this->showOrders();
+                break;
+            case 'szczegolyZamowieniaOwner':
+                $this->showOrderDetailsOwner();
+                break;
+            case 'digging':
+                $this->digging();
+                break;
+            case 'diggingPdf':
+                $this->showDiggingPdf();
+                break;
+            case 'szybkiKoszyk':
+                $this->fastCart();
+                break;
+            case 'usunProdukt':
+                $this->deleteProduct();
+                break;
+            case 'uzytkownicy':
+                $this->showUsers();
+                break;
+            case 'updateVisibility':
+                $this->updateVisibility();
+                break;
+        }
+    }
+
+    private function showOrders(): void
+    {
+        $this->page->assets()->loadCss("Public/css/ordersOwner.css");
+        $this->page->assets()->loadJs("Public/js/ordersOwner.js");
+
+        $this->authorize();
+
+        $filters = [
+            'statusOrder'  => $_POST['statusOrder'] ?? '',
+            'paymentMethod' => $_POST['paymentMethod'] ?? '',
+            'statusPayment' => $_POST['statusPayment'] ?? '',
+            'orderYear'     => $_POST['orderYear'] ?? '26',
+            'search'        => $_POST['search'] ?? ''
+        ];
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (isset($_POST['ajax']) && $_POST['ajax'] === 'orders_filter') {
+
+                $result = $this->orderManager->getAllOrders($filters);
+
+                $this->renderOrdersListAjax($result);
+
+                exit;
+            }
+
+            if (isset($_POST['delete_order'])) {
+
+                $this->orderManager->deleteOrder(
+                    (int)$_POST['delete_order']
+                );
+            }
+
+            elseif (
+                isset($_POST['bulk_update']) &&
+                !empty($_POST['selected_orders']) &&
+                !empty($_POST['bulk_status'])
+            ) {
+
+                $status = $_POST['bulk_status'];
+
+                foreach ($_POST['selected_orders'] as $orderId) {
+
+                    $orderId = (int)$orderId;
+
+                    $changed = $this->orderManager->updateOrderStatus(
+                        $orderId,
+                        $status
+                    );
+
+                    if (!$changed) {
+                        continue;
+                    }
+
+                    $order = $this->orderManager->getOrder($orderId);
+
+                    $orderingCustomer =
+                        $this->orderingCustomerManager
+                            ->getOrderingCustomerByOrderId($orderId);
+
+                    if ($orderingCustomer) {
+
+                        $orderingCustomer->setOrderId($orderId);
+
+                        $this->sendStatusMail(
+                            $status,
+                            $order,
+                            $orderingCustomer
+                        );
+                    }
+                }
+            }
+        }
+
+        $result = $this->orderManager->getAllOrders($filters);
+
+        $this->page->setTitle("Wszystkie zamówienia");
+
+        $this->render(
+            "Pages/Owner/orders.php",
+            compact("filters", "result")
+        );
+    }
+
+    private function renderOrdersListAjax(array $result): void
+    {
+        ob_start();
+
+        ?>
+
+        <?php
+
+        if ($result) {
+
+            foreach ($result as $order) {
+
+                $orderId =
+                        $order['orderId'] .
+                        "/" .
+                        $order['orderYear'];
+
+                $paymentStatus =
+                        $order['paymentStatus'] ?? '';
+
+                $paymentMethod =
+                        $order['paymentMethod'] ?? '';
+
+                $orderStatus =
+                        $order['orderStatus'] ?? '';
+
+                ?>
+
+                <div class="order-item">
+                    <div class="bulk-checkbox">
+                        <input type="checkbox" name="selected_orders[]" value="<?= (int)$order['id'] ?>">
+                    </div>
+                    <h3>Numer zamówienia: <?= htmlspecialchars($orderId) ?></h3>
+                    <p><strong>Data zamówienia:</strong>
+                        <?= htmlspecialchars($order['orderDate'] ?? '') ?>
+                    </p>
+                    <p><strong>Łączna cena:</strong>
+                            <?= htmlspecialchars($order['totalPrice'] ?? '') ?> <?= htmlspecialchars($order['currency'] ?? '') ?>
+                    </p>
+                    <p><strong>Metoda płatności:</strong>
+                        <?= htmlspecialchars($this->getHistoryTranslation($paymentMethod)) ?>
+                    </p>
+                    <p><strong>Status płatności:</strong>
+                        <?= htmlspecialchars($this->getHistoryTranslation($paymentStatus)) ?>
+                    </p>
+                    <p><strong>Status zamówienia:</strong>
+                        <?= htmlspecialchars($this->getHistoryTranslation($orderStatus)) ?></p>
+
+                    <?php if (
+                            !empty($order['name']) &&
+                            !empty($order['surname'])
+                    ): ?>
+                        <p><strong>Klient:</strong>
+                            <?= htmlspecialchars($order['name']) ?> <?= htmlspecialchars($order['surname']) ?>
+                        </p>
+
+                    <?php else: ?>
+                        <p><strong>Brak danych klienta lub gościa</strong></p>
+                    <?php endif; ?>
+                    <div class="order-actions">
+                        <a href="<?= url_with_params('szczegolyZamowieniaOwner',
+                                ['id' => $order['id']]) ?>" class="order-details-button">Szczegóły</a>
+                        <button
+                                type="submit"
+                                name="delete_order"
+                                value="<?= (int)$order['id'] ?>"
+                                class="order-delete-button"
+                                onclick="return confirm('Czy na pewno chcesz usunąć to zamówienie?');"
+                        >
+                            Usuń
+                        </button>
+                    </div>
+                </div>
+                <?php
+            }
+
+        } else {
+            echo '<p class="no-orders-message">Brak zamówień.</p>';
+        }
+
+        echo ob_get_clean();
+    }
+    private function getHistoryTranslation(string $key): string
+    {
+        $translations = $this->langManager->getTranslations();
+
+        foreach (['payment_method', 'payment_status', 'order_status', 'delivery_method'] as $group) {
+            if (isset($translations[$group][$key])) {
+                return $translations[$group][$key];
+            }
+        }
+
+        return $key;
+    }
+
+    private function showOrderDetailsOwner(): void{
+        $this->page->assets()->loadCss("Public/css/orderDetails.css");
+
+        $this->authorize();
+        $orderId = $this->getOrderId();
+
+        [$order, $items, $orderingCustomer] = $this->loadData($orderId);
+
+        $this->handlePost($order, $orderingCustomer, $orderId);
+
+        $this->page->setTitle('Szczegóły zamówienia');
+
+        $this->render("Pages/Owner/orderDetailsOwner.php", [
+            'order' => $order,
+            'items' => $items,
+            'orderingCustomer' => $orderingCustomer,
+            'orderStatus' => strtolower($order->getOrderStatus()),
+            'paymentStatus' => strtolower($order->getPaymentStatus()),
+            'paymentMethod' => strtolower($order->getPaymentMethod()),
+            'deliveryMethod' => strtolower($order->getDeliveryMethod())
+        ]);
+    }
+
+    private function editUser(): void{
+        $this->page->assets()->loadCss("Public/css/editUser.css");
+
+        $this->authorize();
+
+        $orderId = $this->getOrderId();
+
+        $customer = $this->orderingCustomerManager->getOrderingCustomerByOrderId($orderId);
+        $customer->setOrderId($orderId);
+
+        if (isset($_POST['zapiszDane'])) {
+            $customer->setName($_POST['name']);
+            $customer->setSurname($_POST['surname']);
+            $customer->setEmail($_POST['email']);
+            $customer->setPhoneNumber($_POST['phoneNumber']);
+            $customer->setCity($_POST['city']);
+            $customer->setStreet($_POST['street']);
+            $customer->setHouseNumber($_POST['houseNumber']);
+            $customer->setApartmentNumber($_POST['apartmentNumber']);
+            $customer->setZipCode($_POST['zipCode']);
+            $customer->setCountryCode($_POST['countryCode']);
+
+
+            if($this->orderingCustomerManager->updateOrderingCustomer($customer))
+            {
+                echo '<script>alert("Dane zostały zaktualizowane");</script>';
+            }
+        }
+
+        $this->page->setTitle('Edytuj użytkownika');
+
+        $this->render("Pages/Owner/editUser.php", compact("customer"));
+    }
+
+    private function editOrder(): void{
+        $this->page->assets()->loadCss("Public/css/editOrder.css");
+
+        $this->authorize();
+
+        $orderId = $this->getOrderId();
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['edytujZamowienie'])) {
+            try {
+                $toDelete = array_map('intval', $_POST['delete'] ?? []);
+				$toUpdate = $_POST['newQuantities'] ?? [];
+				
+				foreach ($toDelete as $peonyId) {
+				    unset($toUpdate[$peonyId]);
+				}
+                $toAdd = [];
+
+                if (!empty($_POST['newProductId']) && !empty($_POST['newProductQuantity'])) {
+                    $toAdd[] = [
+                        'peonyId' => (int)$_POST['newProductId'],
+                        'quantity' => (int)$_POST['newProductQuantity']
+                    ];
+                }
+
+                $this->orderItemsManager->editOrderTransaction($orderId, $toDelete, $toUpdate, $toAdd);
+
+                redirect('edytujZamowienie', ['id' => $orderId]);
+            } catch (\Exception $e) {
+                echo '<script>alert("' . $e->getMessage() . '")</script>';
+            }
+        }
+
+        $orderItems = $this->orderItemsManager->getItemsWithDetails($orderId);
+        $products = $this->storageManager->getAllPeonies();
+
+        $this->page->setTitle('Edytuj zamówienie');
+
+        $this->render("Pages/Owner/editOrder.php", compact("orderId", "orderItems", "products"));
+    }
+
+    private function showOrderHistoryOwner(): void
+    {
+        $this->page->assets()->loadCss("Public/css/orderHistory.css");
+
+        $this->authorize();
+
+        $customer = null;
+        $user = null;
+        $client = null;
+        $orders = [];
+
+        $customerId = $this->getCustomerId();
+
+        $userId = $customerId['userId'];
+        $orderingCustomerId = $customerId['customerId'];
+
+        if ($orderingCustomerId) {
+
+            $customer = $this->orderingCustomerManager
+                ->getOrderingCustomerByCustomerId($orderingCustomerId);
+
+            if (!$customer) {
+                die("Nie znaleziono danych klienta zamówienia.");
+            }
+
+            $clientId = $customer->getClientId();
+
+            if ($clientId) {
+                $client = $this->clientManager->getLoggedClient($clientId);
+
+                if ($client) {
+                    $orders = $this->orderManager->getAllUserOrders($client->getId());
+                }
+            } else {
+                $guestId = $customer->getGuestId();
+
+                if ($guestId) {
+                    $singleOrder = $this->orderManager->getOrder(
+                        $customer->getOrderId()
+                    );
+
+                    $orders = $singleOrder ? [$singleOrder] : [];
+                }
+            }
+
+        } elseif ($userId) {
+
+            $user = $this->clientManager->getLoggedClient($userId);
+
+            if (!$user) {
+                die("Nie znaleziono użytkownika.");
+            }
+
+            $client = $user;
+            $customer = $user;
+
+            $orders = $this->orderManager->getAllUserOrders(
+                $user->getId()
+            );
+        }
+
+        $this->page->setTitle('Historia zamówień użytkownika');
+
+        $this->render(
+            "Pages/Owner/orderHistoryOwner.php",
+            compact("client", "customer", "orders")
+        );
+    }
+    private function showUsers(): void{
+        $this->page->assets()->loadCss("Public/css/usersOwner.css");
+
+        $this->authorize();
+
+        $users = $this->clientManager->getAllUsers();
+
+        $this->page->setTitle("Lista użytkowników");
+
+        $this->render("Pages/Owner/users.php", compact("users"));
+
+    }
+
+    private function fastCart(): void{
+        $this->page->assets()->loadCss("Public/css/quickCart.css");
+
+        $this->authorize();
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $quantities = $_POST['quantity'] ?? [];
+            $pricesEUR = $_POST['priceEur'] ?? [];
+            $pricesPLN = $_POST['pricePln'] ?? [];
+
+            $this->storageManager->updateProductsPricesAndQuantities(
+                $quantities, $pricesEUR, $pricesPLN);
+        }
+
+        $this->page->setTitle('Szybki koszyk');
+
+        $peonies = $this->storageManager->getAllPeonies();
+
+        $this->render("Pages/Owner/quickCart.php", compact("peonies"));
+    }
+
+    private function digging(): void{
+        $this->page->assets()->loadCss("Public/css/digging.css");
+
+        $this->authorize();
+
+        $peonies = $this->orderItemsManager->getAllOrderedPeonies();
+        $peoniesToDig = $peonies['peoniesToDig'];
+        $peoniesPSD = $peonies['peoniesPSD'];
+        $this->page->setTitle('Kopanie');
+
+        $this->render("Pages/Owner/digging.php", compact("peoniesToDig", "peoniesPSD"));
+    }
+
+    private function showDiggingPdf(): void {
+        ob_start();
+        $this->pdfManager->generateDiggingPdf();
+        ob_end_clean();
+    }
+
+    private function addProduct(): void {
+        $this->page->assets()->loadCss('https://cdn.quilljs.com/1.3.6/quill.snow.css');
+        $this->page->assets()->loadJs("https://cdn.quilljs.com/1.3.6/quill.min.js");
+        $this->page->assets()->loadCss("Public/css/addProduct.css");
+        $this->page->assets()->loadJs("Public/js/addProduct.js");
+
+        $this->authorize();
+
+        $message = '';
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+            $data = [
+                'name' => $_POST['name'] ?? '',
+                'pricePLN' => (float)($_POST['pricePLN'] ?? 0),
+                'priceEUR' => (float)($_POST['priceEUR'] ?? 0),
+                'height' => (int)($_POST['height'] ?? 0),
+                'quantity' => (int)($_POST['quantity'] ?? 0),
+                'peonyVariant' => $_POST['peonyVariant'] ?? '',
+                'color' => $_POST['color'] ?? '',
+                'descriptionPL' => $_POST['descriptionPL'] ?? '',
+                'descriptionEN' => $_POST['descriptionEN'] ?? '',
+                'visibility' => 0
+            ];
+
+            try {
+                $this->storageManager->addNewProduct($data, $_FILES);
+                $message = "Produkt dodany";
+            } catch (\Exception $e) {
+                $message = "Error " . $e->getMessage();
+            }
+        }
+
+        $this->page->setTitle('Dodaj produkt');
+
+        $this->render("Pages/Owner/addProduct.php", compact("message"));
+    }
+
+    private function editProduct(): void {
+        $this->page->assets()->loadCss('https://cdn.quilljs.com/1.3.6/quill.snow.css');
+        $this->page->assets()->loadJs("https://cdn.quilljs.com/1.3.6/quill.min.js");
+        $this->page->assets()->loadCss("Public/css/editProduct.css");
+        $this->page->assets()->loadJs("Public/js/editProduct.js");
+
+        $this->authorize();
+
+        $id = (int)($_GET['id'] ?? 0);
+
+        $result = $this->storageManager->getProductWithImages($id);
+        $product = $result['product'];
+        $slug = $product['slug'];
+        $images = $result['images'];
+
+        if (!$product) redirect('zamow');
+
+        $message = '';
+
+        if (!empty($_GET['success'])) {
+            $message = "Zaktualizowano produkt";
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $data = [
+                'name' => $_POST['peonyName'] ?? '',
+                'pricePLN' => (float)($_POST['peonyPricePLN'] ?? 0),
+                'priceEUR' => (float)($_POST['peonyPriceEUR'] ?? 0),
+                'height' => (int)($_POST['peonyHeight'] ?? 0),
+                'quantity' => (int)($_POST['quantity'] ?? 0),
+                'peonyVariant' => $_POST['peonyVariant'] ?? '',
+                'color' => $_POST['color'] ?? '',
+                'descriptionPL' => $_POST['descriptionPL'] ?? '',
+                'descriptionEN' => $_POST['descriptionEN'] ?? '',
+            ];
+
+            $deleteImages = $_POST['deleteImages'] ?? [];
+
+            try {
+                $this->storageManager->updateProduct(
+                    $id,
+                    $data,
+                    $_FILES,
+                    $deleteImages,
+                    $slug
+                );
+
+                redirect('edytujProdukt', ['id' => $id, 'success' => true]);
+            } catch (\Throwable $e) {
+                $message = "Error: " . $e->getMessage();
+            }
+        }
+
+        $this->page->setTitle('Edytuj produkt');
+
+        $this->render("Pages/Owner/editProduct.php", compact("product", "images", "message"));
+    }
+
+    private function deleteProduct(): void {
+        $this->authorize();
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') redirect('zamow');
+
+        $productId = (int)($_POST['product_id'] ?? 0);
+
+        try {
+            $this->storageManager->deleteProduct($productId);
+            $_SESSION['app']['productDeleted'] = true;
+            redirect('zamow');
+        } catch (\Throwable $e) {
+            $_SESSION['app']['error'] = true;
+            $_SESSION['app']['errorMessage'] = $e->getMessage();
+            redirect('zamow');
+        }
+    }
+
+    private function authorize(): void
+    {
+        if (!isset($_SESSION['user']['userStatus']) || $_SESSION['user']['userStatus'] < 2) redirect('glowna');
+    }
+
+    private function getOrderId(): int
+    {
+        $orderId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+
+        if (!$orderId) {
+            die("Niepoprawne ID zamówienia.");
+        }
+
+        return $orderId;
+    }
+
+    private function getCustomerId(): array
+    {
+        $customerId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+        $userId = filter_input(INPUT_GET, 'userId', FILTER_VALIDATE_INT);
+
+        if (!$customerId && !$userId) {
+            die("Niepoprawne ID użytkownika.");
+        }
+
+        return [
+            'customerId' => $customerId ?? false,
+            'userId' => $userId ?? false
+        ];
+    }
+
+    private function loadData(int $orderId): array
+    {
+        $order = $this->orderManager->getOrder($orderId);
+        $items = $this->orderItemsManager->getOrderItemsByOrderId($orderId);
+        $orderingCustomer = $this->orderingCustomerManager->getOrderingCustomerByOrderId($orderId);
+
+        $orderingCustomer->setOrderId($orderId);
+
+        return [$order, $items, $orderingCustomer];
+    }
+
+    private function handlePost($order, $orderingCustomer, int $orderId): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            return;
+        }
+
+        $action = $_POST['action'] ?? null;
+
+        switch ($action) {
+
+            case 'updateAmounts':
+                $this->updateAmounts($orderId);
+                break;
+
+            case 'changeStatus':
+                $this->changeOrderStatus(
+                    $order,
+                    $orderingCustomer
+                );
+                $this->changePaymentStatus(
+                    $order,
+                    $orderingCustomer
+                );
+                break;
+            case 'SendPaymentStatus':
+                $this->sendOrderMail('PaymentStatusMail', 'statusMail.heading', $orderId, $order, $orderingCustomer);
+                break;
+        }
+    }
+
+    private function updateAmounts(int $orderId): void
+    {
+        $discount = filter_input(INPUT_POST, 'discount', FILTER_VALIDATE_FLOAT) ?? 0;
+        $deposit = filter_input(INPUT_POST, 'deposit', FILTER_VALIDATE_FLOAT) ?? 0;
+        $fullPrice = filter_input(INPUT_POST, 'fullPrice', FILTER_VALIDATE_FLOAT) ?? 0;
+
+        if (
+            $this->orderManager->updateAmounts(
+                $orderId,
+                $discount,
+                $deposit,
+                $fullPrice
+            )
+        ) {
+            redirect('szczegolyZamowieniaOwner', ['id' => $orderId]);
+        }
+    }
+
+    private function changeOrderStatus(Order $order, OrderingCustomer $orderingCustomer): void {
+        $status = $_POST['status'] ?? null;
+
+        if ($status === null || $status === '') { return; }
+
+        $changed = $this->orderManager->updateOrderStatus(
+            $order->getId(),
+            $status
+        );
+
+        if (!$changed) { return; }
+
+        $order->setOrderStatus($status);
+
+        $this->sendStatusMail(
+            $status,
+            $order,
+            $orderingCustomer
+        );
+    }
+
+    private function changePaymentStatus(Order $order, OrderingCustomer $orderingCustomer): void {
+        $paymentStatus = $_POST['paymentStatus'] ?? null;
+
+        if ($paymentStatus === null || $paymentStatus === '') { return; }
+
+        $changed = $this->orderManager->updatePaymentStatus(
+            $order->getId(),
+            $paymentStatus
+        );
+
+        if (!$changed) { return; }
+
+        $order->setPaymentStatus($paymentStatus);
+
+        if ($paymentStatus === 'paid') {
+
+            $this->sendOrderMail(
+                'PaymentStatusMail',
+                'paymentStatusMail.heading',
+                $order->getId(),
+                $order,
+                $orderingCustomer
+            );
+        }
+    }
+
+    private function sendOrderMail(string $template, string $subjectKey, int $orderId, Order $order, OrderingCustomer $orderingCustomer): void {
+        $countryCode = $orderingCustomer->getCountry();
+
+        $documentLanguage = $this->countryManager->getDocumentLanguage($countryCode);
+
+        $translations = $this->langManager->getTranslationsForLanguage($documentLanguage);
+
+        $pdfPath = $this->pdfManager->generate($orderId, true);
+
+        $mailData = $this->mailDataManager->buildComplexVariables(
+            $this->mailDataManager->toArray($order, $orderingCustomer)
+        );
+
+        $mailData['translations'] = $translations;
+
+        $subject = $this->getTranslationByKey($translations, $subjectKey);
+
+        $this->mailManager->send(
+            $template,
+            $mailData,
+            $orderingCustomer->getEmail(),
+            $subject,
+            $pdfPath
+        );
+    }
+
+    private function sendStatusMail(string $status, Order $order, OrderingCustomer $orderingCustomer): void {
+        $statusMailMap = [
+            'packed'     => ['OrderPackedMail', 'orderPackedMail.title'],
+            'shipped'    => ['OrderShippedMail', 'orderShippedMail.title'],
+            'delivered'  => ['OrderDeliveredMail', 'orderDeliveredMail.title'],
+        ];
+
+        if (!isset($statusMailMap[$status])) { return; }
+
+        [$template, $subject] = $statusMailMap[$status];
+
+        $this->sendOrderMail(
+            $template,
+            $subject,
+            $order->getId(),
+            $order,
+            $orderingCustomer
+        );
+    }
+
+    private function getTranslationByKey(array $translations, string $key): string
+    {
+        $keys = explode('.', $key);
+
+        foreach ($keys as $k) {
+            $translations = $translations[$k];
+        }
+
+        return $translations;
+    }
+
+    public function updateVisibility(): void {
+        ob_clean();
+        header('Content-Type: application/json');
+        $this->authorize();
+
+        try {
+            if (!isset($_POST['peonyId'])) {
+                throw new \Exception("Brak ID");
+            }
+
+            $peonyId = (int)$_POST['peonyId'];
+            $visibility = isset($_POST['visibility']) && $_POST['visibility'] == '1' ? 1 : 0;
+
+            $this->storageManager->updateVisibility($peonyId, $visibility);
+
+            echo json_encode([
+                'success' => true,
+                'visible' => $visibility
+            ]);
+
+        } catch (\Throwable $e) {
+            echo json_encode([
+                'success' => false,
+                'error' => $e->getMessage()
+            ]);
+        }
+
+        exit;
+    }
+
+	public function updatePrintedStatus(array $ordersId): void
+{
+    if (empty($ordersId)) {
+        return;
+    }
+
+    $placeholders = implode(',', array_fill(0, count($ordersId), '?'));
+
+    $query = "UPDATE orders
+              SET printed = 1
+              WHERE id IN ($placeholders)";
+
+    $this->update($query, $ordersId);
+}
+
+}

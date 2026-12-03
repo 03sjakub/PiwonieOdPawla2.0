@@ -1,0 +1,360 @@
+#new-dane-Form,
+#dane-Form,
+#edit-password-Form {
+    max-width: 950px;
+    width: 95%;
+    margin: 20px auto;
+    padding: 20px;
+    background: #fff;
+    border-radius: 24px;
+    box-shadow:
+            0 20px 50px rgba(0, 0, 0, .08),
+            0 6px 20px rgba(0, 0, 0, .04);
+    font-family: Arial, sans-serif;
+    box-sizing: border-box;
+}
+
+#new-dane-Form h2,
+#dane-Form h2,
+#edit-password-Form h2 {
+    text-align: center;
+    margin-bottom: 25px;
+    font-size: 32px;
+    color: #222;
+    font-weight: 700;
+}
+
+#new-dane-Form .form-fields,
+#dane-Form .form-fields,
+#edit-password-Form .form-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+#new-dane-Form .form-group,
+#dane-Form .form-group {
+    position: relative;
+    width: calc(33.333% - 14px);
+}
+
+#edit-password-Form .form-group {
+    position: relative;
+    width: 100%;
+}
+
+#new-dane-Form .form-group.full-width,
+#dane-Form .form-group.full-width,
+#edit-password-Form .form-group.full-width {
+    width: 100%;
+}
+
+#new-dane-Form .phone-group {
+    width: calc(66.666% - 7px);
+}
+
+#new-dane-Form input,
+#new-dane-Form select,
+#dane-Form input,
+#dane-Form select,
+#edit-password-Form input,
+#edit-password-Form select {
+    width: 100%;
+    height: 56px;
+    padding: 22px 16px 8px;
+    border: 1px solid #dcdfe5;
+    border-radius: 14px;
+    background: #fafbfc;
+    font-size: 15px;
+    transition: all .25s ease;
+    box-sizing: border-box;
+}
+
+#new-dane-Form .phone-input {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+
+#new-dane-Form .phone-input input {
+    width: 100%;
+}
+
+#new-dane-Form input:hover,
+#new-dane-Form select:hover,
+#dane-Form input:hover,
+#dane-Form select:hover,
+#edit-password-Form input:hover,
+#edit-password-Form select:hover {
+    border-color: rgba(116, 0, 0, .35);
+    background: #fff;
+}
+
+#new-dane-Form input:focus,
+#new-dane-Form select:focus,
+#dane-Form input:focus,
+#dane-Form select:focus,
+#edit-password-Form input:focus,
+#edit-password-Form select:focus {
+    outline: none;
+    border-color: #740000;
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(116, 0, 0, .12);
+}
+
+#new-dane-Form label,
+#dane-Form label,
+#edit-password-Form label {
+    position: absolute;
+    left: 16px;
+    top: 18px;
+    font-size: 15px;
+    color: #777;
+    pointer-events: none;
+    transition: .2s ease;
+}
+
+#new-dane-Form .phone-input label {
+    position: absolute;
+    left: 16px;
+    top: 18px;
+    font-size: 15px;
+    color: #777;
+    pointer-events: none;
+    transition: .2s ease;
+}
+
+#new-dane-Form input:focus + label,
+#new-dane-Form input:not(:placeholder-shown) + label,
+#new-dane-Form select:focus + label,
+#new-dane-Form select:valid + label,
+#dane-Form input:focus + label,
+#dane-Form input:not(:placeholder-shown) + label,
+#dane-Form select:focus + label,
+#dane-Form select:valid + label,
+#edit-password-Form input:focus + label,
+#edit-password-Form input:not(:placeholder-shown) + label,
+#edit-password-Form select:focus + label,
+#edit-password-Form select:valid + label {
+    top: 7px;
+    font-size: 11px;
+    color: #740000;
+    font-weight: 700;
+}
+
+#new-dane-Form .phone-input input:focus + label,
+#new-dane-Form .phone-input input:not(:placeholder-shown) + label {
+    top: 7px;
+    font-size: 11px;
+    color: #740000;
+    font-weight: 700;
+}
+
+#dane-Form input[readonly] {
+    background: #f1f2f4;
+    cursor: default;
+}
+
+#dane-Form input[readonly]:hover {
+    border-color: #dcdfe5;
+    background: #f1f2f4;
+}
+
+#dane-Form input[readonly]:focus {
+    border-color: #dcdfe5;
+    background: #f1f2f4;
+    box-shadow: none;
+}
+
+#new-dane-Form .error,
+#dane-Form .error,
+#edit-password-Form .error {
+    display: block;
+    margin-top: 8px;
+    padding-left: 4px;
+    color: #d93025;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+#new-dane-Form input.error-field,
+#new-dane-Form select.error-field,
+#dane-Form input.error-field,
+#dane-Form select.error-field,
+#edit-password-Form input.error-field,
+#edit-password-Form select.error-field {
+    border-color: #d93025;
+    background: #fff4f4;
+}
+
+#new-dane-Form .phone-wrapper {
+    display: flex;
+    gap: 12px;
+
+    align-items: flex-start;
+
+    width: 100%;
+}
+
+#new-dane-Form .phone-wrapper select {
+    width: 140px;
+    flex-shrink: 0;
+
+    height: 56px;
+
+    padding: 0 10px;
+}
+
+#new-dane-Form .phone-wrapper input {
+    flex: 1;
+}
+
+#edit-password-Form .input-wrapper {
+    position: relative;
+}
+
+#edit-password-Form button.togglePassword,
+#edit-password-Form button.togglePassword1 {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+
+    border: none;
+    background: transparent;
+
+    cursor: pointer;
+    font-size: 18px;
+    color: #888;
+
+    transition: .2s ease;
+}
+
+#edit-password-Form button.togglePassword:hover,
+#edit-password-Form button.togglePassword1:hover {
+    background: transparent;
+    color: #740000;
+    box-shadow: none;
+}
+
+#new-dane-Form .form-group > button,
+#dane-Form .form-group > button,
+#edit-password-Form .form-group > button {
+    width: 100%;
+    height: 52px;
+    border: none;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: .25s ease;
+}
+
+#new-dane-Form .light-button,
+#dane-Form .light-button,
+#edit-password-Form .light-button {
+    background: linear-gradient(135deg, #e2ceb6, #efdbba);
+    color: #740000;
+    box-shadow: 0 10px 24px rgba(255, 236, 194, 0.67);
+}
+
+#new-dane-Form .light-button:hover,
+#dane-Form .light-button:hover,
+#edit-password-Form .light-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(255, 236, 194, 0.67);
+}
+
+#new-dane-Form .dark-button,
+#dane-Form .dark-button,
+#edit-password-Form .dark-button {
+    background: linear-gradient(135deg, #740000, #a30000);
+    color: #fff;
+    box-shadow: 0 10px 24px rgba(116, 0, 0, .25);
+}
+
+#new-dane-Form .dark-button:hover,
+#dane-Form .dark-button:hover,
+#edit-password-Form .dark-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 28px rgba(116, 0, 0, .35);
+}
+
+#new-dane-Form .form-group > button:active,
+#dane-Form .form-group > button:active,
+#edit-password-Form .form-group > button:active {
+    transform: translateY(0);
+}
+
+#new-dane-Form .form-group.full-width,
+#dane-Form .form-group.full-width,
+#edit-password-Form .form-group.full-width {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+}
+
+@media (max-width: 900px) {
+
+    #new-dane-Form .form-group,
+    #dane-Form .form-group {
+        width: calc(50% - 10px);
+    }
+
+    #edit-password-Form .form-group {
+        width: 100%;
+    }
+
+    #new-dane-Form .phone-group {
+        width: calc(50% - 10px);
+    }
+}
+
+@media (max-width: 600px) {
+
+    #new-dane-Form,
+    #dane-Form,
+    #edit-password-Form {
+        width: 95%;
+        padding: 20px;
+    }
+
+    #new-dane-Form h2,
+    #dane-Form h2,
+    #edit-password-Form h2 {
+        font-size: 26px;
+    }
+
+    #new-dane-Form .form-group,
+    #dane-Form .form-group,
+    #edit-password-Form .form-group {
+        width: 100%;
+    }
+
+    #new-dane-Form .phone-wrapper {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    #new-dane-Form .phone-wrapper select {
+        width: 100%;
+    }
+
+    #new-dane-Form .phone-wrapper input {
+        width: 100%;
+    }
+
+    #new-dane-Form .form-group.full-width,
+    #dane-Form .form-group.full-width,
+    #edit-password-Form .form-group.full-width {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    #new-dane-Form .form-group.full-width button,
+    #dane-Form .form-group.full-width button,
+    #edit-password-Form .form-group.full-width button {
+        width: 100%;
+    }
+}

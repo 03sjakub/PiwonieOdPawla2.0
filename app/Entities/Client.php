@@ -1,0 +1,130 @@
+<?php
+
+namespace App\Entities;
+
+use App\Core\BaseEntity;
+
+class Client extends BaseEntity
+{
+    private int $id;
+    private ?string $googleId  = null;
+    private string $name;
+    private string $surname;
+    private ?string $login = null;
+    public ?string $password = null;
+    private string $email;
+    private string $country;
+    private string $city;
+    private ?string $street;
+    private string $houseNumber;
+    private ?string $apartmentNumber;
+    private string $zipCode;
+    private string $countryCode;
+    private string $phoneNumber;
+    private int $status;
+    private \DateTime $date;
+    private ?string $resetToken;
+    private ?\DateTime $resetExpires = null;
+
+    public function __construct(array $data = [])
+    {
+        parent::__construct($data);
+
+        $this->status = $this->status ?? 1;
+        $this->date = $this->date ?? new \DateTime();
+        $this->resetToken = $this->resetToken ?? null;
+        $this->resetExpires = $this->resetExpires ?? null;
+    }
+
+
+    public function getId(): int { return $this->id; }
+    public function getGoogleId(): ?string { return $this->googleId; }
+    public function getName(): string { return $this->name; }
+    public function getSurname(): string { return $this->surname; }
+    public function getLogin(): ?string { return $this->login; }
+    public function getPassword(): ?string { return $this->password; }
+    public function getEmail(): string { return $this->email; }
+    public function getCountry(): string { return $this->country; }
+    public function getCity(): string { return $this->city; }
+    public function getStreet(): ?string { return $this->street; }
+    public function getHouseNumber(): string { return $this->houseNumber; }
+    public function getApartmentNumber(): ?string { return $this->apartmentNumber; }
+    public function getZipCode(): string { return $this->zipCode; }
+    public function getCountryCode(): string { return $this->countryCode; }
+    public function getPhoneNumber(): string { return $this->phoneNumber; }
+    public function getStatus(): int { return $this->status; }
+    public function getDate(): \DateTime { return $this->date; }
+    public function getResetToken(): ?string { return $this->resetToken; }
+    public function getResetExpires(): ?\DateTime { return $this->resetExpires; }
+    public function setId(int $id): void { $this->id = $id; }
+    public function setGoogleId(?string $googleId): void { $this->googleId = $googleId; }
+    public function setName(string $name): void { $this->name = $name; }
+    public function setSurname(string $surname): void { $this->surname = $surname; }
+    public function setLogin(?string $login): void { $this->login = $login; }
+    public function setPassword(?string $password): void { $this->password = $password;}
+    public function setEmail(string $email): void { $this->email = $email; }
+    public function setCountry(string $country): void { $this->country = $country; }
+    public function setCity(string $city): void { $this->city = $city; }
+    public function setStreet(?string $street): void { $this->street = $street; }
+    public function setHouseNumber(string $houseNumber): void { $this->houseNumber = $houseNumber; }
+    public function setApartmentNumber(?string $apartmentNumber): void { $this->apartmentNumber = $apartmentNumber; }
+    public function setZipCode(string $zipCode): void { $this->zipCode = $zipCode; }
+    public function setCountryCode(string $countryCode): void { $this->countryCode = $countryCode; }
+    public function setPhoneNumber(string $phoneNumber): void { $this->phoneNumber = $phoneNumber; }
+    public function setStatus(int $status): void { $this->status = $status; }
+    public function setDate(\DateTime $date): void { $this->date = $date; }
+    public function setResetToken(?string $token, ?\DateTime $expires = null): void {
+        $this->resetToken = $token;
+        $this->resetExpires = $expires;
+    }
+
+    public function toInsertArray(): array
+    {
+        return [
+            $this->getGoogleId(),
+            $this->getName(),
+            $this->getSurname(),
+            $this->getLogin(),
+            $this->getPassword(),
+            $this->getEmail(),
+            $this->getCountry(),
+            $this->getCity(),
+            $this->getStreet(),
+            $this->getHouseNumber(),
+            $this->getApartmentNumber(),
+            $this->getZipCode(),
+            $this->getCountryCode(),
+            $this->getPhoneNumber(),
+            $this->getDate()->format('Y-m-d H:i:s')
+        ];
+    }
+
+    public function toUpdateArray(): array
+    {
+        return [
+            $this->getGoogleId(),
+            $this->getName(),
+            $this->getSurname(),
+            $this->getEmail(),
+            $this->getCountry(),
+            $this->getCity(),
+            $this->getStreet(),
+            $this->getHouseNumber(),
+            $this->getApartmentNumber(),
+            $this->getZipCode(),
+            $this->getCountryCode(),
+            $this->getPhoneNumber(),
+            $this->getId()
+        ];
+    }
+
+    public function toPasswordResetArray(): array
+    {
+        return [
+            $this->getPassword(),
+            $this->getResetToken(),
+            $this->getResetExpires()?->format('Y-m-d H:i:s'),
+            $this->getId()
+        ];
+    }
+}

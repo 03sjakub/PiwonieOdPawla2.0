@@ -1,0 +1,288 @@
+<?php
+
+namespace App\Controllers;
+
+use App\Core\BaseController;
+use App\Managers\CountryManager;
+use App\Managers\MailDataManager;
+use App\Managers\MailManager;
+use App\Managers\OrderManager;
+use App\Managers\PdfManager;
+use App\Managers\StorageManager;
+
+class MainController extends BaseController
+{
+    private OrderManager $orderManager;
+    private PdfManager $pdfManager;
+    private MailManager $mailManager;
+
+    public function __construct(
+        \App\Core\Page $page,
+        \App\Core\LanguageManager $langManager,
+        \App\Core\CurrencyManager $currencyManager,
+        StorageManager $storageManager,
+        OrderManager $orderManager,
+        PdfManager $pdfManager,
+        MailManager $mailManager,
+        MailDataManager $mailDataManager,
+        CountryManager $countryManager,
+    ) {
+        parent::__construct($page, $langManager, $currencyManager);
+
+        $this->storageManager = $storageManager;
+        $this->orderManager = $orderManager;
+        $this->pdfManager = $pdfManager;
+        $this->mailManager = $mailManager;
+        $this->mailDataManager = $mailDataManager;
+        $this->countryManager = $countryManager;
+    }
+
+    public function handle(string $action, array $params): void
+    {
+        if (str_starts_with($action, 'produkt/')) {
+
+            $slug = $params['slug'] ?? null;
+
+            $this->showProductPage($slug);
+        }
+
+        switch ($action) {
+            case 'glowna':
+                $this->showHomePage();
+                break;
+            case 'zamow':
+                $this->showOrderPage();
+                break;
+            case 'info':
+                $this->showInfo();
+                break;
+            case 'kontakt':
+                $this->showContact();
+                break;
+            case 'regulamin':
+                $this->showTerms();
+                break;
+            case 'FaQ':
+                $this->showFaQ();
+                break;
+        }
+    }
+
+    private function showHomePage(): void {
+        $this->page->setTitle("Piwonie od Pawła");
+
+        $this->page->assets()->loadCss('Public/css/home.css');
+        $this->page->assets()->loadCss('Public/css/slide.css');
+
+        $this->page->assets()->loadJs('Public/js/slide.js');
+        $this->page->assets()->loadJs('Public/js/home.js');
+
+        $this->page->setTitleKey('home.title');
+        $this->page->setDescriptionKey('meta.home');
+
+        $this->render("Pages/Main/home.php");
+    }
+
+    private function showOrderPage(): void {
+        $this->page->assets()->loadCss('https://cdnjs.cloudflare.com/ajax/libs/noUiSlider/14.7.0/nouislider.min.css');
+        $this->page->assets()->loadCss('Public/css/offer.css');
+        $this->page->assets()->loadCss('Public/css/search.css');
+        $this->page->assets()->loadJs('Public/js/offer.js');
+        $this->page->assets()->loadJs('Public/js/addProduct.js');
+        $this->page->assets()->loadJs('Public/js/editProduct.js');
+        $this->page->assets()->loadJs('https://cdnjs.cloudflare.com/ajax/libs/noUiSlider/14.7.0/nouislider.min.js');
+        $this->page->assets()->loadJs('Public/js/visibility.js');
+        $this->page->assets()->loadJS('Public/js/editOrder.js');
+
+        if(isset($_SESSION['app']['createAccount'])) {
+            $this->page->assets()->addJsInline('window.createAccountT = true;');
+            unset($_SESSION['app']['createAccount']);
+        }
+
+        if(isset($_SESSION['app']['productDeleted'])) {
+            $this->page->assets()->addJsInline('window.productDeleted = true;');
+            unset($_SESSION['app']['productDeleted']);
+        }
+
+        if(isset($_SESSION['app']['error'])) {
+            $errorMessage = addslashes($_SESSION['app']['errorMessage']);
+
+            $this->page->assets()->addJsInline("
+                window.deleteError = true;
+                window.errorMessage = '{$errorMessage}';
+            ");
+
+            unset($_SESSION['app']['error']);
+            unset($_SESSION['app']['errorMessage']);
+        }
+
+        $filters = [
+            'name' => $_POST['name'] ?? null,
+            'color' => $_POST['color'] ?? null,
+            'min_cena' => $_POST['min_cena'] ?? null,
+            'max_cena' => $_POST['max_cena'] ?? null
+        ];
+
+        $products = $this->storageManager->getProductWithFilters(
+            $filters,
+            $_SESSION['user']['userStatus'] ?? '0',
+            $_SESSION['user']['currency'] ?? 'PLN'
+        );
+
+        $this->page->setTitleKey('offer.title');
+        $this->page->setDescriptionKey('meta.description');
+
+        $this->render('Pages/Main/offer.php', compact('products', 'filters'));
+    }
+
+    private function showProductPage(string $slug): void {
+        $this->page->assets()->loadCss('Public/css/product.css');
+        $this->page->assets()->loadJs('Public/js/product.js');
+        $data = $this->storageManager->getProduct($slug);
+
+        if (!$data) {
+            redirect('zamow');
+        }
+
+        $lang = $this->langManager->getLanguage();
+
+        $product = $data['product'];
+        $images = $data['images'];
+
+        $mainImage = null;
+
+        foreach ($images as $img) {
+            if ((int)$img['isMain'] === 1) {
+                $mainImage = $img;
+                break;
+            }
+        }
+
+        if (!$mainImage && !empty($images)) {
+            $mainImage = $images[0];
+        }
+
+        $this->page->setTitle($product['peonyName']);
+
+        $productDescription = $lang === 'pl' ? $product['descriptionPL'] : $product['descriptionEN'];
+        if (trim(strip_tags($productDescription ?? '')) !== '') {
+            $this->page->setDescription($product['peonyName'] . ' – ' . $productDescription);
+        }
+
+        $this->render('Pages/Main/product.php', compact('product', 'images', 'mainImage','lang'));
+    }
+
+private function showInfo(): void
+{
+    $this->page->assets()->loadCss('Public/css/info.css');
+    $this->page->assets()->loadJs('Public/js/info.js');
+
+    if (!isset($_SESSION['app']['dostawa'])) {
+        redirect('glowna');
+        return;
+    }
+
+    if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+
+        $result = $this->orderManager->createOrder($_SESSION);
+
+        if ($result['success']) {
+
+            $_SESSION['app']['orderNumber'] = $result['orderNumber'];
+
+            $pdfPath = $this->pdfManager->generate(
+                $result['orderId'],
+                true
+            );
+
+            $data = [
+                'orderingCustomer' => $_SESSION['app']['dostawa'],
+                'order' => [
+                    'orderNumber' => $_SESSION['app']['orderNumber'],
+                    'currency' => $_SESSION['user']['currency'],
+                    'totalPrice' => $_SESSION['app']['totalProductsPrice'],
+                    'deliveryCost' => $_SESSION['app']['deliveryCost'],
+                    'fullPrice' =>
+                        $_SESSION['app']['totalProductsPrice']
+                        + $_SESSION['app']['deliveryCost'],
+                    'orderDate' => date('Y-m-d H:i:s'),
+                    'endPrice' =>
+                        $_SESSION['app']['totalProductsPrice']
+                        + $_SESSION['app']['deliveryCost'],
+                    'paymentMethod' => $_SESSION['app']['paymentMethod'],
+                    'paymentStatus' => 'unpaid',
+                    'deliveryMethod' => $_SESSION['app']['deliveryMethod'],
+                ]
+            ];
+
+            $countryCode = $_SESSION['app']['dostawa']['country'];
+
+            $documentLanguage =
+                $this->countryManager->getDocumentLanguage($countryCode);
+
+            $translations =
+                $this->langManager
+                    ->getTranslationsForLanguage($documentLanguage);
+
+            $mailData =
+                $this->mailDataManager
+                    ->buildComplexVariables($data);
+
+            $mailData['translations'] = $translations;
+
+            $this->mailManager->send(
+                'AutoOrderMail',
+                $mailData,
+                $_SESSION['app']['dostawa']['email'],
+                $translations['autoMail']['heading'],
+                $pdfPath
+            );
+
+            $this->page->setTitleKey('info.title');
+
+            $this->render('Pages/Main/info.php');
+
+            unset($_SESSION['app']);
+
+        } else {
+            redirect('glowna');
+        }
+    }
+}
+
+    private function showContact(): void {
+        $this->page->assets()->loadCss('Public/css/contact.css');
+        $this->page->assets()->loadJs('Public/js/fbscript.js');
+
+        $this->page->setTitleKey('contact.title');
+        $this->page->setDescriptionKey('meta.contact');
+
+        $this->render('Pages/Main/contact.php');
+    }
+
+    private function showTerms(): void {
+        $this->page->assets()->loadCss('Public/css/terms.css');
+        $this->page->assets()->loadJs('Public/js/terms.js');
+
+        $this->page->setTitleKey('terms.title');
+        $this->page->setDescriptionKey('meta.terms');
+
+        $this->render('Pages/Main/terms.php');
+    }
+
+    private function showFaQ(): void {
+        $this->page->assets()->loadCss('Public/css/terms.css');
+        $this->page->assets()->loadJs('Public/js/terms.js');
+
+        $lang = $this->langManager->getLanguage();
+
+        $view = $lang === 'pl'
+            ? 'Pages/Main/FaQ.pl.php'
+            : 'Pages/Main/FaQ.en.php';
+
+        $this->page->setTitle('FaQ');
+        $this->page->setDescriptionKey('meta.faq');
+
+        $this->render($view);
+    }
+}

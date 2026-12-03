@@ -1,0 +1,33 @@
+# If website give error 500 delete line below
+Options -Indexes
+
+RewriteEngine On
+
+RewriteRule (^|/)\. - [F]
+RewriteRule ^(composer\.(json|lock)|ReadMe\.md)$ - [F,NC]
+RewriteRule ^(app|Views|lang|vendor)(/|$) - [F]
+
+RewriteCond %{QUERY_STRING} (^|&)strona=glowna(&|$)
+RewriteRule ^(index\.php)?$ / [R=301,L,QSD]
+
+RewriteCond %{QUERY_STRING} (^|&)strona=regulamin(&|$)
+RewriteRule ^(index\.php)?$ /regulamin [R=301,L,QSD]
+
+RewriteCond %{QUERY_STRING} (^|&)strona=FaQ(&|$)
+RewriteRule ^(index\.php)?$ /FaQ [R=301,L,QSD]
+
+RewriteCond %{QUERY_STRING} (^|&)strona=zamow(&|$)
+RewriteRule ^(index\.php)?$ /zamow [R=301,L,QSD]
+
+RewriteCond %{QUERY_STRING} (^|&)strona=kontakt(&|$)
+RewriteRule ^(index\.php)?$ /kontakt [R=301,L,QSD]
+
+RewriteCond %{QUERY_STRING} (^|&)strona=logowanie(&|$)
+RewriteRule ^(index\.php)?$ /logowanie [R=301,L,QSD]
+
+RewriteCond %{QUERY_STRING} (^|&)strona=rejestracja(&|$)
+RewriteRule ^(index\.php)?$ /rejestracja [R=301,L,QSD]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [QSA,L]

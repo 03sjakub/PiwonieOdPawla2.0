@@ -1,0 +1,148 @@
+<?php
+
+namespace App\Repositories;
+
+use App\Core\BaseRepository;
+use Config\Database;
+use App\Entities\Client;
+
+class ClientRepository extends BaseRepository
+{
+    public function __construct(Database $database) {
+        parent::__construct($database);
+    }
+
+    public function getConnection(): \mysqli {
+        return $this->connection;
+    }
+
+    public function findById (int $id): ?Client {
+        $row = $this->selectOne("SELECT * FROM clients WHERE id = ?", [$id]);
+
+        if(!$row) return null;
+
+        return new Client($row);
+    }
+
+    public function findPasswordById (int $userId): ?string {
+        $row = $this->selectOne("SELECT password FROM clients WHERE id = ?", [$userId]);
+
+        if(!$row) return null;
+
+        return $row['password'];
+    }
+
+    public function findStatusById(string $id): int{
+        $row = $this->selectOne("SELECT status FROM clients WHERE id = ?", [$id]);
+
+        if(!$row) return 0;
+
+        return $row['status'];
+    }
+
+    public function findByLogin(string $login): ?Client {
+        $row = $this->selectOne("SELECT * FROM clients WHERE login = ?", [$login]);
+
+        if(!$row) return null;
+
+        return new Client($row);
+    }
+
+
+    public function findByEmail(string $email): ?int
+    {
+        $email = strtolower(trim($email));
+
+        $row = $this->selectOne(
+            "SELECT id FROM clients WHERE LOWER(TRIM(email)) = ?",
+            [$email]
+        );
+
+        if (!$row) {
+            return null;
+        }
+
+        return (int) $row['id'];
+    }
+
+    public function accountDataFindById(int $id): ?Client {
+        $row = $this->selectOne(
+            "SELECT id, googleId, name, surname, login, email, country, city, street, 
+                houseNumber, apartmentNumber, zipCode, countryCode, phoneNumber, status
+                FROM clients WHERE id = ?", [$id]);
+
+        if(!$row) return null;
+
+        return new Client($row);
+    }
+
+    public function insert(Client $client): int {
+        $sql = "INSERT INTO clients
+                (googleId, name, surname, login, password, email, country, city, street, houseNumber,
+                apartmentNumber, zipCode, countryCode, phoneNumber, date)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+
+        return $this->insertQuery($sql, $client->toInsertArray());
+    }
+
+    public function updateById(Client $client): bool {
+        $sql = "UPDATE clients SET
+                googleId = ?, name=?, surname=?, email=?, country=?, city=?, street=?, houseNumber=?,
+                apartmentNumber=?, zipCode=?, countryCode=?, phoneNumber=?
+            WHERE id=?";
+
+        return $this->updateQuery($sql, $client->toUpdateArray());
+    }
+
+    public function deleteById(int $id): bool {
+        $sql = "DELETE FROM clients WHERE id = ?";
+        return $this->deleteQuery($sql, [$id]);
+    }
+
+    public function getAllUsers(): array {
+        $sql = "SELECT id, name, surname, login, email, country, city, street, houseNumber, apartmentNumber, zipCode, countryCode, phoneNumber FROM clients";
+
+        return $this->select($sql);
+    }
+
+    public function saveResetToken(string $email, string $token, string $expires): bool {
+        $sql = "UPDATE clients SET resetToken = ?, tokenExpires = ? WHERE email = ?";
+
+        return $this->updateQuery($sql, [$token, $expires, $email]);
+    }
+
+    public function findByResetToken(string $token): ?Client {
+        $row = $this->selectOne("SELECT * FROM clients WHERE resetToken = ? AND tokenExpires > NOW()", [$token]);
+
+        if(!$row) return null;
+
+        return new Client($row);
+    }
+
+    public function updatePasswordFromTokenById(Client $client): bool {
+        $sql = "UPDATE clients SET password = ?, resetToken = ?, tokenExpires = ? WHERE id = ?";
+
+        return $this->updateQuery($sql, $client->toPasswordResetArray());
+    }
+
+    public function updatePasswordById(string $password, int $userId): bool {
+        $sql = "UPDATE clients SET password = ? where id = ?";
+
+        return $this->updateQuery($sql, [$password, $userId]);
+    }
+
+    public function findByGoogleId(string $googleId): ?Client {
+        $row = $this->selectOne("SELECT * FROM clients WHERE googleId = ?", [$googleId]);
+
+        if(!$row) return null;
+
+        return new Client($row);
+    }
+
+    public function updateGoogleId(int $id, string $googleId): bool
+    {
+        $sql = "UPDATE clients SET googleId = ? WHERE id = ?";
+
+        return $this->updateQuery($sql, [$googleId, $id]);
+    }
+}

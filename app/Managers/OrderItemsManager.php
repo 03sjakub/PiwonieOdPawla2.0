@@ -1,0 +1,163 @@
+<?php
+
+namespace App\Managers;
+
+use App\Entities\OrderItems;
+use App\Repositories\OrderItemsRepository;
+use App\Repositories\OrderRepository;
+use App\Repositories\StorageRepository;
+
+class OrderItemsManager
+{
+    private \mysqli $db;
+    private OrderItemsRepository $orderItemsRepository;
+    private StorageRepository $storageRepository;
+    private OrderRepository $orderRepository;
+
+    public function __construct(OrderItemsRepository $orderItemsRepository, StorageRepository $storageRepository, OrderRepository $orderRepository) {
+        $this->orderItemsRepository = $orderItemsRepository;
+        $this->storageRepository = $storageRepository;
+        $this->orderRepository = $orderRepository;
+        $this->db = $orderItemsRepository->getConnection();
+    }
+
+    public function getOrderItemsByOrderId(int $orderId): array {
+        return $this->orderItemsRepository->getOrderItemsByOrderId($orderId);
+    }
+
+    public function getItemsWithDetails(int $orderId): array
+    {
+        return $this->orderItemsRepository->getItemsWithProductData($orderId);
+    }
+
+    public function editOrderTransaction(int $orderId, array $toDelete = [], array $toUpdate = [], array $toAdd = []): void
+    {
+        $this->db->begin_transaction();
+
+        try {
+            if (!empty($toDelete)) {
+                $this->deleteItemsAndRestoreStock($orderId, $toDelete);
+            }
+
+            if (!empty($toUpdate)) {
+                $this->updateQuantities($orderId, $toUpdate);
+            }
+
+            if (!empty($toAdd)) {
+                foreach ($toAdd as $item) {
+                    $this->addProductToOrder($orderId, $item['peonyId'], $item['quantity']);
+                }
+            }
+
+            $this->updateOrderTotalPrice($orderId);
+
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollback();
+            throw $e;
+        }
+    }
+
+    public function addProductToOrder(int $orderId, int $peonyId, int $quantity): void
+    {
+        if ($this->orderItemsRepository->exists($orderId, $peonyId)) {
+            throw new \Exception("Produkt już istnieje w zamówieniu, zmień mu ilość Gruby!");
+        }
+
+        $currency = $this->orderRepository->getCurrencyByOrderId($orderId);
+
+        $product = $this->storageRepository->getById($peonyId);
+
+        if (!$product) {
+            throw new \Exception("Produkt nie istnieje");
+        }
+
+        if ($product['quantity'] < $quantity) {
+            throw new \Exception("Brak wystarczającej ilości w magazynie");
+        }
+
+        $unitPrice = $currency === 'EUR'
+            ? $product['peonyPriceEUR']
+            : $product['peonyPricePLN'];
+
+        $totalPrice = $unitPrice * $quantity;
+
+        $item = new OrderItems([
+            'orderId' => $orderId,
+            'peonyId' => $peonyId,
+            'quantity' => $quantity,
+            'currency' => $currency,
+            'unitPrice' => $unitPrice,
+            'totalPrice' => $totalPrice,
+            'peonyName' => $product['peonyName']
+        ]);
+
+        $this->orderItemsRepository->insertItem($item);
+
+        $this->storageRepository->decreasePeonyQuantityById($peonyId, $quantity);
+    }
+
+    public function updateQuantities(int $orderId, array $newQuantities): void {
+        $oldItems = $this->orderItemsRepository->getQuantityForEachPeonyByOrderId($orderId);
+
+        $oldMap = [];
+        foreach ($oldItems as $item) {
+            $oldMap[$item['peonyId']] = $item['quantity'];
+        }
+
+        $this->db->begin_transaction();
+
+
+        foreach ($newQuantities as $peonyId => $data) {
+            $peonyId = (int)$peonyId;
+            $newQuantity = (int)$data['newQuantity'];
+            $unitPrice = (float)$data['unitPrice'];
+            $totalPrice = $newQuantity * $unitPrice;
+
+            $oldQuantity = $oldMap[$peonyId] ?? 0;
+            $diff = $oldQuantity - $newQuantity;
+
+            $this->storageRepository->increasePeonyQuantityById($peonyId, $diff);
+            $this->orderItemsRepository->updateItem($orderId, $peonyId, $newQuantity, $totalPrice);
+        }
+    }
+
+    public function deleteItemsAndRestoreStock(int $orderId, array $peonies): void {
+        $items = $this->orderItemsRepository->getQuantityForEachPeonyByOrderId($orderId);
+
+        $map = [];
+        foreach ($items as $item) {
+            $map[$item['peonyId']] = $item['quantity'];
+        }
+
+
+        foreach ($peonies as $peonyId) {
+            $peonyId = (int)$peonyId;
+
+            if (!isset($map[$peonyId])) {
+                continue;
+            }
+
+            $quantity = $map[$peonyId];
+
+            $this->storageRepository->increasePeonyQuantityById($peonyId, $quantity);
+            $this->orderItemsRepository->deleteItem($orderId, $peonyId);
+        }
+    }
+
+    public function updateOrderTotalPrice(int $orderId): void
+    {
+        $totalPrice = $this->orderItemsRepository->getTotalPrice($orderId);
+        $this->orderRepository->updateOrderPrices($orderId, $totalPrice);
+    }
+
+    public function getAllOrderedPeonies(): array {
+        $peoniesToDig = $this->orderItemsRepository->getAllPeoniesOrderedPeoniesInYear();
+        $peoniesPSD = $this->orderItemsRepository->getAllPeoniesPSDInYear();
+
+        return [
+            'peoniesToDig' => $peoniesToDig,
+            'peoniesPSD' => $peoniesPSD
+        ];
+    }
+}
