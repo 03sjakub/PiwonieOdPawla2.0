@@ -133,7 +133,13 @@ composer install
 
 ### 3. Configure the database
 
-Create a MySQL database and prepare the required tables according to the project's database structure.
+Create a MySQL/MariaDB database and import the table structure from `database/schema.sql`, for example:
+
+```bash
+mysql -u root -p piwonie_od_pawla < database/schema.sql
+```
+
+or use the Import tab in phpMyAdmin.
 
 ### 4. Configure environment variables
 
