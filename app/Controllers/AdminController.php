@@ -18,19 +18,29 @@ use http\Params;
 
 class AdminController extends BaseController
 {
+    private StorageManager $storageManager;
+    private OrderItemsManager $orderItemsManager;
+    private OrderingCustomerManager $orderingCustomerManager;
+    private OrderManager $orderManager;
+    private PdfManager $pdfManager;
+    private MailManager $mailManager;
+    private MailDataManager $mailDataManager;
+    private ClientManager $clientManager;
+    private CountryManager $countryManager;
+
     public function __construct(
-        \App\Core\Page $page,
-        \App\Core\LanguageManager $langManager,
-        \App\Core\CurrencyManager $currencyManager,
-        StorageManager $storageManager,
-        OrderItemsManager $orderItemsManager,
-        OrderingCustomerManager $orderingCustomerManager,
-        OrderManager $orderManager,
-        PdfManager $pdfManager,
-        MailManager $mailManager,
-        MailDataManager $mailDataManager,
-        ClientManager $clientManager,
-        CountryManager $countryManager
+            \App\Core\Page $page,
+            \App\Core\LanguageManager $langManager,
+            \App\Core\CurrencyManager $currencyManager,
+            StorageManager $storageManager,
+            OrderItemsManager $orderItemsManager,
+            OrderingCustomerManager $orderingCustomerManager,
+            OrderManager $orderManager,
+            PdfManager $pdfManager,
+            MailManager $mailManager,
+            MailDataManager $mailDataManager,
+            ClientManager $clientManager,
+            CountryManager $countryManager
     ) {
         parent::__construct($page, $langManager, $currencyManager);
 
@@ -97,11 +107,11 @@ class AdminController extends BaseController
         $this->authorize();
 
         $filters = [
-            'statusOrder'  => $_POST['statusOrder'] ?? '',
-            'paymentMethod' => $_POST['paymentMethod'] ?? '',
-            'statusPayment' => $_POST['statusPayment'] ?? '',
-            'orderYear'     => $_POST['orderYear'] ?? '26',
-            'search'        => $_POST['search'] ?? ''
+                'statusOrder'  => $_POST['statusOrder'] ?? '',
+                'paymentMethod' => $_POST['paymentMethod'] ?? '',
+                'statusPayment' => $_POST['statusPayment'] ?? '',
+                'orderYear'     => $_POST['orderYear'] ?? '26',
+                'search'        => $_POST['search'] ?? ''
         ];
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -117,14 +127,14 @@ class AdminController extends BaseController
             if (isset($_POST['delete_order'])) {
 
                 $this->orderManager->deleteOrder(
-                    (int)$_POST['delete_order']
+                        (int)$_POST['delete_order']
                 );
             }
 
             elseif (
-                isset($_POST['bulk_update']) &&
-                !empty($_POST['selected_orders']) &&
-                !empty($_POST['bulk_status'])
+                    isset($_POST['bulk_update']) &&
+                    !empty($_POST['selected_orders']) &&
+                    !empty($_POST['bulk_status'])
             ) {
 
                 $status = $_POST['bulk_status'];
@@ -134,8 +144,8 @@ class AdminController extends BaseController
                     $orderId = (int)$orderId;
 
                     $changed = $this->orderManager->updateOrderStatus(
-                        $orderId,
-                        $status
+                            $orderId,
+                            $status
                     );
 
                     if (!$changed) {
@@ -145,17 +155,17 @@ class AdminController extends BaseController
                     $order = $this->orderManager->getOrder($orderId);
 
                     $orderingCustomer =
-                        $this->orderingCustomerManager
-                            ->getOrderingCustomerByOrderId($orderId);
+                            $this->orderingCustomerManager
+                                    ->getOrderingCustomerByOrderId($orderId);
 
                     if ($orderingCustomer) {
 
                         $orderingCustomer->setOrderId($orderId);
 
                         $this->sendStatusMail(
-                            $status,
-                            $order,
-                            $orderingCustomer
+                                $status,
+                                $order,
+                                $orderingCustomer
                         );
                     }
                 }
@@ -167,8 +177,8 @@ class AdminController extends BaseController
         $this->page->setTitle("Wszystkie zamówienia");
 
         $this->render(
-            "Pages/Owner/orders.php",
-            compact("filters", "result")
+                "Pages/Owner/orders.php",
+                compact("filters", "result")
         );
     }
 
@@ -209,7 +219,7 @@ class AdminController extends BaseController
                         <?= htmlspecialchars($order['orderDate'] ?? '') ?>
                     </p>
                     <p><strong>Łączna cena:</strong>
-                            <?= htmlspecialchars($order['totalPrice'] ?? '') ?> <?= htmlspecialchars($order['currency'] ?? '') ?>
+                        <?= htmlspecialchars($order['totalPrice'] ?? '') ?> <?= htmlspecialchars($order['currency'] ?? '') ?>
                     </p>
                     <p><strong>Metoda płatności:</strong>
                         <?= htmlspecialchars($this->getHistoryTranslation($paymentMethod)) ?>
@@ -280,13 +290,13 @@ class AdminController extends BaseController
         $this->page->setTitle('Szczegóły zamówienia');
 
         $this->render("Pages/Owner/orderDetailsOwner.php", [
-            'order' => $order,
-            'items' => $items,
-            'orderingCustomer' => $orderingCustomer,
-            'orderStatus' => strtolower($order->getOrderStatus()),
-            'paymentStatus' => strtolower($order->getPaymentStatus()),
-            'paymentMethod' => strtolower($order->getPaymentMethod()),
-            'deliveryMethod' => strtolower($order->getDeliveryMethod())
+                'order' => $order,
+                'items' => $items,
+                'orderingCustomer' => $orderingCustomer,
+                'orderStatus' => strtolower($order->getOrderStatus()),
+                'paymentStatus' => strtolower($order->getPaymentStatus()),
+                'paymentMethod' => strtolower($order->getPaymentMethod()),
+                'deliveryMethod' => strtolower($order->getDeliveryMethod())
         ]);
     }
 
@@ -334,17 +344,17 @@ class AdminController extends BaseController
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['edytujZamowienie'])) {
             try {
                 $toDelete = array_map('intval', $_POST['delete'] ?? []);
-				$toUpdate = $_POST['newQuantities'] ?? [];
-				
-				foreach ($toDelete as $peonyId) {
-				    unset($toUpdate[$peonyId]);
-				}
+                $toUpdate = $_POST['newQuantities'] ?? [];
+
+                foreach ($toDelete as $peonyId) {
+                    unset($toUpdate[$peonyId]);
+                }
                 $toAdd = [];
 
                 if (!empty($_POST['newProductId']) && !empty($_POST['newProductQuantity'])) {
                     $toAdd[] = [
-                        'peonyId' => (int)$_POST['newProductId'],
-                        'quantity' => (int)$_POST['newProductQuantity']
+                            'peonyId' => (int)$_POST['newProductId'],
+                            'quantity' => (int)$_POST['newProductQuantity']
                     ];
                 }
 
@@ -383,7 +393,7 @@ class AdminController extends BaseController
         if ($orderingCustomerId) {
 
             $customer = $this->orderingCustomerManager
-                ->getOrderingCustomerByCustomerId($orderingCustomerId);
+                    ->getOrderingCustomerByCustomerId($orderingCustomerId);
 
             if (!$customer) {
                 die("Nie znaleziono danych klienta zamówienia.");
@@ -398,7 +408,10 @@ class AdminController extends BaseController
                     $orders = $this->orderManager->getAllUserOrders($client->getId());
                 }
             } else {
-                $singleOrder = $this->orderManager->getOrder($customer->getOrderId());
+                $singleOrder = $this->orderManager->getOrder(
+                        $customer->getOrderId()
+                );
+
                 $orders = $singleOrder ? [$singleOrder] : [];
             }
 
@@ -414,15 +427,15 @@ class AdminController extends BaseController
             $customer = $user;
 
             $orders = $this->orderManager->getAllUserOrders(
-                $user->getId()
+                    $user->getId()
             );
         }
 
         $this->page->setTitle('Historia zamówień użytkownika');
 
         $this->render(
-            "Pages/Owner/orderHistoryOwner.php",
-            compact("client", "customer", "orders")
+                "Pages/Owner/orderHistoryOwner.php",
+                compact("client", "customer", "orders")
         );
     }
     private function showUsers(): void{
@@ -449,7 +462,7 @@ class AdminController extends BaseController
             $pricesPLN = $_POST['pricePln'] ?? [];
 
             $this->storageManager->updateProductsPricesAndQuantities(
-                $quantities, $pricesEUR, $pricesPLN);
+                    $quantities, $pricesEUR, $pricesPLN);
         }
 
         $this->page->setTitle('Szybki koszyk');
@@ -493,16 +506,16 @@ class AdminController extends BaseController
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $data = [
-                'name' => $_POST['name'] ?? '',
-                'pricePLN' => (float)($_POST['pricePLN'] ?? 0),
-                'priceEUR' => (float)($_POST['priceEUR'] ?? 0),
-                'height' => (int)($_POST['height'] ?? 0),
-                'quantity' => (int)($_POST['quantity'] ?? 0),
-                'peonyVariant' => $_POST['peonyVariant'] ?? '',
-                'color' => $_POST['color'] ?? '',
-                'descriptionPL' => $_POST['descriptionPL'] ?? '',
-                'descriptionEN' => $_POST['descriptionEN'] ?? '',
-                'visibility' => 0
+                    'name' => $_POST['name'] ?? '',
+                    'pricePLN' => (float)($_POST['pricePLN'] ?? 0),
+                    'priceEUR' => (float)($_POST['priceEUR'] ?? 0),
+                    'height' => (int)($_POST['height'] ?? 0),
+                    'quantity' => (int)($_POST['quantity'] ?? 0),
+                    'peonyVariant' => $_POST['peonyVariant'] ?? '',
+                    'color' => $_POST['color'] ?? '',
+                    'descriptionPL' => $_POST['descriptionPL'] ?? '',
+                    'descriptionEN' => $_POST['descriptionEN'] ?? '',
+                    'visibility' => 0
             ];
 
             try {
@@ -543,26 +556,26 @@ class AdminController extends BaseController
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $data = [
-                'name' => $_POST['peonyName'] ?? '',
-                'pricePLN' => (float)($_POST['peonyPricePLN'] ?? 0),
-                'priceEUR' => (float)($_POST['peonyPriceEUR'] ?? 0),
-                'height' => (int)($_POST['peonyHeight'] ?? 0),
-                'quantity' => (int)($_POST['quantity'] ?? 0),
-                'peonyVariant' => $_POST['peonyVariant'] ?? '',
-                'color' => $_POST['color'] ?? '',
-                'descriptionPL' => $_POST['descriptionPL'] ?? '',
-                'descriptionEN' => $_POST['descriptionEN'] ?? '',
+                    'name' => $_POST['peonyName'] ?? '',
+                    'pricePLN' => (float)($_POST['peonyPricePLN'] ?? 0),
+                    'priceEUR' => (float)($_POST['peonyPriceEUR'] ?? 0),
+                    'height' => (int)($_POST['peonyHeight'] ?? 0),
+                    'quantity' => (int)($_POST['quantity'] ?? 0),
+                    'peonyVariant' => $_POST['peonyVariant'] ?? '',
+                    'color' => $_POST['color'] ?? '',
+                    'descriptionPL' => $_POST['descriptionPL'] ?? '',
+                    'descriptionEN' => $_POST['descriptionEN'] ?? '',
             ];
 
             $deleteImages = $_POST['deleteImages'] ?? [];
 
             try {
                 $this->storageManager->updateProduct(
-                    $id,
-                    $data,
-                    $_FILES,
-                    $deleteImages,
-                    $slug
+                        $id,
+                        $data,
+                        $_FILES,
+                        $deleteImages,
+                        $slug
                 );
 
                 redirect('edytujProdukt', ['id' => $id, 'success' => true]);
@@ -620,8 +633,8 @@ class AdminController extends BaseController
         }
 
         return [
-            'customerId' => $customerId ?? false,
-            'userId' => $userId ?? false
+                'customerId' => $customerId ?? false,
+                'userId' => $userId ?? false
         ];
     }
 
@@ -656,12 +669,12 @@ class AdminController extends BaseController
 
             case 'changeStatus':
                 $this->changeOrderStatus(
-                    $order,
-                    $orderingCustomer
+                        $order,
+                        $orderingCustomer
                 );
                 $this->changePaymentStatus(
-                    $order,
-                    $orderingCustomer
+                        $order,
+                        $orderingCustomer
                 );
                 break;
             case 'SendPaymentStatus':
@@ -677,12 +690,12 @@ class AdminController extends BaseController
         $fullPrice = filter_input(INPUT_POST, 'fullPrice', FILTER_VALIDATE_FLOAT) ?? 0;
 
         if (
-            $this->orderManager->updateAmounts(
-                $orderId,
-                $discount,
-                $deposit,
-                $fullPrice
-            )
+                $this->orderManager->updateAmounts(
+                        $orderId,
+                        $discount,
+                        $deposit,
+                        $fullPrice
+                )
         ) {
             redirect('szczegolyZamowieniaOwner', ['id' => $orderId]);
         }
@@ -694,8 +707,8 @@ class AdminController extends BaseController
         if ($status === null || $status === '') { return; }
 
         $changed = $this->orderManager->updateOrderStatus(
-            $order->getId(),
-            $status
+                $order->getId(),
+                $status
         );
 
         if (!$changed) { return; }
@@ -703,9 +716,9 @@ class AdminController extends BaseController
         $order->setOrderStatus($status);
 
         $this->sendStatusMail(
-            $status,
-            $order,
-            $orderingCustomer
+                $status,
+                $order,
+                $orderingCustomer
         );
     }
 
@@ -715,8 +728,8 @@ class AdminController extends BaseController
         if ($paymentStatus === null || $paymentStatus === '') { return; }
 
         $changed = $this->orderManager->updatePaymentStatus(
-            $order->getId(),
-            $paymentStatus
+                $order->getId(),
+                $paymentStatus
         );
 
         if (!$changed) { return; }
@@ -726,11 +739,11 @@ class AdminController extends BaseController
         if ($paymentStatus === 'paid') {
 
             $this->sendOrderMail(
-                'PaymentStatusMail',
-                'paymentStatusMail.heading',
-                $order->getId(),
-                $order,
-                $orderingCustomer
+                    'PaymentStatusMail',
+                    'paymentStatusMail.heading',
+                    $order->getId(),
+                    $order,
+                    $orderingCustomer
             );
         }
     }
@@ -745,7 +758,7 @@ class AdminController extends BaseController
         $pdfPath = $this->pdfManager->generate($orderId, true);
 
         $mailData = $this->mailDataManager->buildComplexVariables(
-            $this->mailDataManager->toArray($order, $orderingCustomer)
+                $this->mailDataManager->toArray($order, $orderingCustomer)
         );
 
         $mailData['translations'] = $translations;
@@ -753,19 +766,19 @@ class AdminController extends BaseController
         $subject = $this->getTranslationByKey($translations, $subjectKey);
 
         $this->mailManager->send(
-            $template,
-            $mailData,
-            $orderingCustomer->getEmail(),
-            $subject,
-            $pdfPath
+                $template,
+                $mailData,
+                $orderingCustomer->getEmail(),
+                $subject,
+                $pdfPath
         );
     }
 
     private function sendStatusMail(string $status, Order $order, OrderingCustomer $orderingCustomer): void {
         $statusMailMap = [
-            'packed'     => ['OrderPackedMail', 'orderPackedMail.title'],
-            'shipped'    => ['OrderShippedMail', 'orderShippedMail.title'],
-            'delivered'  => ['OrderDeliveredMail', 'orderDeliveredMail.title'],
+                'packed'     => ['OrderPackedMail', 'orderPackedMail.title'],
+                'shipped'    => ['OrderShippedMail', 'orderShippedMail.title'],
+                'delivered'  => ['OrderDeliveredMail', 'orderDeliveredMail.title'],
         ];
 
         if (!isset($statusMailMap[$status])) { return; }
@@ -773,11 +786,11 @@ class AdminController extends BaseController
         [$template, $subject] = $statusMailMap[$status];
 
         $this->sendOrderMail(
-            $template,
-            $subject,
-            $order->getId(),
-            $order,
-            $orderingCustomer
+                $template,
+                $subject,
+                $order->getId(),
+                $order,
+                $orderingCustomer
         );
     }
 
@@ -808,33 +821,33 @@ class AdminController extends BaseController
             $this->storageManager->updateVisibility($peonyId, $visibility);
 
             echo json_encode([
-                'success' => true,
-                'visible' => $visibility
+                    'success' => true,
+                    'visible' => $visibility
             ]);
 
         } catch (\Throwable $e) {
             echo json_encode([
-                'success' => false,
-                'error' => $e->getMessage()
+                    'success' => false,
+                    'error' => $e->getMessage()
             ]);
         }
 
         exit;
     }
 
-	public function updatePrintedStatus(array $ordersId): void
-{
-    if (empty($ordersId)) {
-        return;
-    }
+    public function updatePrintedStatus(array $ordersId): void
+    {
+        if (empty($ordersId)) {
+            return;
+        }
 
-    $placeholders = implode(',', array_fill(0, count($ordersId), '?'));
+        $placeholders = implode(',', array_fill(0, count($ordersId), '?'));
 
-    $query = "UPDATE orders
+        $query = "UPDATE orders
               SET printed = 1
               WHERE id IN ($placeholders)";
 
-    $this->update($query, $ordersId);
-}
+        $this->update($query, $ordersId);
+    }
 
 }

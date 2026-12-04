@@ -10,6 +10,8 @@ use Google\Service\Oauth2;
 
 class AuthController extends BaseController
 {
+    private ClientManager $clientManager;
+
     public function __construct(
         \App\Core\Page $page,
         \App\Core\LanguageManager $langManager,
@@ -43,97 +45,97 @@ class AuthController extends BaseController
         }
     }
 
-private function register(): void {
-    $formData = $_POST;
-    $isGoogleRegister = isset($_SESSION['googleRegister']);
+    private function register(): void {
+        $formData = $_POST;
+        $isGoogleRegister = isset($_SESSION['googleRegister']);
 
-    if (isset($_GET['orderProcess']) && $_GET['orderProcess'] === '1') {
-        $_SESSION['orderProcess'] = true;
-    }
-
-    $orderProcess = $_SESSION['orderProcess'] ?? false;
-
-    $redirect = $orderProcess
-        ? 'DoP'
-        : ($_SESSION['after_google_login'] ?? 'zamow');
-
-    if ($isGoogleRegister && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['formAction'] ?? '') === 'cancelGoogleRegister') {
-        $fromCheckout = $orderProcess || ($_SESSION['after_google_login'] ?? '') === 'DoP';
-
-        unset($_SESSION['googleRegister']);
-        unset($_SESSION['after_google_login']);
-        unset($_SESSION['orderProcess']);
-
-        redirect($fromCheckout ? 'LoR' : 'logowanie');
-    }
-
-    if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['formAction'] ?? '') === 'register') {
-        $postData = $_POST;
-
-        if ($isGoogleRegister) {
-            $postData['googleId'] = $_SESSION['googleRegister']['googleId'];
-            $postData['email'] = $_SESSION['googleRegister']['email'];
-
-            $result = $this->clientManager->registerGoogleClient(
-                $postData,
-                $this->getTranslations()
-            );
-
-        } else {
-            $result = $this->clientManager->registerClient(
-                $postData,
-                $this->getTranslations()
-            );
+        if (isset($_GET['orderProcess']) && $_GET['orderProcess'] === '1') {
+            $_SESSION['orderProcess'] = true;
         }
 
-        if ($result['success']) {
+        $orderProcess = $_SESSION['orderProcess'] ?? false;
+
+        $redirect = $orderProcess
+            ? 'DoP'
+            : ($_SESSION['after_google_login'] ?? 'zamow');
+
+        if ($isGoogleRegister && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['formAction'] ?? '') === 'cancelGoogleRegister') {
+            $fromCheckout = $orderProcess || ($_SESSION['after_google_login'] ?? '') === 'DoP';
+
             unset($_SESSION['googleRegister']);
             unset($_SESSION['after_google_login']);
             unset($_SESSION['orderProcess']);
 
-            $_SESSION['app']['createAccount'] = true;
+            redirect($fromCheckout ? 'LoR' : 'logowanie');
+        }
 
-            redirect($redirect);
-        } else {
-            $errors = $result['errors'];
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['formAction'] ?? '') === 'register') {
+            $postData = $_POST;
 
-            $jsInline = [];
+            if ($isGoogleRegister) {
+                $postData['googleId'] = $_SESSION['googleRegister']['googleId'];
+                $postData['email'] = $_SESSION['googleRegister']['email'];
 
-            if (isset($errors['loginExists'])) {
-                $jsInline[] = 'window.loginExists = true;';
-            }
+                $result = $this->clientManager->registerGoogleClient(
+                    $postData,
+                    $this->getTranslations()
+                );
 
-            if (isset($errors['emailExists'])) {
-                $jsInline[] = 'window.emailExists = true;';
-            }
-
-            if ($jsInline) {
-                $this->page->assets()->addJsInline(
-                    implode("\n", $jsInline)
+            } else {
+                $result = $this->clientManager->registerClient(
+                    $postData,
+                    $this->getTranslations()
                 );
             }
+
+            if ($result['success']) {
+                unset($_SESSION['googleRegister']);
+                unset($_SESSION['after_google_login']);
+                unset($_SESSION['orderProcess']);
+
+                $_SESSION['app']['createAccount'] = true;
+
+                redirect($redirect);
+            } else {
+                $errors = $result['errors'];
+
+                $jsInline = [];
+
+                if (isset($errors['loginExists'])) {
+                    $jsInline[] = 'window.loginExists = true;';
+                }
+
+                if (isset($errors['emailExists'])) {
+                    $jsInline[] = 'window.emailExists = true;';
+                }
+
+                if ($jsInline) {
+                    $this->page->assets()->addJsInline(
+                        implode("\n", $jsInline)
+                    );
+                }
+            }
         }
+
+        $this->page->assets()->loadCss('Public/css/registration.css');
+        $this->page->assets()->loadJs(
+            'https://cdn.jsdelivr.net/npm/libphonenumber-js@1.12.27/bundle/libphonenumber-max.js'
+        );
+        $this->page->assets()->loadJs('Public/js/registrationValidation.js');
+        $this->page->assets()->loadJs('Public/js/registration.js');
+
+        if ($isGoogleRegister) {
+            $this->page->setTitleKey("registration.add_account_data");
+        } else {
+            $this->page->setTitleKey('registration.title');
+        }
+
+        $this->render('Pages/Auth/registration.php', [
+            'isGoogleRegister' => $isGoogleRegister,
+            'googleData' => $_SESSION['googleRegister'] ?? null,
+            'formData' => $formData
+        ]);
     }
-
-    $this->page->assets()->loadCss('Public/css/registration.css');
-    $this->page->assets()->loadJs(
-        'https://cdn.jsdelivr.net/npm/libphonenumber-js@1.12.27/bundle/libphonenumber-max.js'
-    );
-    $this->page->assets()->loadJs('Public/js/registrationValidation.js');
-    $this->page->assets()->loadJs('Public/js/registration.js');
-
-    if ($isGoogleRegister) {
-        $this->page->setTitleKey("registration.add_account_data");
-    } else {
-        $this->page->setTitleKey('registration.title');
-    }
-
-    $this->render('Pages/Auth/registration.php', [
-        'isGoogleRegister' => $isGoogleRegister,
-        'googleData' => $_SESSION['googleRegister'] ?? null,
-        'formData' => $formData
-    ]);
-}
     private function login(): void {
         if(isset($_SESSION['app']['passwordconfirm'])) {
             $this->page->assets()->addJsInline('window.passwordconfirm = true;');
@@ -171,13 +173,8 @@ private function register(): void {
             $client = $this->clientManager->login($login, $password);
             $error = SessionHelper::getLoginError();
 
-            switch ($error) {
-                case 'username':
-                    $this->page->assets()->addJsInline('window.wrongLoginUsername = true;');
-                    break;
-                case 'password':
-                    $this->page->assets()->addJsInline('window.wrongLoginPassword = true;');
-                    break;
+            if ($error === 'invalid') {
+                $this->page->assets()->addJsInline('window.wrongLogin = true;');
             }
 
             if ($client) {

@@ -8,6 +8,8 @@ use App\Managers\StorageManager;
 
 class AdminPanelController extends BaseController
 {
+    private AdminPanelManager $adminPanelManager;
+
     public function __construct(
         \App\Core\Page            $page,
         \App\Core\LanguageManager $langManager,

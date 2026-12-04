@@ -9,6 +9,9 @@ use App\Managers\CountryManager;
 
 class MailDataManager
 {
+    private CountryManager $countryManager;
+    private LanguageManager $languageManager;
+
     public function __construct(CountryManager $countryManager, LanguageManager $languageManager)
     {
         $this->countryManager = $countryManager;
