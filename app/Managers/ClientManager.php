@@ -28,6 +28,10 @@ class ClientManager
     public function registerSession(int $userId): void {
         $this->loggedClientsRepository->deleteSessionByUserId($userId);
 
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_regenerate_id(true);
+        }
+
         $sessionId = session_id();
         $loggedClient = new LoggedClients();
         $loggedClient->setSessionId($sessionId);
@@ -73,6 +77,10 @@ class ClientManager
         unset($_SESSION['user']['userStatus']);
         unset($_SESSION['user']['zalogowany']);
         unset($_SESSION['user']['isGoogle']);
+
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_regenerate_id(true);
+        }
     }
 
     public function getLoggedClient(int $userId): ?Client {
@@ -91,6 +99,10 @@ class ClientManager
 
         if($newPassword !== $confirmPassword) {
             return ['success' => false, 'error' => 'passwordMismatch'];
+        }
+
+        if (!ClientValidator::isStrongPassword($newPassword)) {
+            return ['success' => false, 'error' => 'weakPassword'];
         }
 
         $hashedPassword = password_hash($newPassword, PASSWORD_DEFAULT);
@@ -176,6 +188,13 @@ class ClientManager
             return [
                 'success' => false,
                 'error' => 'passwordMismatch'
+            ];
+        }
+
+        if (!ClientValidator::isStrongPassword($newPassword)) {
+            return [
+                'success' => false,
+                'error' => 'weakPassword'
             ];
         }
 
