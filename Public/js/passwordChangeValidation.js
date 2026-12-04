@@ -151,8 +151,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const confirmpassword =
             document.getElementById("confirmpassword").value;
 
-        const newpasswordRegex =
-            /^(?=.*[A-Z]).{8,}$/;
+        const newpasswordRegex = validationRule('password');
 
 
         if (!newpasswordRegex.test(newpassword)) {

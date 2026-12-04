@@ -24,15 +24,15 @@ CREATE TABLE `clients` (
                            `country` char(3) DEFAULT NULL,
                            `city` varchar(100) DEFAULT NULL,
                            `street` varchar(100) DEFAULT NULL,
-                           `houseNumber` varchar(4) DEFAULT NULL,
-                           `apartmentNumber` varchar(4) DEFAULT NULL,
+                           `houseNumber` varchar(8) DEFAULT NULL,
+                           `apartmentNumber` varchar(8) DEFAULT NULL,
                            `zipCode` varchar(9) DEFAULT NULL,
                            `countryCode` varchar(4) DEFAULT NULL,
                            `phoneNumber` varchar(11) DEFAULT NULL,
                            `status` int(2) NOT NULL DEFAULT 1,
                            `date` datetime NOT NULL,
-                           `resetToken` varchar(64) DEFAULT  NULL,
-                           `tokenExpires` datetime DEFAULT  NULL
+                           `resetToken` varchar(64) DEFAULT NULL,
+                           `tokenExpires` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -64,7 +64,7 @@ CREATE TABLE `orderingcustomers` (
                                      `city` varchar(100) NOT NULL,
                                      `street` varchar(100) DEFAULT NULL,
                                      `houseNumber` varchar(8) NOT NULL,
-                                     `apartmentNumber` varchar(4) DEFAULT NULL,
+                                     `apartmentNumber` varchar(8) DEFAULT NULL,
                                      `zipCode` varchar(9) NOT NULL,
                                      `countryCode` varchar(4) NOT NULL,
                                      `phoneNumber` varchar(15) NOT NULL,
@@ -160,8 +160,8 @@ CREATE TABLE `storageimages` (
 --
 ALTER TABLE `clients`
     ADD PRIMARY KEY (`id`),
-    ADD UNIQUE KEY `unique_email` (`email`),
-    ADD UNIQUE KEY `unique_login` (`login`);
+  ADD UNIQUE KEY `unique_email` (`email`),
+  ADD UNIQUE KEY `unique_login` (`login`);
 
 --
 -- Indexes for table `loggedclients`

@@ -113,6 +113,9 @@ class UserController extends BaseController
                         case 'passwordMismatch':
                             $this->page->assets()->addJsInline('window.diffrentpassword = true;');
                             break;
+                        case 'weakPassword':
+                            $this->page->assets()->addJsInline('window.weakPassword = true;');
+                            break;
                     }
                 }
 
@@ -152,14 +155,9 @@ class UserController extends BaseController
         if (!isset($_SESSION['user']['userId'])) redirect('logowanie');
 
 
-        if (!isset($_GET['id']) || !is_numeric($_GET['id'])) {
-            echo "Niepoprawne ID zamówienia.";
-            exit;
-        }
+        $order = $this->findOwnOrder();
 
         $this->page->assets()->loadCss('Public/css/orderDetails.css');
-
-        $order = $this->orderManager->getOrder($_GET['id']);
 
         $productsResult = $this->orderItemsManager->getOrderItemsByOrderId($order->getId());
 
@@ -172,13 +170,27 @@ class UserController extends BaseController
         ob_start();
         if (!isset($_SESSION['user']['userId'])) redirect('logowanie');
 
-        if (!isset($_GET['id']) || !is_numeric($_GET['id'])) {
-            die("Niepoprawne ID zamówienia.");
+        $order = $this->findOwnOrder();
+
+        $this->pdfManager->generate($order->getId());
+        ob_end_clean();
+    }
+
+    private function findOwnOrder(): \App\Entities\Order
+    {
+        $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+        $order = $id ? $this->orderManager->getOrder($id) : null;
+
+        $isAdmin = ($_SESSION['user']['userStatus'] ?? 0) >= 2;
+
+        if (!$order) {
+            redirect($isAdmin ? 'orders' : 'historiaZamowien');
         }
 
-        $id = $_GET['id'];
+        if (!$isAdmin && $order->getClientId() !== (int) $_SESSION['user']['userId']) {
+            redirect('historiaZamowien');
+        }
 
-        $this->pdfManager->generate($id);
-        ob_end_clean();
+        return $order;
     }
 }

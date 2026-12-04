@@ -8,6 +8,8 @@ use App\Managers\StorageManager;
 
 class AdminPanelController extends BaseController
 {
+    private AdminPanelManager $adminPanelManager;
+
     public function __construct(
         \App\Core\Page            $page,
         \App\Core\LanguageManager $langManager,
@@ -69,6 +71,8 @@ class AdminPanelController extends BaseController
 
     public function filterCash(): void
     {
+        $this->authorize();
+
         header('Content-Type: application/json; charset=utf-8');
 
         $filters = [

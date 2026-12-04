@@ -20,8 +20,12 @@ window.messages = {
         en: 'Password has been changed!'
     },
     diffrentpassword: {
-        pl: 'Hasła niezgodne nie są zgodne.',
+        pl: 'Hasła nie są zgodne.',
         en: 'Passwords do not match.'
+    },
+    weakPassword: {
+        pl: 'Hasło musi mieć co najmniej 8 znaków i jedną wielką literę.',
+        en: 'The password must be at least 8 characters long and contain one uppercase letter.'
     },
     wrongLink: {
         pl: 'Nieprawidłowy lub wygasły link.',

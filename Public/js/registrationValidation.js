@@ -176,26 +176,19 @@ function validateAddressForm(form) {
     const houseNumber = form.querySelector('[name="houseNumber"]').value.trim();
     const apartmentNumber = form.querySelector('[name="apartmentNumber"]').value.trim();
 
-    const firstNameRegex =
-        /^\p{Lu}[\p{Ll}'-]{1,24}( \p{Lu}[\p{Ll}'-]{1,24})?$/u;
+    const firstNameRegex = validationRule('name');
 
-    const lastNameRegex =
-        /^\p{Lu}[\p{Ll}'-]{1,24}([- ]\p{Lu}[\p{Ll}'-]{1,24})?$/u;
+    const lastNameRegex = validationRule('surname');
 
-    const nameRegex =
-        /^\p{Lu}[\p{L}.'-]{1,24}( [\p{L}][\p{L}.'-]{1,24})*$/u;
+    const nameRegex = validationRule('place');
 
-    const loginRegex =
-        /^[0-9A-Za-z_-]{4,24}$/;
+    const loginRegex = validationRule('login');
 
-    const passwordRegex =
-        /^(?=.*[A-Z]).{8,}$/;
+    const passwordRegex = validationRule('password');
 
-	const houseRegex =
-	    /^[\p{L}\d][\p{L}\d .\/,#-]{0,29}$/u;
-	
-	const apartmentNumberRegex =
-	    /^[\p{L}\d][\p{L}\d .\/,#-]{0,29}$/u;
+    const houseRegex = validationRule('houseNumber');
+
+    const apartmentNumberRegex = validationRule('houseNumber');
 
     if (!firstNameRegex.test(name)) {
         showError(form, "name", messages.name);

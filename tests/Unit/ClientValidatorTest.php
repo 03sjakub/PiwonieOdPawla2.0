@@ -64,6 +64,8 @@ class ClientValidatorTest extends TestCase
             'street lowercase' => ['street', 'lipowa'],
             'house number empty' => ['houseNumber', ''],
             'apartment number special chars' => ['apartmentNumber', '!!'],
+            'house number longer than 8 characters' => ['houseNumber', '123456789'],
+            'apartment number longer than 8 characters' => ['apartmentNumber', '123456789'],
         ];
     }
 
@@ -121,5 +123,37 @@ class ClientValidatorTest extends TestCase
         $this->assertFalse($validator->validate($invalid));
         $this->assertTrue($validator->validate($this->validRegistration()));
         $this->assertSame([], $validator->getErrors());
+    }
+
+    public static function passwords(): array
+    {
+        return [
+            'valid' => ['Haslo1234', true],
+            'only uppercase letter and 8 chars' => ['Abcdefgh', true],
+            'polish characters with A-Z uppercase' => ['żółwik12A', true],
+            'polish uppercase letter' => ['Żółwik123', true],
+            'only lowercase polish letters' => ['żółwik123', false],
+            'too short' => ['Hasl1', false],
+            'no uppercase' => ['haslo1234', false],
+            'empty' => ['', false],
+            'one character' => ['1', false],
+        ];
+    }
+
+    #[DataProvider('passwords')]
+    public function testPasswordStrength(string $password, bool $expected): void
+    {
+        $this->assertSame($expected, ClientValidator::isStrongPassword($password));
+    }
+
+    public function testHouseNumberUpToEightCharacters(): void
+    {
+        $data = $this->validRegistration();
+        $data['houseNumber'] = '12A/5';
+        $data['apartmentNumber'] = '12345678';
+
+        $validator = new ClientValidator('register');
+
+        $this->assertTrue($validator->validate($data), json_encode($validator->getErrors()));
     }
 }

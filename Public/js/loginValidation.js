@@ -1,36 +1,23 @@
 document.addEventListener("DOMContentLoaded", function() {
-    if (window.wrongLoginUsername) {
-        const loginError = document.getElementById('loginError');
-        if (language == 'pl') {
-            loginError.textContent = 'Użytkownik o podanym loginie nie istnieje.';
-        } else {
-            loginError.textContent = 'The user with the provided login does not exist.';
-        }
-
-        loginError.style.display = 'block';
-
-        const inputElement = document.getElementById('login');
-        if (inputElement) {
-            inputElement.classList.add('error-field');
-        }
-    }
-
-    if (window.wrongLoginPassword) {
+    if (window.wrongLogin) {
         const passwordError = document.getElementById('passwordError');
-        if (language == 'pl') {
-            passwordError.textContent = 'Podane hasło jest nieprawidłowe.';
-        } else {
-            passwordError.textContent = 'The entered password is incorrect.';
+
+        if (passwordError) {
+            passwordError.textContent = language === 'pl'
+                ? 'Nieprawidłowy login lub hasło.'
+                : 'Incorrect login or password.';
+
+            passwordError.style.display = 'block';
         }
 
-        passwordError.style.display = 'block';
-
-        const inputElement = document.getElementById('password');
-        if (inputElement) {
-            inputElement.classList.add('error-field');
-        }
+        ['login', 'password'].forEach(id => {
+            const inputElement = document.getElementById(id);
+            if (inputElement) {
+                inputElement.classList.add('error-field');
+            }
+        });
     }
-    
+
     document.addEventListener("keydown", function(e) {
         if (e.key === "Escape") {
             const modal = document.getElementById("forgotModal");

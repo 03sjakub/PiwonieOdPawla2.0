@@ -11,7 +11,9 @@ class BaseEntity
             if (!property_exists($this, $key)) continue;
 
             $prop = new \ReflectionProperty($this, $key);
-            $prop->setAccessible(true);
+            if (PHP_VERSION_ID < 80100) {
+                $prop->setAccessible(true);
+            }
 
             $type = $prop->getType();
             $typeName = $type ? $type->getName() : null;

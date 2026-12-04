@@ -345,7 +345,7 @@ return [
                              – I\'m happy that my peonies are going to you!',
         'shippingDetails' => 'Shipping details:',
         'name' => 'First name:',
-        'surName' => 'Last name:',
+        'surname' => 'Last name:',
         'address' => 'Address:',
         'email' => 'Email:',
         'phoneNumber' => 'Phone number:',

@@ -3,6 +3,9 @@
 namespace App\Controllers;
 
 use App\Core\BaseController;
+use App\Core\OrderPricing;
+use App\Core\ShoppingCartManager;
+use App\Helpers\Csrf;
 use App\Managers\CountryManager;
 use App\Managers\MailDataManager;
 use App\Managers\MailManager;
@@ -15,6 +18,11 @@ class MainController extends BaseController
     private OrderManager $orderManager;
     private PdfManager $pdfManager;
     private MailManager $mailManager;
+    private StorageManager $storageManager;
+    private MailDataManager $mailDataManager;
+    private CountryManager $countryManager;
+    private ShoppingCartManager $shoppingCartManager;
+    private OrderPricing $orderPricing;
 
     public function __construct(
         \App\Core\Page $page,
@@ -26,8 +34,13 @@ class MainController extends BaseController
         MailManager $mailManager,
         MailDataManager $mailDataManager,
         CountryManager $countryManager,
+        ShoppingCartManager $shoppingCartManager,
+        OrderPricing $orderPricing,
     ) {
         parent::__construct($page, $langManager, $currencyManager);
+
+        $this->shoppingCartManager = $shoppingCartManager;
+        $this->orderPricing = $orderPricing;
 
         $this->storageManager = $storageManager;
         $this->orderManager = $orderManager;
@@ -172,83 +185,121 @@ class MainController extends BaseController
         $this->render('Pages/Main/product.php', compact('product', 'images', 'mainImage','lang'));
     }
 
-private function showInfo(): void
-{
-    $this->page->assets()->loadCss('Public/css/info.css');
-    $this->page->assets()->loadJs('Public/js/info.js');
+    private function showInfo(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->placeOrder();
+        }
 
-    if (!isset($_SESSION['app']['dostawa'])) {
-        redirect('glowna');
-        return;
+        $orderNumber = $_SESSION['orderConfirmation'] ?? null;
+        unset($_SESSION['orderConfirmation']);
+
+        if (!$orderNumber) {
+            redirect('glowna');
+        }
+
+        $this->page->assets()->loadCss('Public/css/info.css');
+        $this->page->assets()->loadJs('Public/js/info.js');
+
+        $this->page->setTitleKey('info.title');
+
+        $this->render('Pages/Main/info.php', compact('orderNumber'));
     }
 
-    if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    private function placeOrder(): void
+    {
+        if (!Csrf::isValid($_POST['csrf_token'] ?? null)) {
+            redirect('podsumowanie');
+        }
+
+        if (($_POST['acceptTerms'] ?? '') !== '1') {
+            redirect('podsumowanie');
+        }
+
+        if (!isset($_SESSION['app']['dostawa']) || empty($_SESSION['app']['koszyk']['items'])) {
+            redirect('glowna');
+        }
+
+        $validation = $this->shoppingCartManager->validateCart(
+            $_SESSION['app']['koszyk'],
+            $this->getTranslations()
+        );
+
+        $_SESSION['app']['koszyk'] = $validation['cart'];
+
+        if (!empty($validation['messages']) || empty($validation['cart']['items'])) {
+            $_SESSION['app']['cartMessages'] = $validation['messages'];
+            redirect('zamowienie');
+        }
+
+        $this->orderPricing->storeInSession(
+            $this->orderPricing->calculate($_SESSION)
+        );
 
         $result = $this->orderManager->createOrder($_SESSION);
 
-        if ($result['success']) {
+        if (!$result['success']) {
+            redirect('glowna');
+        }
 
-            $_SESSION['app']['orderNumber'] = $result['orderNumber'];
+        $app = $_SESSION['app'];
+        unset($_SESSION['app']);
 
-            $pdfPath = $this->pdfManager->generate(
-                $result['orderId'],
-                true
-            );
+        $orderNumber = $result['orderNumber'];
 
+        $pdfPath = null;
+
+        try {
+            $pdfPath = $this->pdfManager->generate($result['orderId'], true);
+        } catch (\Throwable $e) {
+            error_log('Order ' . $orderNumber . ': PDF generation failed: ' . $e->getMessage());
+        }
+
+        try {
             $data = [
-                'orderingCustomer' => $_SESSION['app']['dostawa'],
+                'orderingCustomer' => $app['dostawa'],
                 'order' => [
-                    'orderNumber' => $_SESSION['app']['orderNumber'],
+                    'orderNumber' => $orderNumber,
                     'currency' => $_SESSION['user']['currency'],
-                    'totalPrice' => $_SESSION['app']['totalProductsPrice'],
-                    'deliveryCost' => $_SESSION['app']['deliveryCost'],
-                    'fullPrice' =>
-                        $_SESSION['app']['totalProductsPrice']
-                        + $_SESSION['app']['deliveryCost'],
+                    'totalPrice' => $app['totalProductsPrice'],
+                    'deliveryCost' => $app['deliveryCost'],
+                    'fullPrice' => $app['totalProductsPrice'] + $app['deliveryCost'],
                     'orderDate' => date('Y-m-d H:i:s'),
-                    'endPrice' =>
-                        $_SESSION['app']['totalProductsPrice']
-                        + $_SESSION['app']['deliveryCost'],
-                    'paymentMethod' => $_SESSION['app']['paymentMethod'],
+                    'endPrice' => $app['totalProductsPrice'] + $app['deliveryCost'],
+                    'paymentMethod' => $app['paymentMethod'],
                     'paymentStatus' => 'unpaid',
-                    'deliveryMethod' => $_SESSION['app']['deliveryMethod'],
+                    'deliveryMethod' => $app['deliveryMethod'],
                 ]
             ];
 
-            $countryCode = $_SESSION['app']['dostawa']['country'];
-
             $documentLanguage =
-                $this->countryManager->getDocumentLanguage($countryCode);
+                $this->countryManager->getDocumentLanguage($app['dostawa']['country']);
 
             $translations =
-                $this->langManager
-                    ->getTranslationsForLanguage($documentLanguage);
+                $this->langManager->getTranslationsForLanguage($documentLanguage);
 
-            $mailData =
-                $this->mailDataManager
-                    ->buildComplexVariables($data);
-
+            $mailData = $this->mailDataManager->buildComplexVariables($data);
             $mailData['translations'] = $translations;
 
             $this->mailManager->send(
                 'AutoOrderMail',
                 $mailData,
-                $_SESSION['app']['dostawa']['email'],
+                $app['dostawa']['email'],
                 $translations['autoMail']['heading'],
                 $pdfPath
             );
+        } catch (\Throwable $e) {
+            error_log('Order ' . $orderNumber . ': confirmation mail failed: ' . $e->getMessage());
 
-            $this->page->setTitleKey('info.title');
-
-            $this->render('Pages/Main/info.php');
-
-            unset($_SESSION['app']);
-
-        } else {
-            redirect('glowna');
+            if ($pdfPath && file_exists($pdfPath)) {
+                unlink($pdfPath);
+            }
         }
+
+        $_SESSION['orderConfirmation'] = $orderNumber;
+
+        redirect('info');
     }
-}
 
     private function showContact(): void {
         $this->page->assets()->loadCss('Public/css/contact.css');

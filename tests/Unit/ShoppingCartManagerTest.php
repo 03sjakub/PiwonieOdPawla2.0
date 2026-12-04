@@ -8,40 +8,48 @@ use PHPUnit\Framework\TestCase;
 
 class ShoppingCartManagerTest extends TestCase
 {
-    private function manager(array $stock): ShoppingCartManager
+    private function manager(array $products): ShoppingCartManager
     {
-        $repository = new class($stock) extends StorageRepository {
-            public function __construct(private array $stock)
+        $repository = new class($products) extends StorageRepository {
+            public function __construct(private array $products)
             {
             }
 
-            public function peonyStockById(int $id): ?int
+            public function getCartProduct(int $peonyId): ?array
             {
-                return $this->stock[$id] ?? null;
+                return $this->products[$peonyId] ?? null;
             }
         };
 
         return new ShoppingCartManager($repository);
     }
 
-    private function item(int $id, int $quantity, float $pln, float $eur): array
+    private function product(int $id, int $stock, float $pln, float $eur, ?string $filename = 'main.jpg'): array
     {
         return [
             'peonyId' => $id,
-            'title' => "Piwonia $id",
-            'quantity' => $quantity,
-            'pricePLN' => $pln,
-            'priceEUR' => $eur,
-            'availableStock' => 99,
-            'imagePath' => '',
+            'peonyName' => "Piwonia $id",
+            'peonyPricePLN' => $pln,
+            'peonyPriceEUR' => $eur,
+            'quantity' => $stock,
+            'slug' => "piwonia-$id",
+            'filename' => $filename,
         ];
     }
 
-    public function testCartWithAvailableProductsIsUnchanged(): void
+    private function item(int|string $id, int|string $quantity, array $extra = []): array
     {
-        $cart = ['items' => [$this->item(1, 2, 30, 7), $this->item(2, 1, 50, 12)]];
+        return ['peonyId' => $id, 'quantity' => $quantity] + $extra;
+    }
 
-        $result = $this->manager([1 => 10, 2 => 5])->validateCart($cart, []);
+    public function testCartWithAvailableProducts(): void
+    {
+        $cart = ['items' => [$this->item(1, 2), $this->item(2, 1)]];
+
+        $result = $this->manager([
+            1 => $this->product(1, 10, 30, 7),
+            2 => $this->product(2, 5, 50, 12),
+        ])->validateCart($cart, []);
 
         $this->assertCount(2, $result['cart']['items']);
         $this->assertEquals(110, $result['cart']['totalPricePLN']);
@@ -49,20 +57,68 @@ class ShoppingCartManagerTest extends TestCase
         $this->assertSame([], $result['messages']);
     }
 
-    public function testAvailableStockIsRefreshed(): void
+    public function testPriceNameAndImageComeFromDatabase(): void
     {
-        $cart = ['items' => [$this->item(1, 2, 30, 7)]];
+        $cart = ['items' => [$this->item(1, 2, [
+            'title' => '<script>alert(1)</script>',
+            'pricePLN' => 0.01,
+            'priceEUR' => 0.01,
+            'availableStock' => 999,
+            'imagePath' => 'javascript:alert(1)',
+        ])]];
 
-        $result = $this->manager([1 => 4])->validateCart($cart, []);
+        $result = $this->manager([1 => $this->product(1, 10, 30, 7)])->validateCart($cart, []);
+        $item = $result['cart']['items'][0];
 
-        $this->assertSame(4, $result['cart']['items'][0]['availableStock']);
+        $this->assertSame('Piwonia 1', $item['title']);
+        $this->assertSame(30.0, $item['pricePLN']);
+        $this->assertSame(7.0, $item['priceEUR']);
+        $this->assertSame(10, $item['availableStock']);
+        $this->assertSame('Public/img/thumbnails/piwonia-1/main.jpg', $item['imagePath']);
+        $this->assertEquals(60, $result['cart']['totalPricePLN']);
+    }
+
+    public function testProductWithoutImageHasEmptyImagePath(): void
+    {
+        $cart = ['items' => [$this->item(1, 1)]];
+
+        $result = $this->manager([1 => $this->product(1, 10, 30, 7, null)])->validateCart($cart, []);
+
+        $this->assertSame('', $result['cart']['items'][0]['imagePath']);
+    }
+
+    public function testNegativeAndZeroQuantitiesAreRemoved(): void
+    {
+        $cart = ['items' => [$this->item(1, -5), $this->item(2, 0), $this->item(3, 1)]];
+
+        $result = $this->manager([
+            1 => $this->product(1, 10, 30, 7),
+            2 => $this->product(2, 10, 30, 7),
+            3 => $this->product(3, 10, 30, 7),
+        ])->validateCart($cart, []);
+
+        $this->assertCount(1, $result['cart']['items']);
+        $this->assertSame(3, $result['cart']['items'][0]['peonyId']);
+        $this->assertEquals(30, $result['cart']['totalPricePLN']);
+    }
+
+    public function testInvalidProductIdIsRemoved(): void
+    {
+        $cart = ['items' => [$this->item('abc', 1), $this->item(0, 1)]];
+
+        $result = $this->manager([])->validateCart($cart, []);
+
+        $this->assertSame([], $result['cart']['items']);
     }
 
     public function testUnavailableProductIsRemoved(): void
     {
-        $cart = ['items' => [$this->item(1, 2, 30, 7), $this->item(2, 1, 50, 12)]];
+        $cart = ['items' => [$this->item(1, 2), $this->item(2, 1)]];
 
-        $result = $this->manager([1 => 0, 2 => 5])->validateCart($cart, []);
+        $result = $this->manager([
+            1 => $this->product(1, 0, 30, 7),
+            2 => $this->product(2, 5, 50, 12),
+        ])->validateCart($cart, []);
 
         $this->assertCount(1, $result['cart']['items']);
         $this->assertSame(2, $result['cart']['items'][0]['peonyId']);
@@ -73,19 +129,20 @@ class ShoppingCartManagerTest extends TestCase
 
     public function testDeletedProductIsRemoved(): void
     {
-        $cart = ['items' => [$this->item(7, 1, 30, 7)]];
+        $cart = ['items' => [$this->item(7, 1, ['title' => 'Stara piwonia'])]];
 
         $result = $this->manager([])->validateCart($cart, []);
 
         $this->assertSame([], $result['cart']['items']);
         $this->assertEquals(0, $result['cart']['totalPricePLN']);
+        $this->assertSame('Stara piwonia', $result['messages'][0]['product']);
     }
 
     public function testQuantityIsReducedToAvailableStock(): void
     {
-        $cart = ['items' => [$this->item(1, 5, 30, 7)]];
+        $cart = ['items' => [$this->item(1, 5)]];
 
-        $result = $this->manager([1 => 2])->validateCart($cart, []);
+        $result = $this->manager([1 => $this->product(1, 2, 30, 7)])->validateCart($cart, []);
 
         $this->assertSame(2, $result['cart']['items'][0]['quantity']);
         $this->assertEquals(60, $result['cart']['totalPricePLN']);

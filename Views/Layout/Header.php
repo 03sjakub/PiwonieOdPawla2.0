@@ -14,6 +14,10 @@
         </script>
 
         <script>window.BASE_URL = <?= json_encode(BASE_URL) ?>;</script>
+        <script>
+            window.validationRules = <?= json_encode(\App\Validator\ClientValidator::jsRules(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
+            window.validationRule = name => new RegExp(window.validationRules[name], 'u');
+        </script>
 
         <title><?= $title ?></title>
 

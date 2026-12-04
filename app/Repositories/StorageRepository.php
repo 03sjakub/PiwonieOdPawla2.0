@@ -121,6 +121,24 @@ class StorageRepository extends BaseRepository
         return $this->select($query, $params);
     }
 
+    public function getCartProduct(int $peonyId): ?array {
+        return $this->selectOne("
+            SELECT
+                s.peonyId,
+                s.peonyName,
+                s.peonyPricePLN,
+                s.peonyPriceEUR,
+                s.quantity,
+                s.slug,
+                si.filename
+            FROM storage s
+            LEFT JOIN storageimages si
+                ON si.peonyId = s.peonyId AND si.isMain = 1
+            WHERE s.peonyId = ?
+            LIMIT 1
+        ", [$peonyId]);
+    }
+
     public function peonyStockById(int $id): ?int {
         $row = $this->selectOne("SELECT quantity FROM storage WHERE peonyId = ?", [$id]);
 
