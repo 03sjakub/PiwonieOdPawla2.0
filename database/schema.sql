@@ -159,7 +159,9 @@ CREATE TABLE `storageimages` (
 -- Indexes for table `clients`
 --
 ALTER TABLE `clients`
-    ADD PRIMARY KEY (`id`);
+    ADD PRIMARY KEY (`id`),
+    ADD UNIQUE KEY `unique_email` (`email`),
+    ADD UNIQUE KEY `unique_login` (`login`);
 
 --
 -- Indexes for table `loggedclients`
