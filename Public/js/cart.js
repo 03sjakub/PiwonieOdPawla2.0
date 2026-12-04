@@ -47,11 +47,11 @@ document.addEventListener("DOMContentLoaded", function() {
             }
         }, 300);
     });
-    
+
     cartDropdown.addEventListener('mouseenter', () => {
         isMouseOverCart = true;
     });
-    
+
     cartDropdown.addEventListener('mouseleave', () => {
         isMouseOverCart = false;
         setTimeout(() => {
@@ -86,8 +86,6 @@ document.addEventListener("DOMContentLoaded", function() {
     function updateCartDisplay() {
         cartItemsList.innerHTML = '';
         let totalQuantity = 0;
-        let totalPriceFormattedPLN = 0;
-        let totalPriceFormattedEUR = 0;
 
         cartItems.forEach((item, index) => {
             const li = document.createElement('li');
@@ -97,26 +95,20 @@ document.addEventListener("DOMContentLoaded", function() {
             let priceToDisplay = (currency === 'EUR') ? item.priceEUR : item.pricePLN;
 
             li.innerHTML = `
-                 <span class="product-name">${item.title} - ${priceToDisplay} ${currencySymbol}</span>
+                 <span class="product-name"></span>
                 <div class="manage-quantity">
                     <button class="plus" onclick="increaseQuantity(${index})">+</button>
-                    <span>${item.quantity}</span>
+                    <span>${Number(item.quantity)}</span>
                     <button class="minus" onclick="decreaseQuantity(${index})">-</button>
                 </div>
                 <button class="remove-item-button" onclick="removeFromCart(${index})">🗑</button>
             `;
+            li.querySelector('.product-name').textContent = `${item.title} - ${priceToDisplay} ${currencySymbol}`;
             cartItemsList.appendChild(li);
-            
+
             totalQuantity += item.quantity;
-            totalPriceFormattedPLN += item.pricePLN * item.quantity;
-            totalPriceFormattedEUR += item.priceEUR * item.quantity;
         });
 
-        if (currency === 'EUR') {
-            totalPriceElement.textContent = `${totalQuantity} - € ${totalPriceFormattedPLN.toFixed(2)}`;
-        } else {
-            totalPriceElement.textContent = `${totalQuantity} - zł${totalPriceFormattedEUR.toFixed(2)}`;
-        }
         totalPriceElement.textContent = `${totalQuantity}`;
     }
 
@@ -129,34 +121,35 @@ document.addEventListener("DOMContentLoaded", function() {
     const quantityInputs = document.querySelectorAll('.cart-quantity-input');
 
     quantityInputs.forEach(input => {
-            input.addEventListener('input', function() {
-                const productId = this.dataset.productId;
-                const availableStock = parseInt(this.dataset.availableStock, 10);
-                const inputQuantity = parseInt(this.value, 10);
+        input.addEventListener('input', function() {
+            const productId = this.dataset.productId;
+            const availableStock = parseInt(this.dataset.availableStock, 10);
+            const inputQuantity = parseInt(this.value, 10);
 
-                let totalInCart = 0;
-                cartItems.forEach(item => {
-                    if (item.peonyId == productId) {
-                        totalInCart += item.quantity;
-                    }
-                });
-
-                const remainingStock = availableStock - totalInCart;
-
-                if (inputQuantity > remainingStock) {
-                    this.value = remainingStock;
-                    alert(language === 'pl'
-                        ? `Maksymalna ilość do dodania to ${remainingStock}!`
-                        : `The maximum quantity you can add is ${remainingStock}!`);
+            let totalInCart = 0;
+            cartItems.forEach(item => {
+                if (item.peonyId == productId) {
+                    totalInCart += item.quantity;
                 }
+            });
 
-                if (inputQuantity < 1) {
-                    this.value = 1;
-                }
+            const remainingStock = availableStock - totalInCart;
+
+            if (inputQuantity > remainingStock) {
+                this.value = remainingStock;
+                alert(language === 'pl'
+                    ? `Maksymalna ilość do dodania to ${remainingStock}!`
+                    : `The maximum quantity you can add is ${remainingStock}!`);
+            }
+
+            if (inputQuantity < 1) {
+                this.value = 1;
+            }
         });
     });
 
     window.addToCart = async function(peonyId, quantity) {
+
         try {
 
             const res = await fetch(url('ajaxAddToCart'), {
@@ -169,7 +162,7 @@ document.addEventListener("DOMContentLoaded", function() {
 
                 body: new URLSearchParams({
                     peonyId,
-                    quantity,
+                    quantity
                 })
             });
 
@@ -218,7 +211,7 @@ document.addEventListener("DOMContentLoaded", function() {
 
         addToCart(
             button.dataset.peonyId,
-            parseInt(quantityInput.value, 10),
+            parseInt(quantityInput.value, 10)
         );
     });
 
@@ -406,6 +399,5 @@ document.addEventListener("DOMContentLoaded", function() {
             console.error('ajaxValidateOrder error:', e);
         }
     });
-	updateCartDisplay();
+    updateCartDisplay();
 });
-
