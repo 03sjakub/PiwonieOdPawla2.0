@@ -2,10 +2,9 @@
 
 namespace Tests\Unit;
 
-use App\Controllers\OrderController;
+use App\Core\OrderPricing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use ReflectionClass;
 
 class OrderPricingTest extends TestCase
 {
@@ -21,10 +20,7 @@ class OrderPricingTest extends TestCase
 
     private function call(string $method): mixed
     {
-        $reflection = new ReflectionClass(OrderController::class);
-        $controller = $reflection->newInstanceWithoutConstructor();
-
-        return $reflection->getMethod($method)->invoke($controller);
+        return (new OrderPricing())->$method($_SESSION);
     }
 
     private function order(string $currency, string $country, string $delivery, string $payment): void
@@ -58,12 +54,12 @@ class OrderPricingTest extends TestCase
     {
         $this->order($currency, $country, $delivery, 'bank_transfer');
 
-        $this->assertSame($expected, $this->call('getDeliveryCost'));
+        $this->assertSame($expected, $this->call('deliveryCost'));
     }
 
     public function testDeliveryCostIsZeroWithoutDeliveryData(): void
     {
-        $this->assertSame(0, $this->call('getDeliveryCost'));
+        $this->assertSame(0, $this->call('deliveryCost'));
     }
 
     public static function additionalFees(): array
@@ -82,14 +78,14 @@ class OrderPricingTest extends TestCase
     {
         $this->order($currency, $country, $delivery, $payment);
 
-        $this->assertSame($expected, $this->call('getAdditionalFee'));
+        $this->assertSame($expected, $this->call('additionalFee'));
     }
 
     public function testPricingInPln(): void
     {
         $this->order('PLN', 'PL', 'dpd', 'cash_on_delivery');
 
-        $pricing = $this->call('calculatePricing');
+        $pricing = $this->call('calculate');
 
         $this->assertSame('PLN', $pricing['currency']);
         $this->assertEquals(100, $pricing['productsPrice']);
@@ -102,7 +98,7 @@ class OrderPricingTest extends TestCase
     {
         $this->order('EUR', 'DE', 'dpd', 'bank_transfer');
 
-        $pricing = $this->call('calculatePricing');
+        $pricing = $this->call('calculate');
 
         $this->assertSame('EUR', $pricing['currency']);
         $this->assertEquals(25, $pricing['productsPrice']);
@@ -115,8 +111,26 @@ class OrderPricingTest extends TestCase
     {
         $this->order('PLN', 'PL', 'own_pickup', 'bank_transfer');
 
-        $pricing = $this->call('calculatePricing');
+        $pricing = $this->call('calculate');
 
         $this->assertEquals(100, $pricing['fullPrice']);
+    }
+
+    public function testStoreInSessionKeepsOnlyCurrentCurrencyTotal(): void
+    {
+        $_SESSION['app']['fullPricePLN'] = 999;
+
+        (new OrderPricing())->storeInSession([
+            'currency' => 'EUR',
+            'productsPrice' => 25,
+            'deliveryCost' => 6,
+            'additionalFee' => 2,
+            'fullPrice' => 33,
+        ]);
+
+        $this->assertArrayNotHasKey('fullPricePLN', $_SESSION['app']);
+        $this->assertSame(33, $_SESSION['app']['fullPriceEUR']);
+        $this->assertSame(8, $_SESSION['app']['deliveryCost']);
+        $this->assertSame(25, $_SESSION['app']['totalProductsPrice']);
     }
 }

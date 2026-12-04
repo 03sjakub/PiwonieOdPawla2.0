@@ -122,4 +122,24 @@ class ClientValidatorTest extends TestCase
         $this->assertTrue($validator->validate($this->validRegistration()));
         $this->assertSame([], $validator->getErrors());
     }
+
+    public static function passwords(): array
+    {
+        return [
+            'valid' => ['Haslo1234', true],
+            'only uppercase letter and 8 chars' => ['Abcdefgh', true],
+            'polish characters with A-Z uppercase' => ['Żółwik12A', true],
+            'only polish uppercase letter' => ['Żółwik123', false],
+            'too short' => ['Hasl1', false],
+            'no uppercase' => ['haslo1234', false],
+            'empty' => ['', false],
+            'one character' => ['1', false],
+        ];
+    }
+
+    #[DataProvider('passwords')]
+    public function testPasswordStrength(string $password, bool $expected): void
+    {
+        $this->assertSame($expected, ClientValidator::isStrongPassword($password));
+    }
 }
