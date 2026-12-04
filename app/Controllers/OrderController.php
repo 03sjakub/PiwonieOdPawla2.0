@@ -76,14 +76,17 @@ class OrderController extends BaseController
         $this->page->assets()->loadCss('Public/css/yourOrder.css');
         $this->page->assets()->loadJs('Public/js/yourOrder.js');
 
-        if (empty($_SESSION['app']['koszyk']['items'])) {
+        $pendingMessages = $_SESSION['app']['cartMessages'] ?? [];
+        unset($_SESSION['app']['cartMessages']);
+
+        if (empty($_SESSION['app']['koszyk']['items']) && empty($pendingMessages)) {
             redirect('glowna');
         }
 
         $this->page->setTitleKey('your_order.title');
 
         $result = $this->shoppingCartManager->validateCart(
-            $_SESSION['app']['koszyk'],
+            $_SESSION['app']['koszyk'] ?? ['items' => []],
             $this->getTranslations()
         );
 
@@ -93,7 +96,7 @@ class OrderController extends BaseController
         $totalPLN = $result['cart']['totalPricePLN'];
         $totalEUR = $result['cart']['totalPriceEUR'];
 
-        $komunikaty = $result['messages'] ?? [];
+        $komunikaty = array_merge($pendingMessages, $result['messages'] ?? []);
 
         $isLogged = $_SESSION['user']['zalogowany'] ?? false;
 
@@ -133,13 +136,8 @@ class OrderController extends BaseController
             $client = $this->clientManager->login($login, $password);
             $error = SessionHelper::getLoginError();
 
-            switch ($error) {
-                case 'username':
-                    $this->page->assets()->addJsInline('window.wrongLoginUsername = true;');
-                    break;
-                case 'password':
-                    $this->page->assets()->addJsInline('window.wrongLoginPassword = true;');
-                    break;
+            if ($error === 'invalid') {
+                $this->page->assets()->addJsInline('window.wrongLogin = true;');
             }
 
             if ($client) {

@@ -38,7 +38,7 @@ class MainController extends BaseController
     ) {
         parent::__construct($page, $langManager, $currencyManager);
 
-        $this->storageManager = $storageManager;
+                $this->storageManager = $storageManager;
         $this->orderManager = $orderManager;
         $this->pdfManager = $pdfManager;
         $this->mailManager = $mailManager;
@@ -207,6 +207,7 @@ class MainController extends BaseController
             $_SESSION['app']['koszyk'] = $validation['cart'];
 
             if (!empty($validation['messages']) || empty($validation['cart']['items'])) {
+                $_SESSION['app']['cartMessages'] = $validation['messages'];
                 redirect('zamowienie');
             }
 
