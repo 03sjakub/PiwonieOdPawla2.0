@@ -9,6 +9,7 @@ logs/
 
 config.php
 /.phpunit.cache
+/app/AutoPdf/
 
 cache/
 tmp/
