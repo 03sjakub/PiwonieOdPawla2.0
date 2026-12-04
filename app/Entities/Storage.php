@@ -13,9 +13,9 @@ class Storage extends BaseEntity
     private string $peonyHeight;
     private string $peonyVariant;
     private int $quantity;
+    private string $slug;
     private string $descriptionPL;
     private string $descriptionEN;
-    private array $galleryImages;
     private array $color;
     private bool $visibility;
 
@@ -27,8 +27,8 @@ class Storage extends BaseEntity
     public function getPeonyVariant(): string { return $this->peonyVariant; }
     public function getQuantity(): int { return $this->quantity; }
     public function getDescriptionPL(): string { return $this->descriptionPL; }
-    public function getDescriptionEN(): string { return $this->descriptionEN; }
-    public function getGalleryImages(): array { return $this->galleryImages; }
+    public function getDescriptionEN(): string { return $this->descriptionEN;}
+    public function getSlug(): string { return $this->slug; }
     public function getColor(): array { return $this->color; }
     public function isVisible(): bool { return $this->visibility; }
 
@@ -40,7 +40,7 @@ class Storage extends BaseEntity
     public function setQuantity(int $quantity): void { $this->quantity = $quantity; }
     public function setDescriptionPL(string $descriptionPL): void { $this->descriptionPL = $descriptionPL; }
     public function setDescriptionEN(string $descriptionEN): void { $this->descriptionEN = $descriptionEN; }
-    public function setGalleryImages(array $galleryImages): void { $this->galleryImages = $galleryImages; }
+    public function setSlug(string $slug): void { $this->slug = $slug; }
     public function setColor(array $color): void { $this->color = $color; }
     public function setVisibility(bool $visibility): void { $this->visibility = $visibility; }
 
@@ -52,9 +52,9 @@ class Storage extends BaseEntity
             $this->getPeonyHeight(),
             $this->getPeonyVariant(),
             $this->getQuantity(),
+            $this->getSlug(),
             $this->getDescriptionPL(),
             $this->getDescriptionEN(),
-            json_encode($this->getGalleryImages(), JSON_THROW_ON_ERROR),
             json_encode($this->getColor(), JSON_THROW_ON_ERROR),
             $this->isVisible(),
         ];
@@ -68,9 +68,9 @@ class Storage extends BaseEntity
             $this->getPeonyHeight(),
             $this->getPeonyVariant(),
             $this->getQuantity(),
+            $this->getSlug(),
             $this->getDescriptionPL(),
             $this->getDescriptionEN(),
-            json_encode($this->getGalleryImages(), JSON_THROW_ON_ERROR),
             json_encode($this->getColor(), JSON_THROW_ON_ERROR),
             $this->isVisible(),
             $this->getPeonyId()

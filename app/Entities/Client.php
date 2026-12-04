@@ -24,7 +24,7 @@ class Client extends BaseEntity
     private int $status;
     private \DateTime $date;
     private ?string $resetToken;
-    private ?\DateTime $resetExpires = null;
+    private ?\DateTime $tokenExpires  = null;
 
     public function __construct(array $data = [])
     {
@@ -33,7 +33,7 @@ class Client extends BaseEntity
         $this->status = $this->status ?? 1;
         $this->date = $this->date ?? new \DateTime();
         $this->resetToken = $this->resetToken ?? null;
-        $this->resetExpires = $this->resetExpires ?? null;
+        $this->tokenExpires = $this->tokenExpires ?? null;
     }
 
 
@@ -55,7 +55,7 @@ class Client extends BaseEntity
     public function getStatus(): int { return $this->status; }
     public function getDate(): \DateTime { return $this->date; }
     public function getResetToken(): ?string { return $this->resetToken; }
-    public function getResetExpires(): ?\DateTime { return $this->resetExpires; }
+    public function getTokenExpires(): ?\DateTime { return $this->tokenExpires; }
     public function setId(int $id): void { $this->id = $id; }
     public function setGoogleId(?string $googleId): void { $this->googleId = $googleId; }
     public function setName(string $name): void { $this->name = $name; }
@@ -75,7 +75,7 @@ class Client extends BaseEntity
     public function setDate(\DateTime $date): void { $this->date = $date; }
     public function setResetToken(?string $token, ?\DateTime $expires = null): void {
         $this->resetToken = $token;
-        $this->resetExpires = $expires;
+        $this->tokenExpires  = $expires;
     }
 
     public function toInsertArray(): array
@@ -123,7 +123,7 @@ class Client extends BaseEntity
         return [
             $this->getPassword(),
             $this->getResetToken(),
-            $this->getResetExpires()?->format('Y-m-d H:i:s'),
+            $this->getTokenExpires()?->format('Y-m-d H:i:s'),
             $this->getId()
         ];
     }
