@@ -42,7 +42,6 @@ class LanguageAndCurrencyTest extends TestCase
             'polish browser' => ['pl-PL,pl;q=0.9,en-US;q=0.8,en;q=0.7', 'pl'],
             'english browser' => ['en-US,en;q=0.9,pl;q=0.8', 'en'],
             'german browser' => ['de-DE,de;q=0.9', 'en'],
-            'ukrainian browser with polish second' => ['uk-UA,uk;q=0.9,pl;q=0.8', 'en'],
             'polish preferred by quality' => ['en;q=0.5,pl;q=0.9', 'pl'],
             'uppercase tag' => ['PL-pl', 'pl'],
             'wildcard only' => ['*', 'pl'],

@@ -91,9 +91,9 @@ class OrderItemsRepository extends BaseRepository
         SELECT 
             oi.peonyName,
             SUM(oi.quantity) AS total_quantity
-        FROM srv84855_clients.orderitems oi
-        JOIN srv84855_clients.orders o 
-            ON oi.orderId = o.id
+        FROM orderitems oi
+            JOIN orders o 
+                ON oi.orderId = o.id
         WHERE o.orderYear = YEAR(CURDATE()) - 2000
         GROUP BY oi.peonyName
         ORDER BY oi.peonyName ASC
@@ -105,8 +105,8 @@ class OrderItemsRepository extends BaseRepository
         return $this->select("
             SELECT 
                 oi.peonyName, SUM(oi.quantity) AS packed_quantity 
-            FROM srv84855_clients.orderitems oi 
-                JOIN srv84855_clients.orders o 
+            FROM orderitems oi 
+                JOIN orders o 
                     ON oi.orderId = o.id 
             WHERE o.orderYear = YEAR(CURDATE()) - 2000 
             AND o.orderStatus 

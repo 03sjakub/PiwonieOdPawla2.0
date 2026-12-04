@@ -398,15 +398,8 @@ class AdminController extends BaseController
                     $orders = $this->orderManager->getAllUserOrders($client->getId());
                 }
             } else {
-                $guestId = $customer->getGuestId();
-
-                if ($guestId) {
-                    $singleOrder = $this->orderManager->getOrder(
-                        $customer->getOrderId()
-                    );
-
-                    $orders = $singleOrder ? [$singleOrder] : [];
-                }
+                $singleOrder = $this->orderManager->getOrder($customer->getOrderId());
+                $orders = $singleOrder ? [$singleOrder] : [];
             }
 
         } elseif ($userId) {
