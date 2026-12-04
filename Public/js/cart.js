@@ -156,17 +156,7 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     });
 
-    window.addToCart = async function(
-        peonyId,
-        title,
-        pricePLN,
-        priceEUR,
-        currency,
-        quantity,
-        availableStock,
-        imagePath
-    ) {
-
+    window.addToCart = async function(peonyId, quantity) {
         try {
 
             const res = await fetch(url('ajaxAddToCart'), {
@@ -179,12 +169,7 @@ document.addEventListener("DOMContentLoaded", function() {
 
                 body: new URLSearchParams({
                     peonyId,
-                    title,
-                    pricePLN,
-                    priceEUR,
                     quantity,
-                    availableStock,
-                    imagePath
                 })
             });
 
@@ -233,13 +218,7 @@ document.addEventListener("DOMContentLoaded", function() {
 
         addToCart(
             button.dataset.peonyId,
-            button.dataset.title,
-            Number(button.dataset.pricePln),
-            Number(button.dataset.priceEur),
-            button.dataset.currency,
             parseInt(quantityInput.value, 10),
-            button.dataset.stock,
-            button.dataset.image
         );
     });
 

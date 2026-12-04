@@ -237,14 +237,17 @@ class OrderController extends BaseController
     {
         header('Content-Type: application/json; charset=utf-8');
 
+        $peonyId = (int)($_POST['peonyId'] ?? 0);
+        $quantity = (int)($_POST['quantity'] ?? 0);
+
+        if ($peonyId < 1 || $quantity < 1) {
+            echo json_encode(['success' => false]);
+            exit;
+        }
+
         $item = [
-            'peonyId' => $_POST['peonyId'],
-            'title' => $_POST['title'],
-            'pricePLN' => (float)$_POST['pricePLN'],
-            'priceEUR' => (float)$_POST['priceEUR'],
-            'quantity' => (int)$_POST['quantity'],
-            'availableStock' => (int)$_POST['availableStock'],
-            'imagePath' => $_POST['imagePath']
+            'peonyId' => $peonyId,
+            'quantity' => $quantity,
         ];
 
         if (!isset($_SESSION['app']['koszyk'])) {
@@ -269,6 +272,8 @@ class OrderController extends BaseController
                 break;
             }
         }
+
+        unset($cartItem);
 
         if (!$found) {
 

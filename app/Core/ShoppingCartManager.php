@@ -11,6 +11,7 @@ class ShoppingCartManager
     public function __construct(StorageRepository $storageRepository) {
         $this->storageRepository = $storageRepository;
     }
+
     public function validateCart(array $cart, $translations, bool $forceOrder = false): array
     {
         $poprawionyKoszyk = [
@@ -21,17 +22,20 @@ class ShoppingCartManager
 
         $komunikaty = [];
 
-        foreach ($cart['items'] as $produkt) {
+        foreach ($cart['items'] ?? [] as $produkt) {
 
-            $id = (int)$produkt['peonyId'];
-            $nazwa = $produkt['title'];
-            $iloscZamawiana = (int)$produkt['quantity'];
+            $id = (int)($produkt['peonyId'] ?? 0);
+            $iloscZamawiana = (int)($produkt['quantity'] ?? 0);
 
-            $iloscDostepna = $this->storageRepository->peonyStockById($id);
+            if ($id < 1 || $iloscZamawiana < 1) {
+                continue;
+            }
 
-            $produkt['availableStock'] = $iloscDostepna;
+            $dane = $this->storageRepository->getCartProduct($id);
+            $nazwa = $dane['peonyName'] ?? ($produkt['title'] ?? '');
+            $iloscDostepna = (int)($dane['quantity'] ?? 0);
 
-            if ($iloscDostepna == 0) {
+            if (!$dane || $iloscDostepna < 1) {
                 $komunikaty[] = [
                     'type' => 'error',
                     'product' => $nazwa,
@@ -50,8 +54,20 @@ class ShoppingCartManager
                     'available' => $iloscDostepna
                 ];
 
-                $produkt['quantity'] = $iloscDostepna;
+                $iloscZamawiana = $iloscDostepna;
             }
+
+            $produkt = [
+                'peonyId' => $id,
+                'title' => $nazwa,
+                'pricePLN' => (float)$dane['peonyPricePLN'],
+                'priceEUR' => (float)$dane['peonyPriceEUR'],
+                'quantity' => $iloscZamawiana,
+                'availableStock' => $iloscDostepna,
+                'imagePath' => $dane['filename']
+                    ? 'Public/img/thumbnails/' . $dane['slug'] . '/' . $dane['filename']
+                    : '',
+            ];
 
             $poprawionyKoszyk['items'][] = $produkt;
 
