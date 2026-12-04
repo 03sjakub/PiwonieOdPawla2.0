@@ -473,6 +473,8 @@ class AdminController extends BaseController
     }
 
     private function showDiggingPdf(): void {
+        $this->authorize();
+
         ob_start();
         $this->pdfManager->generateDiggingPdf();
         ob_end_clean();
@@ -628,6 +630,10 @@ class AdminController extends BaseController
         $order = $this->orderManager->getOrder($orderId);
         $items = $this->orderItemsManager->getOrderItemsByOrderId($orderId);
         $orderingCustomer = $this->orderingCustomerManager->getOrderingCustomerByOrderId($orderId);
+
+        if (!$order || !$orderingCustomer) {
+            redirect('orders');
+        }
 
         $orderingCustomer->setOrderId($orderId);
 

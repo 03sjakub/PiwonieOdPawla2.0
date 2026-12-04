@@ -69,6 +69,8 @@ class AdminPanelController extends BaseController
 
     public function filterCash(): void
     {
+        $this->authorize();
+
         header('Content-Type: application/json; charset=utf-8');
 
         $filters = [
