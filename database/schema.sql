@@ -31,8 +31,8 @@ CREATE TABLE `clients` (
                            `phoneNumber` varchar(11) DEFAULT NULL,
                            `status` int(2) NOT NULL DEFAULT 1,
                            `date` datetime NOT NULL,
-                           `resetToken` varchar(64) NOT NULL,
-                           `tokenExpires` datetime NOT NULL
+                           `resetToken` varchar(64) DEFAULT  NULL,
+                           `tokenExpires` datetime DEFAULT  NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -187,8 +187,7 @@ ALTER TABLE `orderitems`
 --
 ALTER TABLE `orders`
     ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `unique_order` (`orderYear`,`orderId`),
-  ADD KEY `idx_order_year_id` (`orderYear`,`orderId`);
+  ADD UNIQUE KEY `unique_order` (`orderYear`,`orderId`);
 
 --
 -- Indexes for table `storage`
