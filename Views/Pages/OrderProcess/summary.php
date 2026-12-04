@@ -144,12 +144,14 @@
                     </div>
                 <?php endif; ?>
 
-                <form id="regulamin-form">
+                <form id="regulamin-form" method="post" action="<?= url('info') ?>">
+
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(\App\Helpers\Csrf::token()) ?>">
 
                     <div id="regulamin">
                         <label class="checkbox-container">
 
-                            <input type="checkbox" id="accept">
+                            <input type="checkbox" id="accept" name="acceptTerms" value="1">
 
                             <span class="checkmark"></span>
 

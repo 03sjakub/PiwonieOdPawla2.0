@@ -73,7 +73,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 return;
             }
-            window.location.href = 'info';
+
+            form.submit();
 
         } catch (err) {
 
@@ -206,7 +207,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     if (r.success) {
 
-                        window.location.href = 'info';
+                        document.getElementById('regulamin-form').submit();
 
                     } else {
 

@@ -4,34 +4,40 @@ namespace App\Validator;
 
 class ClientValidator
 {
+    public const NAME_REGEX = "/^\p{Lu}[\p{Ll}'-]{1,24}( \p{Lu}[\p{Ll}'-]{1,24})?$/u";
+    public const SURNAME_REGEX = "/^\p{Lu}[\p{Ll}'-]{1,24}([- ]\p{Lu}[\p{Ll}'-]{1,24})?$/u";
+    public const PLACE_REGEX = "/^\p{Lu}[\p{L}.'-]{1,24}( [\p{L}][\p{L}.'-]{1,24})*$/u";
+    public const HOUSE_NUMBER_REGEX = '/^[\p{L}\d][\p{L}\d .\/,#-]{0,29}$/u';
+    public const LOGIN_REGEX = '/^[0-9A-Za-z_-]{4,24}$/u';
     public const PASSWORD_REGEX = '/^(?=.*\p{Lu}).{8,}$/u';
+
     protected array $errors = [];
     protected array $rules = [];
     public function __construct(string $mode = 'register')
     {
-		$customRules = [
-		    'name' => [
-		        'filter' => FILTER_VALIDATE_REGEXP,
-		        'options' => [
-		            'regexp' => "/^\p{Lu}[\p{Ll}'-]{1,24}( \p{Lu}[\p{Ll}'-]{1,24})?$/u"
-		        ]
-		    ],
-		
-		    'surname' => [
-		        'filter' => FILTER_VALIDATE_REGEXP,
-		        'options' => [
-		            'regexp' => "/^\p{Lu}[\p{Ll}'-]{1,24}([- ]\p{Lu}[\p{Ll}'-]{1,24})?$/u"
-		        ]
-		    ],
-		
-		    'email' => FILTER_VALIDATE_EMAIL,
-		
-		    'city' => [
-		        'filter' => FILTER_VALIDATE_REGEXP,
-		        'options' => [
-		            'regexp' => " /^\p{Lu}[\p{L}.'-]{1,24}( [\p{L}][\p{L}.'-]{1,24})*$/u"
-		        ]
-		    ],
+        $customRules = [
+            'name' => [
+                'filter' => FILTER_VALIDATE_REGEXP,
+                'options' => [
+                    'regexp' => self::NAME_REGEX
+                ]
+            ],
+
+            'surname' => [
+                'filter' => FILTER_VALIDATE_REGEXP,
+                'options' => [
+                    'regexp' => self::SURNAME_REGEX
+                ]
+            ],
+
+            'email' => FILTER_VALIDATE_EMAIL,
+
+            'city' => [
+                'filter' => FILTER_VALIDATE_REGEXP,
+                'options' => [
+                    'regexp' => self::PLACE_REGEX
+                ]
+            ],
 
             'street' => [
                 'filter' => FILTER_CALLBACK,
@@ -43,49 +49,49 @@ class ClientValidator
                     }
 
                     return preg_match(
-                        "/^\p{Lu}[\p{L}.'-]{1,24}( [\p{L}][\p{L}.'-]{1,24})*$/u",
+                        self::PLACE_REGEX,
                         $value
                     ) ? $value : false;
                 }
             ],
-		
-		    'houseNumber' => [
-		        'filter' => FILTER_VALIDATE_REGEXP,
-		        'options' => [
-		            'regexp' => '/^[\p{L}\d][\p{L}\d .\/,#-]{0,29}$/u'
-		        ]
-		    ],
-		
-		    'apartmentNumber' => [
-		        'filter' => FILTER_CALLBACK,
-		        'options' => function ($value) {
-		            $value = trim($value);
-		
-		            if ($value === '') {
-		                return '';
-		            }
-		
-		            return preg_match(
-		                '/^[\p{L}\d][\p{L}\d .\/,#-]{0,29}$/u',
-		                $value
-		            ) ? $value : false;
-		        }
-		    ],
-		
-		    'zipCode' => FILTER_DEFAULT,
-		
-		    'phoneNumber' => FILTER_DEFAULT,
-		
-		    'countryCode' => FILTER_DEFAULT,
-		
-		    'country' => FILTER_DEFAULT
-		];
+
+            'houseNumber' => [
+                'filter' => FILTER_VALIDATE_REGEXP,
+                'options' => [
+                    'regexp' => self::HOUSE_NUMBER_REGEX
+                ]
+            ],
+
+            'apartmentNumber' => [
+                'filter' => FILTER_CALLBACK,
+                'options' => function ($value) {
+                    $value = trim($value);
+
+                    if ($value === '') {
+                        return '';
+                    }
+
+                    return preg_match(
+                        self::HOUSE_NUMBER_REGEX,
+                        $value
+                    ) ? $value : false;
+                }
+            ],
+
+            'zipCode' => FILTER_DEFAULT,
+
+            'phoneNumber' => FILTER_DEFAULT,
+
+            'countryCode' => FILTER_DEFAULT,
+
+            'country' => FILTER_DEFAULT
+        ];
         if ($mode === 'register') {
             $this->rules = $customRules + [
                     'login' => [
                         'filter' => FILTER_VALIDATE_REGEXP,
                         'options' => [
-                            'regexp' => '/^[0-9A-Za-z_-]{4,24}$/'
+                            'regexp' => self::LOGIN_REGEX
                         ]
                     ],
 
@@ -124,6 +130,22 @@ class ClientValidator
         }
 
         return empty($this->errors);
+    }
+
+    public static function jsRules(): array {
+        $rules = [
+            'name' => self::NAME_REGEX,
+            'surname' => self::SURNAME_REGEX,
+            'place' => self::PLACE_REGEX,
+            'houseNumber' => self::HOUSE_NUMBER_REGEX,
+            'login' => self::LOGIN_REGEX,
+            'password' => self::PASSWORD_REGEX,
+        ];
+
+        return array_map(
+            fn (string $regex) => preg_replace('~^/(.*)/[a-z]*$~s', '$1', $regex),
+            $rules
+        );
     }
 
     public static function isStrongPassword(string $password): bool {
