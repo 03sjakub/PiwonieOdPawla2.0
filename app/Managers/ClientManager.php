@@ -45,12 +45,12 @@ class ClientManager
         $client = $this->clientRepository->findByLogin($login);
 
         if (!$client) {
-            $_SESSION['app']['loginError'] = 'username';
+            $_SESSION['app']['loginError'] = 'invalid';
             return null;
         }
 
         if (!password_verify($password, $client->getPassword())) {
-            $_SESSION['app']['loginError'] = 'password';
+            $_SESSION['app']['loginError'] = 'invalid';
             return null;
         }
 
