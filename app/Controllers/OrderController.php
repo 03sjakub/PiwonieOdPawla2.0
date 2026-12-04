@@ -9,6 +9,7 @@ use App\Core\OrderPricing;
 use App\Core\ShoppingCartManager;
 use App\Helpers\SessionHelper;
 use App\Managers\ClientManager;
+use App\Managers\CountryManager;
 use App\Validator\DeliveryFormValidator;
 
 class OrderController extends BaseController
@@ -17,6 +18,7 @@ class OrderController extends BaseController
     private ShoppingCartManager $shoppingCartManager;
     private ClientManager $clientManager;
     private OrderPricing $orderPricing;
+    private CountryManager $countryManager;
 
     public function __construct(
         \App\Core\Page $page,
@@ -25,11 +27,13 @@ class OrderController extends BaseController
         ShoppingCartManager $shoppingCartManager,
         OrderMenuManager $menuManager,
         ClientManager $clientManager,
-        OrderPricing $orderPricing
+        OrderPricing $orderPricing,
+        CountryManager $countryManager
     ) {
         parent::__construct($page, $langManager, $currencyManager);
 
         $this->orderPricing = $orderPricing;
+        $this->countryManager = $countryManager;
 
         $this->shoppingCartManager = $shoppingCartManager;
         $this->orderMenuManager = $menuManager;
@@ -234,6 +238,10 @@ class OrderController extends BaseController
             [
                 'additional_fee' => $pricing['additionalFee'],
                 'deliveryCost' => $pricing['deliveryCost'],
+                'countryName' => $this->countryManager->getCountryName(
+                    $_SESSION['app']['dostawa']['country'],
+                    $this->langManager->getLanguage()
+                ),
             ]
         );
     }

@@ -10,7 +10,7 @@
                 <ul>
                     <li><strong><?= $translations['form_address_data_labels']['name_label']; ?>:</strong> <?= htmlspecialchars($_SESSION['app']['dostawa']['name']); ?></li>
                     <li><strong><?= $translations['form_address_data_labels']['surname_label']; ?>:</strong> <?= htmlspecialchars($_SESSION['app']['dostawa']['surname']); ?></li>
-                    <li><strong><?= $translations['form_address_data_labels']['country_label']; ?>:</strong> <?= htmlspecialchars($_SESSION['app']['dostawa']['country']); ?></li>
+                    <li><strong><?= $translations['form_address_data_labels']['country_label']; ?>:</strong> <?= htmlspecialchars($countryName); ?></li>
                     <li><strong><?= $translations['form_address_data_labels']['street_label']; ?>:</strong> <?= htmlspecialchars($_SESSION['app']['dostawa']['street']); ?></li>
                     <li><strong><?= $translations['form_address_data_labels']['house_number_label']; ?>:</strong> <?= htmlspecialchars($_SESSION['app']['dostawa']['houseNumber']); ?></li>
                     <li><strong><?= $translations['form_address_data_labels']['apartment_number_label']; ?>:</strong> <?= htmlspecialchars($_SESSION['app']['dostawa']['apartmentNumber']); ?></li>

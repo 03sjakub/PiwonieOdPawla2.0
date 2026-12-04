@@ -445,6 +445,11 @@ class AdminController extends BaseController
 
         $users = $this->clientManager->getAllUsers();
 
+        foreach ($users as &$user) {
+            $user['countryName'] = $this->countryManager->getCountryName((string) $user['country'], 'pl');
+        }
+        unset($user);
+
         $this->page->setTitle("Lista użytkowników");
 
         $this->render("Pages/Owner/users.php", compact("users"));

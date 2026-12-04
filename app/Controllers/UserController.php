@@ -181,7 +181,13 @@ class UserController extends BaseController
         $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
         $order = $id ? $this->orderManager->getOrder($id) : null;
 
-        if (!$order || $order->getClientId() !== (int) $_SESSION['user']['userId']) {
+        $isAdmin = ($_SESSION['user']['userStatus'] ?? 0) >= 2;
+
+        if (!$order) {
+            redirect($isAdmin ? 'orders' : 'historiaZamowien');
+        }
+
+        if (!$isAdmin && $order->getClientId() !== (int) $_SESSION['user']['userId']) {
             redirect('historiaZamowien');
         }
 
