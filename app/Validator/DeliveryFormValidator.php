@@ -10,7 +10,7 @@ class DeliveryFormValidator
         'country' => 3,
         'street' => 100,
         'houseNumber' => 8,
-        'apartmentNumber' => 4,
+        'apartmentNumber' => 8,
         'zipCode' => 9,
         'city' => 100,
         'email' => 40,

@@ -52,7 +52,7 @@ class DeliveryFormValidatorTest extends TestCase
     {
         return [
             'house number longer than database column' => ['houseNumber', '123456789'],
-            'apartment number longer than database column' => ['apartmentNumber', '12345'],
+            'apartment number longer than database column' => ['apartmentNumber', '123456789'],
             'email longer than database column' => ['email', str_repeat('a', 30) . '@example.com'],
             'unknown country' => ['country', 'US'],
             'country lowercase' => ['country', 'pl'],

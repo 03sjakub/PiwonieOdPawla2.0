@@ -7,7 +7,7 @@ class ClientValidator
     public const NAME_REGEX = "/^\p{Lu}[\p{Ll}'-]{1,24}( \p{Lu}[\p{Ll}'-]{1,24})?$/u";
     public const SURNAME_REGEX = "/^\p{Lu}[\p{Ll}'-]{1,24}([- ]\p{Lu}[\p{Ll}'-]{1,24})?$/u";
     public const PLACE_REGEX = "/^\p{Lu}[\p{L}.'-]{1,24}( [\p{L}][\p{L}.'-]{1,24})*$/u";
-    public const HOUSE_NUMBER_REGEX = '/^[\p{L}\d][\p{L}\d .\/,#-]{0,29}$/u';
+    public const HOUSE_NUMBER_REGEX = '/^[\p{L}\d][\p{L}\d .\/,#-]{0,7}$/u';
     public const LOGIN_REGEX = '/^[0-9A-Za-z_-]{4,24}$/u';
     public const PASSWORD_REGEX = '/^(?=.*\p{Lu}).{8,}$/u';
 
