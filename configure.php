@@ -19,6 +19,30 @@ function env_bool(string $key, bool $default = false): bool {
     return filter_var($value, FILTER_VALIDATE_BOOLEAN);
 }
 
+if (PHP_SAPI !== 'cli') {
+    $appDebug = env_bool('APP_DEBUG');
+
+    error_reporting(E_ALL);
+    ini_set('display_errors', $appDebug ? '1' : '0');
+    ini_set('log_errors', '1');
+
+    if (!$appDebug) {
+        set_exception_handler(function (Throwable $e): void {
+            error_log((string) $e);
+
+            if (!headers_sent()) {
+                http_response_code(500);
+                header('Content-Type: text/html; charset=utf-8');
+            }
+
+            echo '<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><title>Błąd</title></head><body style="font-family:sans-serif;text-align:center;padding:60px 20px">'
+                . '<h1>Coś poszło nie tak</h1><p>Spróbuj ponownie za chwilę.</p>'
+                . '<p style="color:#666">Something went wrong. Please try again in a moment.</p>'
+                . '</body></html>';
+        });
+    }
+}
+
 
 session_set_cookie_params([
     'lifetime' => 0, // sesja kończy się po zamknięciu przeglądarki
