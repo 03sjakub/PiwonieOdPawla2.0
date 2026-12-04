@@ -36,7 +36,7 @@ class OrderManager
         return $this->orderRepository->getAllOrdersByUserId($userId);
     }
 
-    public function getOrder(int $id): Order {
+    public function getOrder(int $id): ?Order {
         return $this->orderRepository->findOneOrderById($id);
     }
 
@@ -86,7 +86,7 @@ public function createOrder(array $session): array
         $orderId = $this->orderRepository->insertOrder($order);
 
         if (!$orderId) {
-            throw new Exception('Błąd zapisu zamówienia');
+            throw new \Exception('Błąd zapisu zamówienia');
         }
 
         $userData = $session['app']['dostawa'];
