@@ -347,7 +347,7 @@ return [
                              – cieszę się, że moje piwonie trafią właśnie do Ciebie!',
         'shippingDetails' => 'Dane Wysyłkowe:',
         'name' => 'Imię:',
-        'surName' => 'Nazwisko:',
+        'surname' => 'Nazwisko:',
         'address' => 'Adres:',
         'email' => 'Email:',
         'phoneNumber' => 'Numer telefonu:',
