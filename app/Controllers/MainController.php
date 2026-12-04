@@ -3,6 +3,8 @@
 namespace App\Controllers;
 
 use App\Core\BaseController;
+use App\Core\OrderPricing;
+use App\Core\ShoppingCartManager;
 use App\Managers\CountryManager;
 use App\Managers\MailDataManager;
 use App\Managers\MailManager;
@@ -15,6 +17,11 @@ class MainController extends BaseController
     private OrderManager $orderManager;
     private PdfManager $pdfManager;
     private MailManager $mailManager;
+    private StorageManager $storageManager;
+    private MailDataManager $mailDataManager;
+    private CountryManager $countryManager;
+    private ShoppingCartManager $shoppingCartManager;
+    private OrderPricing $orderPricing;
 
     public function __construct(
         \App\Core\Page $page,
@@ -26,6 +33,8 @@ class MainController extends BaseController
         MailManager $mailManager,
         MailDataManager $mailDataManager,
         CountryManager $countryManager,
+        ShoppingCartManager $shoppingCartManager,
+        OrderPricing $orderPricing,
     ) {
         parent::__construct($page, $langManager, $currencyManager);
 
@@ -35,6 +44,8 @@ class MainController extends BaseController
         $this->mailManager = $mailManager;
         $this->mailDataManager = $mailDataManager;
         $this->countryManager = $countryManager;
+        $this->shoppingCartManager = $shoppingCartManager;
+        $this->orderPricing = $orderPricing;
     }
 
     public function handle(string $action, array $params): void
@@ -183,6 +194,25 @@ class MainController extends BaseController
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+
+            if (empty($_SESSION['app']['koszyk']['items'])) {
+                redirect('glowna');
+            }
+
+            $validation = $this->shoppingCartManager->validateCart(
+                $_SESSION['app']['koszyk'],
+                $this->getTranslations()
+            );
+
+            $_SESSION['app']['koszyk'] = $validation['cart'];
+
+            if (!empty($validation['messages']) || empty($validation['cart']['items'])) {
+                redirect('zamowienie');
+            }
+
+            $this->orderPricing->storeInSession(
+                $this->orderPricing->calculate($_SESSION)
+            );
 
             $result = $this->orderManager->createOrder($_SESSION);
 
