@@ -34,7 +34,7 @@ document.getElementById("forgot-password-Form").addEventListener("submit", funct
     var newpassword = document.getElementById("newpassword").value;
     var confirmpassword = document.getElementById("confirmpassword").value;
 
-    let newpasswordRegex = /^(?=.*\p{Lu}).{8,}$/u;
+    let newpasswordRegex = validationRule('password');
 
     if (!newpasswordRegex.test(newpassword)) showError("newpasswordError", errorMessages[language].newpassword);
     if (newpassword !== confirmpassword) showError ("confirmpasswordError", errorMessages[language].confirmpassword);
