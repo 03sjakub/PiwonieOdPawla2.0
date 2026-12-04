@@ -128,8 +128,9 @@ class ClientValidatorTest extends TestCase
         return [
             'valid' => ['Haslo1234', true],
             'only uppercase letter and 8 chars' => ['Abcdefgh', true],
-            'polish characters with A-Z uppercase' => ['Żółwik12A', true],
-            'only polish uppercase letter' => ['Żółwik123', false],
+            'polish characters with A-Z uppercase' => ['żółwik12A', true],
+            'polish uppercase letter' => ['Żółwik123', true],
+            'only lowercase polish letters' => ['żółwik123', false],
             'too short' => ['Hasl1', false],
             'no uppercase' => ['haslo1234', false],
             'empty' => ['', false],

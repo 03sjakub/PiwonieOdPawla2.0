@@ -189,7 +189,7 @@ function validateAddressForm(form) {
         /^[0-9A-Za-z_-]{4,24}$/;
 
     const passwordRegex =
-        /^(?=.*[A-Z]).{8,}$/;
+        /^(?=.*\p{Lu}).{8,}$/u;
 
 	const houseRegex =
 	    /^[\p{L}\d][\p{L}\d .\/,#-]{0,29}$/u;

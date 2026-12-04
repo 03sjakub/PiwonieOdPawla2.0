@@ -133,7 +133,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             /^[0-9A-Za-z_-]{4,24}$/;
 
         const passwordRegex =
-            /^(?=.*[A-Z]).{8,}$/;
+            /^(?=.*\p{Lu}).{8,}$/u;
 
 
         function showRegistrationError(field, message) {

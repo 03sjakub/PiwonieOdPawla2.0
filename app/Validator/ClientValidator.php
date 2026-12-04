@@ -4,7 +4,7 @@ namespace App\Validator;
 
 class ClientValidator
 {
-    public const PASSWORD_REGEX = '/^(?=.*[A-Z]).{8,}$/u';
+    public const PASSWORD_REGEX = '/^(?=.*\p{Lu}).{8,}$/u';
     protected array $errors = [];
     protected array $rules = [];
     public function __construct(string $mode = 'register')
