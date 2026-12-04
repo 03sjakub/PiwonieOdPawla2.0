@@ -39,7 +39,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         formData.append("ajax", "orders_filter");
 
-        fetch(filterForm.action || window.location.href, {
+        return fetch(filterForm.action || window.location.href, {
             method: "POST",
             body: formData,
             headers: {
@@ -270,10 +270,44 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
     }
+    const SCROLL_KEY = "ordersOwnerScroll";
+
+    function rememberScroll() {
+        sessionStorage.setItem(SCROLL_KEY, String(window.scrollY));
+    }
+
+    function restoreScroll() {
+        const saved = sessionStorage.getItem(SCROLL_KEY);
+
+        if (saved === null) {
+            return;
+        }
+
+        sessionStorage.removeItem(SCROLL_KEY);
+
+        requestAnimationFrame(() => {
+            window.scrollTo(0, parseInt(saved, 10) || 0);
+        });
+    }
+
+    document.addEventListener("submit", function (event) {
+        if (event.target.id === "bulk-form") {
+            rememberScroll();
+        }
+    });
+
+    ordersList.addEventListener("click", function (event) {
+        if (event.target.closest(".order-details-button")) {
+            rememberScroll();
+        }
+    });
+
     const hasSavedFilters = loadSavedFilters();
 
     if (hasSavedFilters) {
-        loadOrders();
+        loadOrders().then(restoreScroll);
+    } else {
+        restoreScroll();
     }
 
 });
