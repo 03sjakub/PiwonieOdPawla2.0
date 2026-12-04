@@ -3,12 +3,15 @@ $payload = "<div class='users-container'>";
 
 if ($users) {
     foreach ($users as $user) {
-        $payload .= "<div class='user-card' onclick=\"window.location.href=url('historiaZamowienOwner?userId={$user['id']}')\">
-                <p><strong>{$user['name']} {$user['surname']}</strong></p>
-                <p>Login: {$user['login']}</p>
-                <p>Email: {$user['email']}</p>
-                <p>Adres: {$user['street']} {$user['houseNumber']}/{$user['apartmentNumber']}, {$user['city']}, {$user['zipCode']}, {$user['country']}</p>
-                <p>Telefon: {$user['phoneNumber']}</p>
+        $e = fn ($key) => htmlspecialchars((string) ($user[$key] ?? ''), ENT_QUOTES, 'UTF-8');
+        $userId = (int) $user['id'];
+
+        $payload .= "<div class='user-card' onclick=\"window.location.href=url('historiaZamowienOwner?userId={$userId}')\">
+                <p><strong>{$e('name')} {$e('surname')}</strong></p>
+                <p>Login: {$e('login')}</p>
+                <p>Email: {$e('email')}</p>
+                <p>Adres: {$e('street')} {$e('houseNumber')}/{$e('apartmentNumber')}, {$e('city')}, {$e('zipCode')}, {$e('countryName')}</p>
+                <p>Telefon: {$e('phoneNumber')}</p>
               </div>";
     }
 } else {
