@@ -28,7 +28,7 @@ class ClientManager
     public function registerSession(int $userId): void {
         $this->loggedClientsRepository->deleteSessionByUserId($userId);
 
-        if (session_status() === PHP_SESSION_ACTIVE) {
+        if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) {
             session_regenerate_id(true);
         }
 
@@ -78,7 +78,7 @@ class ClientManager
         unset($_SESSION['user']['zalogowany']);
         unset($_SESSION['user']['isGoogle']);
 
-        if (session_status() === PHP_SESSION_ACTIVE) {
+        if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) {
             session_regenerate_id(true);
         }
     }
