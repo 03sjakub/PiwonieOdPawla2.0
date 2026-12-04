@@ -172,83 +172,83 @@ class MainController extends BaseController
         $this->render('Pages/Main/product.php', compact('product', 'images', 'mainImage','lang'));
     }
 
-private function showInfo(): void
-{
-    $this->page->assets()->loadCss('Public/css/info.css');
-    $this->page->assets()->loadJs('Public/js/info.js');
+    private function showInfo(): void
+    {
+        $this->page->assets()->loadCss('Public/css/info.css');
+        $this->page->assets()->loadJs('Public/js/info.js');
 
-    if (!isset($_SESSION['app']['dostawa'])) {
-        redirect('glowna');
-        return;
-    }
+        if (!isset($_SESSION['app']['dostawa'])) {
+            redirect('glowna');
+            return;
+        }
 
-    if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+        if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 
-        $result = $this->orderManager->createOrder($_SESSION);
+            $result = $this->orderManager->createOrder($_SESSION);
 
-        if ($result['success']) {
+            if (!$result['success']) {
+                redirect('glowna');
+            }
 
-            $_SESSION['app']['orderNumber'] = $result['orderNumber'];
+            $app = $_SESSION['app'];
+            unset($_SESSION['app']);
 
-            $pdfPath = $this->pdfManager->generate(
-                $result['orderId'],
-                true
-            );
+            $orderNumber = $result['orderNumber'];
 
-            $data = [
-                'orderingCustomer' => $_SESSION['app']['dostawa'],
-                'order' => [
-                    'orderNumber' => $_SESSION['app']['orderNumber'],
-                    'currency' => $_SESSION['user']['currency'],
-                    'totalPrice' => $_SESSION['app']['totalProductsPrice'],
-                    'deliveryCost' => $_SESSION['app']['deliveryCost'],
-                    'fullPrice' =>
-                        $_SESSION['app']['totalProductsPrice']
-                        + $_SESSION['app']['deliveryCost'],
-                    'orderDate' => date('Y-m-d H:i:s'),
-                    'endPrice' =>
-                        $_SESSION['app']['totalProductsPrice']
-                        + $_SESSION['app']['deliveryCost'],
-                    'paymentMethod' => $_SESSION['app']['paymentMethod'],
-                    'paymentStatus' => 'unpaid',
-                    'deliveryMethod' => $_SESSION['app']['deliveryMethod'],
-                ]
-            ];
+            $pdfPath = null;
 
-            $countryCode = $_SESSION['app']['dostawa']['country'];
+            try {
+                $pdfPath = $this->pdfManager->generate($result['orderId'], true);
+            } catch (\Throwable $e) {
+                error_log('Order ' . $orderNumber . ': PDF generation failed: ' . $e->getMessage());
+            }
 
-            $documentLanguage =
-                $this->countryManager->getDocumentLanguage($countryCode);
+            try {
+                $data = [
+                    'orderingCustomer' => $app['dostawa'],
+                    'order' => [
+                        'orderNumber' => $orderNumber,
+                        'currency' => $_SESSION['user']['currency'],
+                        'totalPrice' => $app['totalProductsPrice'],
+                        'deliveryCost' => $app['deliveryCost'],
+                        'fullPrice' => $app['totalProductsPrice'] + $app['deliveryCost'],
+                        'orderDate' => date('Y-m-d H:i:s'),
+                        'endPrice' => $app['totalProductsPrice'] + $app['deliveryCost'],
+                        'paymentMethod' => $app['paymentMethod'],
+                        'paymentStatus' => 'unpaid',
+                        'deliveryMethod' => $app['deliveryMethod'],
+                    ]
+                ];
 
-            $translations =
-                $this->langManager
-                    ->getTranslationsForLanguage($documentLanguage);
+                $documentLanguage =
+                    $this->countryManager->getDocumentLanguage($app['dostawa']['country']);
 
-            $mailData =
-                $this->mailDataManager
-                    ->buildComplexVariables($data);
+                $translations =
+                    $this->langManager->getTranslationsForLanguage($documentLanguage);
 
-            $mailData['translations'] = $translations;
+                $mailData = $this->mailDataManager->buildComplexVariables($data);
+                $mailData['translations'] = $translations;
 
-            $this->mailManager->send(
-                'AutoOrderMail',
-                $mailData,
-                $_SESSION['app']['dostawa']['email'],
-                $translations['autoMail']['heading'],
-                $pdfPath
-            );
+                $this->mailManager->send(
+                    'AutoOrderMail',
+                    $mailData,
+                    $app['dostawa']['email'],
+                    $translations['autoMail']['heading'],
+                    $pdfPath
+                );
+            } catch (\Throwable $e) {
+                error_log('Order ' . $orderNumber . ': confirmation mail failed: ' . $e->getMessage());
+
+                if ($pdfPath && file_exists($pdfPath)) {
+                    unlink($pdfPath);
+                }
+            }
 
             $this->page->setTitleKey('info.title');
 
-            $this->render('Pages/Main/info.php');
-
-            unset($_SESSION['app']);
-
-        } else {
-            redirect('glowna');
+            $this->render('Pages/Main/info.php', compact('orderNumber'));
         }
     }
-}
 
     private function showContact(): void {
         $this->page->assets()->loadCss('Public/css/contact.css');

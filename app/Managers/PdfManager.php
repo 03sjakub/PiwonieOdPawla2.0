@@ -157,7 +157,14 @@ class PdfManager
         }
 
         if($save) {
-            $filePath = __DIR__ . '/../AutoPdf/Szczegoly_Zamowienia_' . $saveFileOrderId . '.pdf';
+            $dir = __DIR__ . '/../AutoPdf';
+
+            if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
+                throw new \RuntimeException('Cannot create directory ' . $dir);
+            }
+
+            $filePath = $dir . '/Szczegoly_Zamowienia_' . $saveFileOrderId . '.pdf';
+
             $pdf->Output($filePath, 'F');
             return $filePath;
         } else {
