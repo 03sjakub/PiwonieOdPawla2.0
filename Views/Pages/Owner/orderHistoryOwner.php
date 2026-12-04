@@ -6,10 +6,16 @@ if ($client) {
         . " "
         . htmlspecialchars($client->getSurname())
         . "</h2>";
-} else {
+} elseif ($customer->getGuestId()) {
     echo "<h2 class='orders-title'>Zamówiono jako gość id: "
         . htmlspecialchars($customer->getGuestId())
         . " "
+        . htmlspecialchars($customer->getName())
+        . " "
+        . htmlspecialchars($customer->getSurname())
+        . "</h2>";
+} else {
+    echo "<h2 class='orders-title'>Zamówienie z usuniętego konta: "
         . htmlspecialchars($customer->getName())
         . " "
         . htmlspecialchars($customer->getSurname())
