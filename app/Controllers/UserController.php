@@ -113,6 +113,9 @@ class UserController extends BaseController
                         case 'passwordMismatch':
                             $this->page->assets()->addJsInline('window.diffrentpassword = true;');
                             break;
+                        case 'weakPassword':
+                            $this->page->assets()->addJsInline('window.weakPassword = true;');
+                            break;
                     }
                 }
 

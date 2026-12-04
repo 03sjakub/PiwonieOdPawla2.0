@@ -213,7 +213,10 @@ private function register(): void {
                     case 'wrongLink':
                         redirect('logowanie', ['wrongLink' => 1]);
                     case 'passwordMismatch':
-                        $this->page->assets()->addJsInline('window.wrongPassword = true;');
+                        $this->page->assets()->addJsInline('window.diffrentpassword = true;');
+                        break;
+                    case 'weakPassword':
+                        $this->page->assets()->addJsInline('window.weakPassword = true;');
                         break;
                 }
             }
@@ -262,13 +265,20 @@ private function register(): void {
         $client->addScope('email');
         $client->addScope('profile');
 
+        $state = bin2hex(random_bytes(16));
+        $_SESSION['google_oauth_state'] = $state;
+        $client->setState($state);
+
         header('Location: ' . $client->createAuthUrl());
         exit;
     }
 
     private function googleCallback(): void
     {
-        if (!isset($_GET['code'])) {
+        $expectedState = $_SESSION['google_oauth_state'] ?? '';
+        unset($_SESSION['google_oauth_state']);
+
+        if (!isset($_GET['code'], $_GET['state']) || $expectedState === '' || !hash_equals($expectedState, (string) $_GET['state'])) {
             redirect('logowanie');
         }
 
@@ -287,6 +297,10 @@ private function register(): void {
 
         $oauth = new \Google\Service\Oauth2($client);
         $googleUser = $oauth->userinfo->get();
+
+        if (!$googleUser->getVerifiedEmail()) {
+            redirect('logowanie');
+        }
 
         $googleId = $googleUser->id;
         $email = $googleUser->email;

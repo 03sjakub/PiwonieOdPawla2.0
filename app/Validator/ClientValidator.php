@@ -4,6 +4,7 @@ namespace App\Validator;
 
 class ClientValidator
 {
+    public const PASSWORD_REGEX = '/^(?=.*[A-Z]).{8,}$/u';
     protected array $errors = [];
     protected array $rules = [];
     public function __construct(string $mode = 'register')
@@ -91,7 +92,7 @@ class ClientValidator
                     'password' => [
                         'filter' => FILTER_VALIDATE_REGEXP,
                         'options' => [
-                            'regexp' => '/^(?=.*[A-Z]).{8,}$/u'
+                            'regexp' => self::PASSWORD_REGEX
                         ]
                     ],
 
@@ -123,6 +124,10 @@ class ClientValidator
         }
 
         return empty($this->errors);
+    }
+
+    public static function isStrongPassword(string $password): bool {
+        return preg_match(self::PASSWORD_REGEX, $password) === 1;
     }
 
     public function getErrors(): array {
