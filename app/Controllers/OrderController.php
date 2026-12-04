@@ -5,15 +5,18 @@ namespace App\Controllers;
 use App\Core\BaseController;
 use App\Core\MenuInterface;
 use App\Core\OrderMenuManager;
+use App\Core\OrderPricing;
 use App\Core\ShoppingCartManager;
 use App\Helpers\SessionHelper;
 use App\Managers\ClientManager;
+use App\Validator\DeliveryFormValidator;
 
 class OrderController extends BaseController
 {
     protected OrderMenuManager $orderMenuManager;
     private ShoppingCartManager $shoppingCartManager;
     private ClientManager $clientManager;
+    private OrderPricing $orderPricing;
 
     public function __construct(
         \App\Core\Page $page,
@@ -21,9 +24,12 @@ class OrderController extends BaseController
         \App\Core\CurrencyManager $currencyManager,
         ShoppingCartManager $shoppingCartManager,
         OrderMenuManager $menuManager,
-        ClientManager $clientManager
+        ClientManager $clientManager,
+        OrderPricing $orderPricing
     ) {
         parent::__construct($page, $langManager, $currencyManager);
+
+        $this->orderPricing = $orderPricing;
 
         $this->shoppingCartManager = $shoppingCartManager;
         $this->orderMenuManager = $menuManager;
@@ -186,24 +192,25 @@ class OrderController extends BaseController
             ];
         }
 
-        if (    $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['dop_form'])) {
-            $_SESSION['app']['dostawa'] = [
-                'name' => isset($_POST['name']) ? $_POST['name'] : '',
-                'surname' => isset($_POST['surname']) ? $_POST['surname'] : '',
-                'country' => isset($_POST['country']) ? $_POST['country'] : '',
-                'street' => isset($_POST['street']) ? $_POST['street'] : '',
-                'houseNumber' => isset($_POST['houseNumber']) ? $_POST['houseNumber'] : '',
-                'apartmentNumber' => isset($_POST['apartmentNumber']) ? $_POST['apartmentNumber'] : '',
-                'zipCode' => isset($_POST['zipCode']) ? $_POST['zipCode'] : '',
-                'city' => isset($_POST['city']) ? $_POST['city'] : '',
-                'email' => isset($_POST['email']) ? $_POST['email'] : '',
-                'phoneNumber' => isset($_POST['phoneNumber']) ? $_POST['phoneNumber'] : '',
-                'countryCode' => isset($_POST['countryCode']) ? $_POST['countryCode'] : ''
-            ];
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['dop_form'])) {
+            $posted = [];
 
-            $_SESSION['app']['deliveryMethod'] = isset($_POST['deliveryMethod']) ? $_POST['deliveryMethod'] : '';
-            $_SESSION['app']['paymentMethod'] = isset($_POST['paymentMethod']) ? $_POST['paymentMethod'] : '';
-            redirect('podsumowanie');
+            foreach (array_keys(DeliveryFormValidator::MAX_LENGTHS) as $field) {
+                $posted[$field] = trim((string)($_POST[$field] ?? ''));
+            }
+
+            $deliveryMethod = (string)($_POST['deliveryMethod'] ?? '');
+            $paymentMethod = (string)($_POST['paymentMethod'] ?? '');
+
+            if (DeliveryFormValidator::isValid($posted, $deliveryMethod, $paymentMethod)) {
+                $_SESSION['app']['dostawa'] = $posted;
+                $_SESSION['app']['deliveryMethod'] = $deliveryMethod;
+                $_SESSION['app']['paymentMethod'] = $paymentMethod;
+                redirect('podsumowanie');
+            }
+
+            $dane = $posted;
+            $this->page->assets()->addJsInline('window.aktualizacjadanychF = true;');
         }
 
         $this->page->setTitleKey('DoP.title');
@@ -218,9 +225,9 @@ class OrderController extends BaseController
 
         if (empty($_SESSION['app']['koszyk']['items']) || empty($_SESSION['app']['dostawa'])) redirect('glowna');
 
-        $pricing = $this->calculatePricing();
+        $pricing = $this->orderPricing->calculate($_SESSION);
 
-        $this->setPageData($pricing);
+        $this->orderPricing->storeInSession($pricing);
 
         $this->page->setTitleKey('summary.title');
 
@@ -272,7 +279,6 @@ class OrderController extends BaseController
                 break;
             }
         }
-
         unset($cartItem);
 
         if (!$found) {
@@ -425,107 +431,6 @@ class OrderController extends BaseController
         ]);
 
         exit;
-    }
-
-    private function calculatePricing(): array
-    {
-        $deliveryCost = $this->getDeliveryCost();
-        $additionalFee = $this->getAdditionalFee();
-
-        $currency = $_SESSION['user']['currency'];
-        $cart = $_SESSION['app']['koszyk'];
-
-        if ($currency === 'PLN') {
-            $productsPrice = $cart['totalPricePLN'];
-            $fullPrice = $productsPrice + $deliveryCost + $additionalFee;
-
-            return [
-                'currency' => 'PLN',
-                'productsPrice' => $productsPrice,
-                'deliveryCost' => $deliveryCost,
-                'additionalFee' => $additionalFee,
-                'fullPrice' => $fullPrice
-            ];
-        }
-
-        $productsPrice = $cart['totalPriceEUR'];
-        $fullPrice = $productsPrice + $deliveryCost + $additionalFee;
-
-        return [
-            'currency' => 'EUR',
-            'productsPrice' => $productsPrice,
-            'deliveryCost' => $deliveryCost,
-            'additionalFee' => $additionalFee,
-            'fullPrice' => $fullPrice
-        ];
-    }
-
-    private function getDeliveryCost(): int
-    {
-        if (!isset(
-            $_SESSION['app']['deliveryMethod'],
-            $_SESSION['user']['currency'],
-            $_SESSION['app']['dostawa']['country']
-        )) {
-            return 0;
-        }
-
-        $delivery = $_SESSION['app']['deliveryMethod'];
-        $currency = $_SESSION['user']['currency'];
-        $country = $_SESSION['app']['dostawa']['country'];
-
-        if ($delivery === 'own_pickup') {
-            return 0;
-        }
-
-        if ($currency === 'PLN') {
-            return $country === 'PL' ? 22 : 85;
-        }
-
-        if ($currency === 'EUR') {
-            return $country === 'PL' ? 6 : 20;
-        }
-
-        return 0;
-    }
-
-    private function getAdditionalFee(): int
-    {
-        if (!isset(
-            $_SESSION['app']['paymentMethod'],
-            $_SESSION['app']['deliveryMethod'],
-            $_SESSION['app']['dostawa']['country'],
-            $_SESSION['user']['currency']
-        )) {
-            return 0;
-        }
-
-        $payment = $_SESSION['app']['paymentMethod'];
-        $delivery = $_SESSION['app']['deliveryMethod'];
-        $country = $_SESSION['app']['dostawa']['country'];
-        $currency = $_SESSION['user']['currency'];
-
-        if (
-            $payment === 'cash_on_delivery' &&
-            $delivery === 'dpd' &&
-            $country === 'PL'
-        ) {
-            return $currency === 'PLN' ? 8 : 2;
-        }
-
-        return 0;
-    }
-
-    private function setPageData(array $pricing): void
-    {
-        $_SESSION['app']['deliveryCost'] = $pricing['deliveryCost'] + $pricing['additionalFee'];
-        $_SESSION['app']['totalProductsPrice'] = $pricing['productsPrice'];
-
-        if ($pricing['currency'] === 'PLN') {
-            $_SESSION['app']['fullPricePLN'] = $pricing['fullPrice'];
-        } else {
-            $_SESSION['app']['fullPriceEUR'] = $pricing['fullPrice'];
-        }
     }
 
     private function updateQuantity(): void
