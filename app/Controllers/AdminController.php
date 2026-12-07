@@ -362,7 +362,7 @@ class AdminController extends BaseController
 
                 redirect('edytujZamowienie', ['id' => $orderId]);
             } catch (\Exception $e) {
-                echo '<script>alert("' . $e->getMessage() . '")</script>';
+                echo '<script>alert(' . json_encode($e->getMessage(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) . ')</script>';
             }
         }
 
