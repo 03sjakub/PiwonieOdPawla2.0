@@ -108,11 +108,11 @@ class ClientRepository extends BaseRepository
     public function saveResetToken(string $email, string $token, string $expires): bool {
         $sql = "UPDATE clients SET resetToken = ?, tokenExpires = ? WHERE email = ?";
 
-        return $this->updateQuery($sql, [$token, $expires, $email]);
+        return $this->updateQuery($sql, [hash('sha256', $token), $expires, $email]);
     }
 
     public function findByResetToken(string $token): ?Client {
-        $row = $this->selectOne("SELECT * FROM clients WHERE resetToken = ? AND tokenExpires > NOW()", [$token]);
+        $row = $this->selectOne("SELECT * FROM clients WHERE resetToken = ? AND tokenExpires > NOW()", [hash('sha256', $token)]);
 
         if(!$row) return null;
 
