@@ -7,6 +7,7 @@ class ClientValidator
     public const NAME_REGEX = "/^\p{Lu}[\p{Ll}'-]{1,24}( \p{Lu}[\p{Ll}'-]{1,24})?$/u";
     public const SURNAME_REGEX = "/^\p{Lu}[\p{Ll}'-]{1,24}([- ]\p{Lu}[\p{Ll}'-]{1,24})?$/u";
     public const PLACE_REGEX = "/^\p{Lu}[\p{L}.'-]{1,24}( [\p{L}][\p{L}.'-]{1,24})*$/u";
+    public const STREET_REGEX = "/^(?=.{2,100}$)[\p{L}\d][\p{L}\d.'-]*( [\p{L}\d][\p{L}\d.'-]*)*$/u";
     public const HOUSE_NUMBER_REGEX = '/^[\p{L}\d][\p{L}\d .\/,#-]{0,7}$/u';
     public const LOGIN_REGEX = '/^[0-9A-Za-z_-]{4,24}$/u';
     public const PASSWORD_REGEX = '/^(?=.*\p{Lu}).{8,}$/u';
@@ -49,7 +50,7 @@ class ClientValidator
                     }
 
                     return preg_match(
-                        self::PLACE_REGEX,
+                        self::STREET_REGEX,
                         $value
                     ) ? $value : false;
                 }
@@ -137,6 +138,7 @@ class ClientValidator
             'name' => self::NAME_REGEX,
             'surname' => self::SURNAME_REGEX,
             'place' => self::PLACE_REGEX,
+            'street' => self::STREET_REGEX,
             'houseNumber' => self::HOUSE_NUMBER_REGEX,
             'login' => self::LOGIN_REGEX,
             'password' => self::PASSWORD_REGEX,

@@ -49,6 +49,29 @@ class ClientValidatorTest extends TestCase
         $this->assertTrue($validator->validate($data), json_encode($validator->getErrors()));
     }
 
+    public static function validStreets(): array
+    {
+        return [
+            ['3 Maja'],
+            ['Plac 1000-lecia'],
+            ['ul. Polna'],
+            ['Al. Jana Pawła II'],
+            ['11 Listopada'],
+            ["O'Connell Street"],
+        ];
+    }
+
+    #[DataProvider('validStreets')]
+    public function testStreetAcceptsDigitsDotsAndLowercase(string $street): void
+    {
+        $data = $this->validRegistration();
+        $data['street'] = $street;
+
+        $validator = new ClientValidator('register');
+
+        $this->assertTrue($validator->validate($data), json_encode($validator->getErrors()));
+    }
+
     public static function invalidFields(): array
     {
         return [
@@ -61,7 +84,8 @@ class ClientValidatorTest extends TestCase
             'password too short' => ['password', 'Haslo1'],
             'email invalid' => ['email', 'jan@'],
             'city lowercase' => ['city', 'lublin'],
-            'street lowercase' => ['street', 'lipowa'],
+            'street too short' => ['street', 'L'],
+            'street with special chars' => ['street', 'Lipowa!'],
             'house number empty' => ['houseNumber', ''],
             'apartment number special chars' => ['apartmentNumber', '!!'],
             'house number longer than 8 characters' => ['houseNumber', '123456789'],
