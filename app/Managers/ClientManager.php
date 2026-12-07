@@ -8,25 +8,31 @@ use App\Managers\MailManager;
 use App\Repositories\ClientRepository;
 use App\Repositories\LoggedClientsRepository;
 use App\Validator\ClientValidator;
+use App\Helpers\RateLimiter;
 
 class ClientManager
 {
+    public const LOGIN_MAX_ATTEMPTS = 5;
+    public const LOGIN_IP_MAX_ATTEMPTS = 20;
+    public const LOGIN_DECAY_SECONDS = 900;
+    public const RESET_MAX_MAILS = 3;
+    public const RESET_IP_MAX_MAILS = 10;
+    public const RESET_DECAY_SECONDS = 3600;
     private ClientRepository $clientRepository;
     private LoggedClientsRepository $loggedClientsRepository;
     private MailManager $mailManager;
+    private RateLimiter $rateLimiter;
 
-    public function __construct(ClientRepository $clientRepository, LoggedClientsRepository $loggedClientsRepository, MailManager $mailManager) {
+    public function __construct(ClientRepository $clientRepository, LoggedClientsRepository $loggedClientsRepository, MailManager $mailManager, RateLimiter $rateLimiter) {
         $this->clientRepository = $clientRepository;
         $this->loggedClientsRepository = $loggedClientsRepository;
         $this->mailManager = $mailManager;
-    }
-
-    public function findBySessionId($sessionId): ?LoggedClients {
-        return $this->loggedClientsRepository->findBySessionId($sessionId);
+        $this->rateLimiter = $rateLimiter;
     }
 
     public function registerSession(int $userId): void {
-        $this->loggedClientsRepository->deleteSessionByUserId($userId);
+        $this->loggedClientsRepository->deleteBySessionId(session_id());
+        $this->loggedClientsRepository->deleteOlderThan(new \DateTime('-30 days'));
 
         if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) {
             session_regenerate_id(true);
@@ -44,15 +50,27 @@ class ClientManager
     public function login(string $login, string $password): ?Client {
         $client = $this->clientRepository->findByLogin($login);
 
-        if (!$client) {
+        $loginKey = 'login:' . mb_strtolower(trim($login));
+        $ipKey = 'login-ip:' . RateLimiter::clientIp();
+
+        if (
+            $this->rateLimiter->tooManyAttempts($loginKey, self::LOGIN_MAX_ATTEMPTS, self::LOGIN_DECAY_SECONDS) ||
+            $this->rateLimiter->tooManyAttempts($ipKey, self::LOGIN_IP_MAX_ATTEMPTS, self::LOGIN_DECAY_SECONDS)
+        ) {
+            $_SESSION['app']['loginError'] = 'blocked';
+            return null;
+        }
+
+        $client = $this->clientRepository->findByLogin($login);
+
+        if (!$client || !password_verify($password, (string) $client->getPassword())) {
+            $this->rateLimiter->hit($loginKey, self::LOGIN_DECAY_SECONDS);
+            $this->rateLimiter->hit($ipKey, self::LOGIN_DECAY_SECONDS);
             $_SESSION['app']['loginError'] = 'invalid';
             return null;
         }
 
-        if (!password_verify($password, $client->getPassword())) {
-            $_SESSION['app']['loginError'] = 'invalid';
-            return null;
-        }
+        $this->rateLimiter->clear($loginKey);
 
         $googleId = $client->getGoogleId();
 
@@ -108,12 +126,28 @@ class ClientManager
         $hashedPassword = password_hash($newPassword, PASSWORD_DEFAULT);
 
         $this->clientRepository->updatePasswordById($hashedPassword, $userId);
+        $this->loggedClientsRepository->deleteOtherSessions($userId, session_id());
 
         return ['success' => true];
     }
 
     public function requestPasswordReset(string $email, array $translations): array
     {
+        $emailKey = 'reset:' . mb_strtolower($email);
+        $ipKey = 'reset-ip:' . RateLimiter::clientIp();
+
+        if (
+            $this->rateLimiter->tooManyAttempts($emailKey, self::RESET_MAX_MAILS, self::RESET_DECAY_SECONDS) ||
+            $this->rateLimiter->tooManyAttempts($ipKey, self::RESET_IP_MAX_MAILS, self::RESET_DECAY_SECONDS)
+        ) {
+            return [
+                'success' => false
+            ];
+        }
+
+        $this->rateLimiter->hit($emailKey, self::RESET_DECAY_SECONDS);
+        $this->rateLimiter->hit($ipKey, self::RESET_DECAY_SECONDS);
+
         $clientId = $this->clientRepository->findByEmail($email);
 
         if (!$clientId) {
@@ -203,6 +237,7 @@ class ClientManager
         $client->setResetToken(null, null);
 
         $this->clientRepository->updatePasswordFromTokenById($client);
+        $this->loggedClientsRepository->deleteSessionByUserId($client->getId());
 
         return [
             'success' => true,
@@ -345,50 +380,32 @@ class ClientManager
     public function loginByGoogle(string $googleId, string $email): array {
         $client = $this->clientRepository->findByGoogleId($googleId);
 
-if ($client) {
-    $this->clientRepository->updateGoogleId(
-        $client->getId(),
-        $googleId
-    );
+        if (!$client) {
+            $clientId = $this->clientRepository->findByEmail($email);
+            $client = $clientId ? $this->clientRepository->accountDataFindById($clientId) : null;
 
-    $this->registerSession($client->getId());
-    $this->loginSession($client);
-
-    return [
-        'newUser' => false,
-        'client' => $client
-    ];
-}
-
-        $clientId = $this->clientRepository->findByEmail($email);
-
-		
-        if ($clientId) {
-            $client = $this->clientRepository->accountDataFindById($clientId);
+            if ($client) {
+                $this->clientRepository->linkGoogleAccount($client->getId(), $googleId);
+                $this->loggedClientsRepository->deleteSessionByUserId($client->getId());
+            }
         }
 
-if ($client) {
-    $this->clientRepository->updateGoogleId(
-        $client->getId(),
-        $googleId
-    );
+        if (!$client) {
+            return [
+                'newUser' => true,
+                'googleId' => $googleId,
+                'email' => $email
+            ];
+        }
 
-    $this->registerSession($client->getId());
-    $this->loginSession($client);
-
-    return [
-        'newUser' => false,
-        'client' => $client
-    ];
-}
+        $this->registerSession($client->getId());
+        $this->loginSession($client);
 
         return [
-            'newUser' => true,
-            'googleId' => $googleId,
-            'email' => $email
+            'newUser' => false,
+            'client' => $client
         ];
     }
-
     private function loginSession($client): void
     {
         $_SESSION['user']['zalogowany'] = true;
