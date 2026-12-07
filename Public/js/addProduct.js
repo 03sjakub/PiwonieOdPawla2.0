@@ -7,7 +7,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 [{ 'list': 'ordered'}, { 'list': 'bullet' }],
                 ['bold', 'italic', 'underline'],
                 [{ 'align': [] }],
-                ['link', 'blockquote', 'image'],
+                ['link', 'blockquote'],
                 ['clean']
             ]
         }
@@ -21,7 +21,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 [{ 'list': 'ordered'}, { 'list': 'bullet' }],
                 ['bold', 'italic', 'underline'],
                 [{ 'align': [] }],
-                ['link', 'blockquote', 'image'],
+                ['link', 'blockquote'],
                 ['clean']
             ]
         }

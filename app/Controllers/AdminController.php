@@ -17,6 +17,7 @@ use App\Managers\StorageManager;
 
 class AdminController extends BaseController
 {
+    private const DESCRIPTION_MAX_BYTES = 65535;
     private StorageManager $storageManager;
     private OrderItemsManager $orderItemsManager;
     private OrderingCustomerManager $orderingCustomerManager;
@@ -523,6 +524,7 @@ class AdminController extends BaseController
             ];
 
             try {
+                $this->validateDescriptions($data);
                 $this->storageManager->addNewProduct($data, $_FILES);
                 $message = "Produkt dodany";
             } catch (\Exception $e) {
@@ -574,6 +576,7 @@ class AdminController extends BaseController
             $deleteImages = $_POST['deleteImages'] ?? [];
 
             try {
+                $this->validateDescriptions($data);
                 $this->storageManager->updateProduct(
                         $id,
                         $data,
@@ -592,6 +595,19 @@ class AdminController extends BaseController
 
         $this->render("Pages/Owner/editProduct.php", compact("product", "images", "message"));
     }
+
+    private function validateDescriptions(array $data): void {
+        foreach (['descriptionPL' => 'polski', 'descriptionEN' => 'angielski'] as $key => $label) {
+            if (stripos($data[$key], 'src="data:') !== false) {
+                throw new \RuntimeException("Opis ($label) zawiera wklejone zdjęcie. Usuń je z opisu – zdjęcia produktu dodaje się w polu ze zdjęciami.");
+            }
+
+            if (strlen($data[$key]) > self::DESCRIPTION_MAX_BYTES) {
+                throw new \RuntimeException("Opis ($label) jest za długi. Skróć go i spróbuj ponownie.");
+            }
+        }
+    }
+
 
     private function deleteProduct(): void {
         $this->authorize();
