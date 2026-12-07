@@ -4,8 +4,8 @@ Options -Indexes
 RewriteEngine On
 
 RewriteRule (^|/)\. - [F]
-RewriteRule ^(composer\.(json|lock)|ReadMe\.md)$ - [F,NC]
-RewriteRule ^(app|Views|lang|vendor)(/|$) - [F]
+RewriteRule ^(composer\.(json|lock)|ReadMe\.md|phpunit\.xml|co_nowego\.txt)$ - [F,NC]
+RewriteRule ^(app|Views|lang|vendor|tests|database)(/|$) - [F]
 
 RewriteCond %{QUERY_STRING} (^|&)strona=glowna(&|$)
 RewriteRule ^(index\.php)?$ / [R=301,L,QSD]
