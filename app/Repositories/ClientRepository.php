@@ -139,9 +139,8 @@ class ClientRepository extends BaseRepository
         return new Client($row);
     }
 
-    public function updateGoogleId(int $id, string $googleId): bool
-    {
-        $sql = "UPDATE clients SET googleId = ? WHERE id = ?";
+    public function linkGoogleAccount(int $id, string $googleId): bool {
+        $sql = "UPDATE clients SET googleId = ?, password = NULL, resetToken = NULL, tokenExpires = NULL WHERE id = ?";
 
         return $this->updateQuery($sql, [$googleId, $id]);
     }
