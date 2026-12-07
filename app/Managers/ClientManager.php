@@ -18,6 +18,8 @@ class ClientManager
     public const RESET_MAX_MAILS = 3;
     public const RESET_IP_MAX_MAILS = 10;
     public const RESET_DECAY_SECONDS = 3600;
+    public const REGISTER_IP_MAX = 5;
+    public const REGISTER_DECAY_SECONDS = 3600;
     private ClientRepository $clientRepository;
     private LoggedClientsRepository $loggedClientsRepository;
     private MailManager $mailManager;
@@ -246,6 +248,15 @@ class ClientManager
     }
 
     public function registerClient(array $data, $translations): array {
+        $registerKey = 'register-ip:' . RateLimiter::clientIp();
+
+        if ($this->rateLimiter->tooManyAttempts($registerKey, self::REGISTER_IP_MAX, self::REGISTER_DECAY_SECONDS)) {
+            return [
+                'success' => false,
+                'errors' => ['tooManyRegistrations' => true]
+            ];
+        }
+
         $validator = new ClientValidator('register');
         $errors = [];
 
@@ -279,6 +290,7 @@ class ClientManager
         $client = new Client($data);
 
         $id = $this->clientRepository->insert($client);
+        $this->rateLimiter->hit($registerKey, self::REGISTER_DECAY_SECONDS);
 
         $mailData = [
             'login' => $client->getLogin(),
