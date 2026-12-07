@@ -14,7 +14,6 @@ use App\Managers\OrderingCustomerManager;
 use App\Managers\OrderItemsManager;
 use App\Managers\PdfManager;
 use App\Managers\StorageManager;
-use http\Params;
 
 class AdminController extends BaseController
 {
@@ -499,8 +498,8 @@ class AdminController extends BaseController
     }
 
     private function addProduct(): void {
-        $this->page->assets()->loadCss('https://cdn.quilljs.com/1.3.6/quill.snow.css');
-        $this->page->assets()->loadJs("https://cdn.quilljs.com/1.3.6/quill.min.js");
+        $this->page->assets()->loadCss('https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css');
+        $this->page->assets()->loadJs("https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js");
         $this->page->assets()->loadCss("Public/css/addProduct.css");
         $this->page->assets()->loadJs("Public/js/addProduct.js");
 
@@ -537,8 +536,8 @@ class AdminController extends BaseController
     }
 
     private function editProduct(): void {
-        $this->page->assets()->loadCss('https://cdn.quilljs.com/1.3.6/quill.snow.css');
-        $this->page->assets()->loadJs("https://cdn.quilljs.com/1.3.6/quill.min.js");
+        $this->page->assets()->loadCss('https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css');
+        $this->page->assets()->loadJs("https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js");
         $this->page->assets()->loadCss("Public/css/editProduct.css");
         $this->page->assets()->loadJs("Public/js/editProduct.js");
 
@@ -839,20 +838,4 @@ class AdminController extends BaseController
 
         exit;
     }
-
-    public function updatePrintedStatus(array $ordersId): void
-    {
-        if (empty($ordersId)) {
-            return;
-        }
-
-        $placeholders = implode(',', array_fill(0, count($ordersId), '?'));
-
-        $query = "UPDATE orders
-              SET printed = 1
-              WHERE id IN ($placeholders)";
-
-        $this->update($query, $ordersId);
-    }
-
 }
