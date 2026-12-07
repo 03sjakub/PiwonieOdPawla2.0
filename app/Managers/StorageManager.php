@@ -127,7 +127,7 @@ class StorageManager
         $this->db->begin_transaction();
 
         $images = [];
-        var_dump($data);
+
         try {
             $this->storageRepository->updateProduct($productId, $data);
             $this->storageImagesRepository->unSetMain($productId);
