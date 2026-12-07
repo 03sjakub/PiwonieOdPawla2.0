@@ -35,7 +35,6 @@ class Router
             'wyloguj' => \App\Controllers\AuthController::class,
             'googleAuth' => \App\Controllers\AuthController::class,
             'googleCallback' => \App\Controllers\AuthController::class,
-            'completeGoogleRegister' => \App\Controllers\AuthController::class,
 
             // USER
             'konto' => \App\Controllers\UserController::class,
@@ -60,7 +59,6 @@ class Router
             'dodajProdukt' => \App\Controllers\AdminController::class,
             'edytujProdukt' => \App\Controllers\AdminController::class,
             'usunProdukt' => \App\Controllers\AdminController::class,
-            'wszystkieZamowienia' => \App\Controllers\AdminController::class,
             'edytujZamowienie' => \App\Controllers\AdminController::class,
             'edytujUzytkownika' => \App\Controllers\AdminController::class,
             'szczegolyZamowieniaOwner' => \App\Controllers\AdminController::class,
@@ -88,7 +86,7 @@ class Router
         if (env_bool('MAINTENANCE_MODE')) {
             $bypassToken = env('MAINTENANCE_BYPASS_TOKEN');
 
-            if ($bypassToken && $route === $bypassToken) {
+            if ($bypassToken && hash_equals((string) $bypassToken, $route)) {
                 $_SESSION['maintenance_bypass'] = true;
                 redirect('glowna');
             }

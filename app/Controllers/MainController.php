@@ -12,9 +12,11 @@ use App\Managers\MailManager;
 use App\Managers\OrderManager;
 use App\Managers\PdfManager;
 use App\Managers\StorageManager;
+use App\Helpers\RateLimiter;
 
 class MainController extends BaseController
 {
+    public const ORDER_MAX_PER_HOUR=5;
     private OrderManager $orderManager;
     private PdfManager $pdfManager;
     private MailManager $mailManager;
@@ -23,6 +25,7 @@ class MainController extends BaseController
     private CountryManager $countryManager;
     private ShoppingCartManager $shoppingCartManager;
     private OrderPricing $orderPricing;
+    private RateLimiter $rateLimiter;
 
     public function __construct(
         \App\Core\Page $page,
@@ -36,6 +39,7 @@ class MainController extends BaseController
         CountryManager $countryManager,
         ShoppingCartManager $shoppingCartManager,
         OrderPricing $orderPricing,
+        RateLimiter $rateLimiter
     ) {
         parent::__construct($page, $langManager, $currencyManager);
 
@@ -48,6 +52,7 @@ class MainController extends BaseController
         $this->mailManager = $mailManager;
         $this->mailDataManager = $mailDataManager;
         $this->countryManager = $countryManager;
+        $this->rateLimiter = $rateLimiter;
     }
 
     public function handle(string $action, array $params): void
@@ -236,10 +241,22 @@ class MainController extends BaseController
             $this->orderPricing->calculate($_SESSION)
         );
 
+        $isAdmin = ($_SESSION['user']['userStatus'] ?? 0) >= 2;
+        $orderKey = 'order-ip:' . RateLimiter::clientIp();
+
+        if (!$isAdmin && $this->rateLimiter->tooManyAttempts($orderKey, self::ORDER_MAX_PER_HOUR, 3600)) {
+            $_SESSION['app']['orderLimit'] = true;
+            redirect('podsumowanie');
+        }
+
         $result = $this->orderManager->createOrder($_SESSION);
 
         if (!$result['success']) {
             redirect('glowna');
+        }
+
+        if (!$isAdmin) {
+            $this->rateLimiter->hit($orderKey, 3600);
         }
 
         $app = $_SESSION['app'];

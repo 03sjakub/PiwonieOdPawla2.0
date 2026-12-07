@@ -7,7 +7,7 @@ var quillPL = new Quill("#editorPL", {
             [{ header: [1, 2, false] }],
             ["bold", "italic", "underline"],
             [{ list: "ordered" }, { list: "bullet" }],
-            ["link", "image"],
+            ["link"],
             ["clean"]
         ]
     }
@@ -21,7 +21,7 @@ var quillEN = new Quill("#editorEN", {
             [{ header: [1, 2, false] }],
             ["bold", "italic", "underline"],
             [{ list: "ordered" }, { list: "bullet" }],
-            ["link", "image"],
+            ["link"],
             ["clean"]
         ]
     }

@@ -125,7 +125,7 @@ function validateAddressForm(form) {
             confirmPassword: "Hasła się różnią!",
             email: "Podaj poprawny email, który zawiera @ i domenę.",
             city: "Miasto musi zaczynać się dużą literą i mieć 2-100 znaków bez cyfr.",
-            street: "Ulica musi zaczynać się wielką literą i mieć 2-100 znaków bez cyfr.",
+            street: "Ulica musi mieć 2-100 znaków: litery, cyfry, kropki, myślniki i spacje.",
             houseNumber: "Niepoprawny format.",
             apartmentNumber: "Niepoprawny format.",
             zip: "Niepoprawny format kodu pocztowego.",
@@ -181,6 +181,7 @@ function validateAddressForm(form) {
     const lastNameRegex = validationRule('surname');
 
     const nameRegex = validationRule('place');
+    const streetRegex = validationRule('street');
 
     const loginRegex = validationRule('login');
 
@@ -226,7 +227,7 @@ function validateAddressForm(form) {
 
     if (
         street !== "" &&
-        !nameRegex.test(street)
+        !streetRegex.test(street)
     ) {
         showError(form, "street", messages.street);
         errors = true;

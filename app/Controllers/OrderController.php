@@ -121,16 +121,12 @@ class OrderController extends BaseController
         if (empty($_SESSION['app']['koszyk']['items'])) redirect('glowna');
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['forgotPassword']) && isset($_POST['email'])) {
-            $result = $this->clientManager->requestPasswordReset(
+            $this->clientManager->requestPasswordReset(
                 trim($_POST['email']),
                 $this->getTranslations()
             );
 
-            if (!empty($result['googleAccount'])) {
-                $this->page->assets()->addJsInline('window.googleAccount = true;');
-            } elseif ($result['success']) {
-                $this->page->assets()->addJsInline('window.sendMail = true;');
-            }
+            $this->page->assets()->addJsInline('window.sendMail = true;');
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'])) {
@@ -142,6 +138,8 @@ class OrderController extends BaseController
 
             if ($error === 'invalid') {
                 $this->page->assets()->addJsInline('window.wrongLogin = true;');
+            }  elseif ($error === 'blocked') {
+                $this->page->assets()->addJsInline('window.tooManyAttempts = true;');
             }
 
             if ($client) {
@@ -230,6 +228,11 @@ class OrderController extends BaseController
         $pricing = $this->orderPricing->calculate($_SESSION);
 
         $this->orderPricing->storeInSession($pricing);
+
+        if (!empty($_SESSION['app']['orderLimit'])) {
+            unset($_SESSION['app']['orderLimit']);
+            $this->page->assets()->addJsInline('window.orderLimit = true;');
+        }
 
         $this->page->setTitleKey('summary.title');
 

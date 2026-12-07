@@ -14,10 +14,10 @@ use App\Managers\OrderingCustomerManager;
 use App\Managers\OrderItemsManager;
 use App\Managers\PdfManager;
 use App\Managers\StorageManager;
-use http\Params;
 
 class AdminController extends BaseController
 {
+    private const DESCRIPTION_MAX_BYTES = 65535;
     private StorageManager $storageManager;
     private OrderItemsManager $orderItemsManager;
     private OrderingCustomerManager $orderingCustomerManager;
@@ -362,7 +362,7 @@ class AdminController extends BaseController
 
                 redirect('edytujZamowienie', ['id' => $orderId]);
             } catch (\Exception $e) {
-                echo '<script>alert("' . $e->getMessage() . '")</script>';
+                echo '<script>alert(' . json_encode($e->getMessage(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) . ')</script>';
             }
         }
 
@@ -499,8 +499,8 @@ class AdminController extends BaseController
     }
 
     private function addProduct(): void {
-        $this->page->assets()->loadCss('https://cdn.quilljs.com/1.3.6/quill.snow.css');
-        $this->page->assets()->loadJs("https://cdn.quilljs.com/1.3.6/quill.min.js");
+        $this->page->assets()->loadCss('https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css');
+        $this->page->assets()->loadJs("https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js");
         $this->page->assets()->loadCss("Public/css/addProduct.css");
         $this->page->assets()->loadJs("Public/js/addProduct.js");
 
@@ -524,6 +524,7 @@ class AdminController extends BaseController
             ];
 
             try {
+                $this->validateDescriptions($data);
                 $this->storageManager->addNewProduct($data, $_FILES);
                 $message = "Produkt dodany";
             } catch (\Exception $e) {
@@ -537,8 +538,8 @@ class AdminController extends BaseController
     }
 
     private function editProduct(): void {
-        $this->page->assets()->loadCss('https://cdn.quilljs.com/1.3.6/quill.snow.css');
-        $this->page->assets()->loadJs("https://cdn.quilljs.com/1.3.6/quill.min.js");
+        $this->page->assets()->loadCss('https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css');
+        $this->page->assets()->loadJs("https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js");
         $this->page->assets()->loadCss("Public/css/editProduct.css");
         $this->page->assets()->loadJs("Public/js/editProduct.js");
 
@@ -575,6 +576,7 @@ class AdminController extends BaseController
             $deleteImages = $_POST['deleteImages'] ?? [];
 
             try {
+                $this->validateDescriptions($data);
                 $this->storageManager->updateProduct(
                         $id,
                         $data,
@@ -593,6 +595,19 @@ class AdminController extends BaseController
 
         $this->render("Pages/Owner/editProduct.php", compact("product", "images", "message"));
     }
+
+    private function validateDescriptions(array $data): void {
+        foreach (['descriptionPL' => 'polski', 'descriptionEN' => 'angielski'] as $key => $label) {
+            if (stripos($data[$key], 'src="data:') !== false) {
+                throw new \RuntimeException("Opis ($label) zawiera wklejone zdjęcie. Usuń je z opisu – zdjęcia produktu dodaje się w polu ze zdjęciami.");
+            }
+
+            if (strlen($data[$key]) > self::DESCRIPTION_MAX_BYTES) {
+                throw new \RuntimeException("Opis ($label) jest za długi. Skróć go i spróbuj ponownie.");
+            }
+        }
+    }
+
 
     private function deleteProduct(): void {
         $this->authorize();
@@ -839,20 +854,4 @@ class AdminController extends BaseController
 
         exit;
     }
-
-    public function updatePrintedStatus(array $ordersId): void
-    {
-        if (empty($ordersId)) {
-            return;
-        }
-
-        $placeholders = implode(',', array_fill(0, count($ordersId), '?'));
-
-        $query = "UPDATE orders
-              SET printed = 1
-              WHERE id IN ($placeholders)";
-
-        $this->update($query, $ordersId);
-    }
-
 }

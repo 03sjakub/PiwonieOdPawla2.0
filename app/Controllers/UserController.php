@@ -60,10 +60,7 @@ class UserController extends BaseController
             true
         );
 
-        $sessionId = session_id();
-        $result = $this->clientManager->findBySessionId($sessionId);
-
-        $userId = $result->getUserId();
+        $userId = (int) $_SESSION['user']['userId'];
 
         $client = $this->clientManager->getLoggedClient($userId);
 
@@ -137,10 +134,7 @@ class UserController extends BaseController
 
         $this->page->assets()->loadCss('Public/css/orderHistory.css');
 
-        $sessionId = session_id();
-        $result = $this->clientManager->findBySessionId($sessionId);
-
-        $userId = $result->getUserId();
+        $userId = (int) $_SESSION['user']['userId'];
 
         $orders = $this->orderManager->getAllUserOrders($userId);
 

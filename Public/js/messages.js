@@ -40,16 +40,24 @@ window.messages = {
         en: 'Account created. You were logged in automatically.'
     },
     sendMail: {
-        pl: 'Link został wysłany na podany adres email jeśli istnieje.',
-        en: 'The link has been sent to the provided email address if exist.'
+        pl: 'Jeśli konto z tym adresem e-mail istnieje, wysłaliśmy na nie wiadomość.',
+        en: 'If an account with this email address exists, we have sent it a message.'
+    },
+    tooManyAttempts: {
+        pl: 'Zbyt wiele nieudanych prób logowania. Spróbuj ponownie za 15 minut.',
+        en: 'Too many failed login attempts. Please try again in 15 minutes.'
+    },
+    tooManyRegistrations: {
+        pl: 'Założono zbyt wiele kont w krótkim czasie. Spróbuj ponownie za godzinę.',
+        en: 'Too many accounts have been created in a short time. Please try again in an hour.'
+    },
+    orderLimit: {
+        pl: 'Złożono zbyt wiele zamówień w krótkim czasie. Spróbuj ponownie później lub skontaktuj się z nami.',
+        en: 'Too many orders have been placed in a short time. Please try again later or contact us.'
     },
     emptyCart: {
         pl: 'Twój koszyk jest pusty.',
         en: 'Your cart is empty.'
-    },
-    googleAccount: {
-        pl: 'Mail został wysłany, jeżeli konto istnieje. Sprawdź swoją skrzynkę e-mail.',
-        en: 'An email has been sent if the account exists. Please check your inbox.'
     },
 	noOrdersToPrint: {
         pl: 'Nie ma nowych zamówień do wydrukowania.',
@@ -71,7 +79,7 @@ document.addEventListener("DOMContentLoaded", function() {
         if (window[key]) {
             const message = window.messages[key][language] || window.messages[key].pl;
 
-            const successKeys = ['aktualizacjadanychT', 'passwordconfirm', 'createAccountT', 'sendMail', 'productDeleted', "googleAccount", "noOrdersToPrint"];
+            const successKeys = ['aktualizacjadanychT', 'passwordconfirm', 'createAccountT', 'sendMail', 'productDeleted', "noOrdersToPrint"];
             const isSuccess = successKeys.includes(key);
             const bgColor = isSuccess
                 ? 'linear-gradient(to right,rgb(4, 122, 0), rgb(25, 202, 19))'

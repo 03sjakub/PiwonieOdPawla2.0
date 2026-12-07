@@ -153,17 +153,12 @@ class AuthController extends BaseController
         {
             $email = trim($_POST['email']);
 
-            $result = $this->clientManager->requestPasswordReset(
+            $this->clientManager->requestPasswordReset(
                 $email,
                 $this->getTranslations()
             );
 
-            if (!empty($result['googleAccount'])) {
-                $this->page->assets()->addJsInline('window.googleAccount = true;');
-            } elseif ($result['success']) {
-                $this->page->assets()->addJsInline('window.sendMail = true;');
-            }
-
+            $this->page->assets()->addJsInline('window.sendMail = true;');
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'])) {
@@ -175,6 +170,8 @@ class AuthController extends BaseController
 
             if ($error === 'invalid') {
                 $this->page->assets()->addJsInline('window.wrongLogin = true;');
+            }  elseif ($error === 'blocked') {
+                $this->page->assets()->addJsInline('window.tooManyAttempts = true;');
             }
 
             if ($client) {

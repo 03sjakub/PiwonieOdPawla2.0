@@ -95,6 +95,7 @@ class PdfManager
         $pdf->Cell(
             0,
             $spaceBetweenRows,
+        $label .
             ($user->getStreet() ? $user->getStreet() . ' ' : '') .
             $user->getHouseNumber() .
             ($user->getApartmentNumber() ? '/' . $user->getApartmentNumber() : '') .
@@ -235,6 +236,7 @@ class PdfManager
         $label = $translations['form_address_data_labels']['address'] . ': ';
         $pdf->Cell(
             0,
+         $label .
             $spaceBetweenRows,
             ($user->getStreet() ? $user->getStreet() . ' ' : '') .
             $user->getHouseNumber() .
