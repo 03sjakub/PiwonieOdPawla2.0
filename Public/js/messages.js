@@ -47,6 +47,10 @@ window.messages = {
         pl: 'Zbyt wiele nieudanych prób logowania. Spróbuj ponownie za 15 minut.',
         en: 'Too many failed login attempts. Please try again in 15 minutes.'
     },
+    tooManyRegistrations: {
+        pl: 'Założono zbyt wiele kont w krótkim czasie. Spróbuj ponownie za godzinę.',
+        en: 'Too many accounts have been created in a short time. Please try again in an hour.'
+    },
     orderLimit: {
         pl: 'Złożono zbyt wiele zamówień w krótkim czasie. Spróbuj ponownie później lub skontaktuj się z nami.',
         en: 'Too many orders have been placed in a short time. Please try again later or contact us.'
