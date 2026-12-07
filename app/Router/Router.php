@@ -35,7 +35,6 @@ class Router
             'wyloguj' => \App\Controllers\AuthController::class,
             'googleAuth' => \App\Controllers\AuthController::class,
             'googleCallback' => \App\Controllers\AuthController::class,
-            'completeGoogleRegister' => \App\Controllers\AuthController::class,
 
             // USER
             'konto' => \App\Controllers\UserController::class,
