@@ -3,12 +3,12 @@
 namespace App\Middleware;
 
 use App\Core\MiddlewareInterface;
-use App\Repositories\ClientRepository;
+use App\Repositories\LoggedClientsRepository;
 
 class UserContextMiddleware implements MiddlewareInterface
 {
     public function __construct(
-        private ClientRepository $clientRepository
+        private LoggedClientsRepository $loggedClientsRepository
     ) {}
 
     public function handle(callable $next): void
@@ -17,14 +17,22 @@ class UserContextMiddleware implements MiddlewareInterface
             session_start();
         }
 
-        $userId = $_SESSION['user']['userId'] ?? 0;
+        $userId = (int) ($_SESSION['user']['userId'] ?? 0);
+        $status = $userId > 0
+            ? $this->loggedClientsRepository->findStatusForSession(session_id(), $userId)
+            : null;
 
-        if ($userId > 0) {
-            if (!isset($_SESSION['user']['userStatus'])) {
-                $_SESSION['user']['userStatus'] = $this->clientRepository->findStatusById($userId);
-            }
-        } else {
+        if ($status === null) {
+            unset(
+                $_SESSION['user']['userId'],
+                $_SESSION['user']['zalogowany'],
+                $_SESSION['user']['isGoogle']
+            );
+
             $_SESSION['user']['userStatus'] = 0;
+
+        } else {
+            $_SESSION['user']['userStatus'] = $status;
         }
 
         $next();
