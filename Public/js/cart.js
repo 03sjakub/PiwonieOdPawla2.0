@@ -140,7 +140,7 @@ document.addEventListener("DOMContentLoaded", function() {
 
         if (inputQuantity > remainingStock) {
             input.value = remainingStock;
-            alert(language === 'pl'
+            showToast(language === 'pl'
                 ? `Maksymalna ilość do dodania to ${remainingStock}!`
                 : `The maximum quantity you can add is ${remainingStock}!`);
         }
@@ -355,16 +355,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 window.messages.emptyCart[language] ||
                 window.messages.emptyCart.pl;
 
-            Toastify({
-                text: message,
-                duration: 5000,
-                close: true,
-                gravity: "top",
-                position: "right",
-                style: {
-                    background: 'linear-gradient(to right, rgb(100, 0, 8), rgb(175, 0, 15))'
-                }
-            }).showToast();
+            showToast(message);
 
             return;
         }

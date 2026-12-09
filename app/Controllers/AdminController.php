@@ -325,7 +325,7 @@ class AdminController extends BaseController
 
             if($this->orderingCustomerManager->updateOrderingCustomer($customer))
             {
-                echo '<script nonce="' . csp_nonce() . '">alert("Dane zostały zaktualizowane");</script>';
+                $this->page->assets()->addJsInline('window.customerUpdated = true;');
             }
         }
 
@@ -362,7 +362,10 @@ class AdminController extends BaseController
 
                 redirect('edytujZamowienie', ['id' => $orderId]);
             } catch (\Exception $e) {
-                echo '<script nonce="' . csp_nonce() . '">alert(' . json_encode($e->getMessage(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) . ')</script>';
+                $this->page->assets()->addJsInline(
+                        'window.deleteError = true; window.errorMessage = ' .
+                        json_encode($e->getMessage(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) . ';'
+                );
             }
         }
 

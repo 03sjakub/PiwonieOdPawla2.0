@@ -18,12 +18,12 @@ document.addEventListener('change', function (event) {
         .then(res => res.json())
         .then(data => {
             if (!data.success) {
-                alert('Nie udało się zmienić widoczności');
+                showToast('Nie udało się zmienić widoczności');
                 checkbox.checked = !newState;
             }
         })
         .catch(() => {
-            alert('Błąd połączenia');
+            showToast('Błąd połączenia');
             checkbox.checked = !newState;
         });
 });
