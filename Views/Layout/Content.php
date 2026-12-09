@@ -2,7 +2,7 @@
     <div id="baner">
         <a href="<?= BASE_URL ?>/glowna">
             <div id="nazwa_firmy">
-                <img src="<?= asset('Public/img/piw-paw.png') ?>" width="300" height="60">
+                <img src="<?= asset('Public/img/piw-paw.png') ?>" width="300" height="60" alt="Piwonie od Pawła">
             </div>
         </a>
 

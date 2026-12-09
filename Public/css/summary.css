@@ -293,6 +293,11 @@
     display: block;
 }
 
+.checkbox-container input:focus-visible ~ .checkmark {
+    outline: 2px solid #740000;
+    outline-offset: 2px;
+}
+
 .checkbox-label {
     color: #374151;
     font-size: 16px;

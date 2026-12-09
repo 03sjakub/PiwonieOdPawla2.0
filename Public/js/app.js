@@ -123,6 +123,49 @@
         }
     });
 
+    const keyboardSelector = '[data-href], [data-back], [data-open], [data-close], [data-on-click], .accordion-header';
+
+    function makeKeyboardAccessible(root) {
+        root.querySelectorAll(keyboardSelector).forEach(function (element) {
+            const isNative = element.matches('button, input, select, textarea, a[href]');
+
+            if (isNative || element.hasAttribute('tabindex')) {
+                return;
+            }
+
+            element.setAttribute('tabindex', '0');
+            element.setAttribute('role', 'button');
+            element.setAttribute('data-keyboard-button', '');
+        });
+    }
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key !== 'Enter' && event.key !== ' ') {
+            return;
+        }
+
+        const target = event.target;
+
+        if (target.hasAttribute && target.hasAttribute('data-keyboard-button')) {
+            event.preventDefault();
+            target.click();
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', function () {
+        makeKeyboardAccessible(document);
+
+        new MutationObserver(function (mutations) {
+            mutations.forEach(function (mutation) {
+                mutation.addedNodes.forEach(function (node) {
+                    if (node.nodeType === 1) {
+                        makeKeyboardAccessible(node.parentNode || node);
+                    }
+                });
+            });
+        }).observe(document.body, { childList: true, subtree: true });
+    });
+
     document.addEventListener('focusout', function (event) {
         if (event.target.hasAttribute && event.target.hasAttribute('data-on-blur')) {
             callHandler(event.target, event, 'data-on-blur');

@@ -148,7 +148,9 @@ return [
 
         'phone' => 'Phone number:',
         'email' => 'Email address:',
-        'card' => 'Business card'
+        'card' => 'Business card',
+        'fb_load' => 'Show Facebook posts',
+        'fb_info' => 'Clicking loads the Facebook plugin. Facebook may then store its cookies and receive your IP address.'
     ],
 
     'login' => [
@@ -323,7 +325,7 @@ return [
 
         'transfer_info' => 'Please make the bank transfer to the account number:',
 
-        'order' => 'Place order',
+        'order' => 'Order with obligation to pay',
     ],
 
     'info' => [

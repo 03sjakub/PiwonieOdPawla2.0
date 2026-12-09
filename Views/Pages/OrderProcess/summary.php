@@ -33,10 +33,10 @@
                 <h2><?= $translations['delivery_method']['delivery_method']; ?>:</h2>
 
                 <?php if ($_SESSION['app']['deliveryMethod'] === 'dpd'): ?>
-                    <img src="Public/img/dpd.jpg" class="ikona">
+                    <img src="Public/img/dpd.jpg" class="ikona" alt="">
 
                 <?php elseif ($_SESSION['app']['deliveryMethod'] === 'own_pickup'): ?>
-                    <img src="Public/img/personal_pickup.png" class="ikona">
+                    <img src="Public/img/personal_pickup.png" class="ikona" alt="">
                 <?php endif; ?>
 
             <?php endif; ?>
@@ -50,10 +50,10 @@
 
                 <?php if ($_SESSION['app']['paymentMethod'] === 'bank_transfer'): ?>
                     <h4><?= $translations['payment_method']['bank_transfer']; ?></h4>
-                    <img src="Public/img/bank_transfer.jpeg" class="ikona">
+                    <img src="Public/img/bank_transfer.jpeg" class="ikona" alt="">
 
                 <?php elseif ($_SESSION['app']['paymentMethod'] === 'cash_on_delivery'): ?>
-                    <img src="Public/img/cash_on_delivery.png" class="ikona">
+                    <img src="Public/img/cash_on_delivery.png" class="ikona" alt="">
                 <?php endif; ?>
 
             <?php endif; ?>
@@ -82,7 +82,7 @@
 
                         <div class="produkt">
                             <div class="produktObrazek">
-                                <img src="<?= htmlspecialchars($produkt['imagePath']); ?>" style="width:50px;">
+                                <img src="<?= htmlspecialchars($produkt['imagePath']); ?>" style="width:50px;" alt="">
                             </div>
 
                             <div class="produktInfo">

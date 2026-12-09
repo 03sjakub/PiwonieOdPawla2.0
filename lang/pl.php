@@ -150,7 +150,9 @@ return [
 
         'phone' => 'Numer telefonu:',
         'email' => 'Adres email:',
-        'card' => 'Wizytówka'
+        'card' => 'Wizytówka',
+        'fb_load' => 'Pokaż posty z Facebooka',
+        'fb_info' => 'Po kliknięciu załaduje się wtyczka Facebooka. Facebook może wtedy zapisać swoje pliki cookies i otrzyma Twój adres IP.'
     ],
 
     'login' => [
@@ -325,7 +327,7 @@ return [
 
         'transfer_info' => 'Przelew należy wykonać na numer konta:',
 
-        'order' => 'Zamów',
+        'order' => 'Zamawiam z obowiązkiem zapłaty',
     ],
 
     'info' => [

@@ -2,7 +2,7 @@
 .env.*
 !.env.example
 
-vendor/
+/vendor/
 
 *.log
 logs/

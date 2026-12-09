@@ -55,6 +55,50 @@
     border-radius: 18px;
 }
 
+#fb-consent {
+    max-width: 420px;
+    text-align: center;
+}
+
+#fb-consent p {
+    font-size: 14px;
+    margin-bottom: 12px;
+}
+
+#fb-load {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 26px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #740000, #9c1010);
+    color: #fff;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(116, 0, 0, .25);
+    transition: background .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+
+#fb-load:hover {
+    background: linear-gradient(135deg, #8a0000, #b01818);
+    box-shadow: 0 14px 28px rgba(116, 0, 0, .3);
+    transform: translateY(-2px);
+}
+
+#fb-load:focus-visible {
+    outline: 2px solid #740000;
+    outline-offset: 3px;
+}
+
+#fb-load img {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+}
+
 @media screen and (max-width: 1400px) {
 
     #kontener-informacji {
