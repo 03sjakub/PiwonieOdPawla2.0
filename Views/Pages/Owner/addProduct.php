@@ -72,7 +72,7 @@ $payload .= '
         <button
             type="button"
             class="add-product-back-button"
-            onclick="history.back()"
+            data-back
         >
             Powrót
         </button>

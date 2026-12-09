@@ -39,7 +39,7 @@ $payload = '
     </div>
 
     <div class="forgot-password">
-        <a href="#" onclick="document.getElementById(\'forgotModal\').style.display = \'block\'">
+        <a href="#" data-open="#forgotModal">
             '.$translations['login']['forgot_password'].'
         </a>
     </div>
@@ -48,7 +48,7 @@ $payload = '
 
 <div id="forgotModal" class="modal">
     <div class="modal-content">
-        <span class="close" onclick="document.getElementById(\'forgotModal\').style.display = \'none\'">&times;</span>
+        <span class="close" data-close="#forgotModal">&times;</span>
 
         <h3>'.$translations['login']['forgot_title'].'</h3>
 

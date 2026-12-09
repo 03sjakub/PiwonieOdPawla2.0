@@ -249,7 +249,7 @@ class AdminController extends BaseController
                                 name="delete_order"
                                 value="<?= (int)$order['id'] ?>"
                                 class="order-delete-button"
-                                onclick="return confirm('Czy na pewno chcesz usunąć to zamówienie?');"
+                                data-confirm="Czy na pewno chcesz usunąć to zamówienie?"
                         >
                             Usuń
                         </button>
@@ -325,7 +325,7 @@ class AdminController extends BaseController
 
             if($this->orderingCustomerManager->updateOrderingCustomer($customer))
             {
-                echo '<script>alert("Dane zostały zaktualizowane");</script>';
+                $this->page->assets()->addJsInline('window.customerUpdated = true;');
             }
         }
 
@@ -362,7 +362,10 @@ class AdminController extends BaseController
 
                 redirect('edytujZamowienie', ['id' => $orderId]);
             } catch (\Exception $e) {
-                echo '<script>alert(' . json_encode($e->getMessage(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) . ')</script>';
+                $this->page->assets()->addJsInline(
+                        'window.deleteError = true; window.errorMessage = ' .
+                        json_encode($e->getMessage(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) . ';'
+                );
             }
         }
 
@@ -499,8 +502,8 @@ class AdminController extends BaseController
     }
 
     private function addProduct(): void {
-        $this->page->assets()->loadCss('https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css');
-        $this->page->assets()->loadJs("https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js");
+        $this->page->assets()->loadCss('Public/vendor/quill/quill.snow.css');
+        $this->page->assets()->loadJs('Public/vendor/quill/quill.min.js');
         $this->page->assets()->loadCss("Public/css/addProduct.css");
         $this->page->assets()->loadJs("Public/js/addProduct.js");
 
@@ -538,8 +541,8 @@ class AdminController extends BaseController
     }
 
     private function editProduct(): void {
-        $this->page->assets()->loadCss('https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css');
-        $this->page->assets()->loadJs("https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js");
+        $this->page->assets()->loadCss('Public/vendor/quill/quill.snow.css');
+        $this->page->assets()->loadJs('Public/vendor/quill/quill.min.js');
         $this->page->assets()->loadCss("Public/css/editProduct.css");
         $this->page->assets()->loadJs("Public/js/editProduct.js");
 
@@ -826,7 +829,10 @@ class AdminController extends BaseController
     }
 
     public function updateVisibility(): void {
-        ob_clean();
+        if (ob_get_level() > 0) {
+            ob_clean();
+        }
+
         header('Content-Type: application/json');
         $this->authorize();
 

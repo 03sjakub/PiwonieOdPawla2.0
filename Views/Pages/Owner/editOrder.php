@@ -49,7 +49,7 @@ $payload .= '
             </div>
         <div class="ord-buttons">
             <button type="submit" name="edytujZamowienie" value="edytujZamowienie" class="btn-ord">Zapisz zmiany</button>
-            <button type="button" onclick="window.location.href=\''. url_with_params('szczegolyZamowieniaOwner', ['id' => $orderId]).'\'" class="btn-ord">Powrót</button>
+            <button type="button" data-href="'. htmlspecialchars(url_with_params('szczegolyZamowieniaOwner', ['id' => $orderId])).'" class="btn-ord">Powrót</button>
         </div>
     </form>';
 

@@ -165,7 +165,7 @@ $payload .= '
             <button
                 type="button"
                 class="edit-product-back-button"
-                onclick="history.back()"
+                data-back
             >
                 Powrót
             </button>

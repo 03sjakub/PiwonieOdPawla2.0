@@ -108,6 +108,8 @@ class FileService
             throw new \Exception("Upload failed");
         }
 
+        $this->imageService->limitSize($path);
+
         return $fileName;
     }
 

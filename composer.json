@@ -1,6 +1,11 @@
 {
   "require": {
-    "phpmailer/phpmailer": "^6.9",
+    "php": ">=8.5",
+    "ext-gd": "*",
+    "ext-mysqli": "*",
+    "ext-mbstring": "*",
+    "ext-fileinfo": "*",
+    "phpmailer/phpmailer": "^7.4",
     "tecnickcom/tcpdf": "^6.7",
     "google/apiclient-services": "^0.446.0",
     "google/apiclient": "^2.19"

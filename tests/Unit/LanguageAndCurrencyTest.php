@@ -123,6 +123,8 @@ class LanguageAndCurrencyTest extends TestCase
     {
         $_SERVER['REQUEST_METHOD'] = 'POST';
         $_POST[$field] = $value;
+        $_SESSION['csrf_token'] = 'valid-token';
+        $_POST['csrf_token'] = 'valid-token';
 
         (new RequestMiddleware())->handle(function () {});
 

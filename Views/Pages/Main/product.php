@@ -4,14 +4,14 @@
 <div class="product-detail">
     <div class="product-gallery">
         <div class="image-container">
-            <img id="main-image" src="'. asset('Public/img/photos/' . $product['slug'] . '/' . $mainImage['filename']) .'" alt="' . $product["peonyName"] . '" class="main-image">
+            <img id="main-image" src="'. asset('Public/img/photos/' . $product['slug'] . '/' . $mainImage['filename']) .'" alt="' . htmlspecialchars($product["peonyName"]) . '" class="main-image">
         </div> 
 
         <div class="gallery">
             <button id="prev-thumbs">‹</button>
             <div class="thumbnails-container">';
     foreach ($images as $image) {
-        $payload .= '<a href="javascript:void(0)" class="gallery-item" data-image="'. asset('Public/img/photos/' . $product['slug'] . '/' . $image['filename']) .'">
+        $payload .= '<a href="#" class="gallery-item" data-image="'. asset('Public/img/photos/' . $product['slug'] . '/' . $image['filename']) .'">
                                     <img src="'. asset('Public/img/thumbnails/' . $product['slug'] . '/' . $image['filename']) .'" alt="' . $product["peonyName"] . '" class="gallery-thumb">
                                 </a>';
     }
@@ -35,10 +35,10 @@ $payload .= '   <h1>' . $product["peonyName"] . '</h1>
         <p> ' . $productDescription . '</p>';
     if ($availableStock > 0) {
         $payload .= '   <input type="number" id="quantity-' . $product['peonyId'] . '" min="1" max="' . $availableStock . '" value="1" class="cart-quantity-input" data-product-id="' . $product['peonyId'] . '" data-available-stock="' . $availableStock . '">
-       <button class="addtocartbutton add-to-cart-button" data-peony-id="' . (int) $product['peonyId'] . '" data-quantity-id="quantity-' . (int) $product['peonyId'] . '">' . $translations['product']['add_to_cart'] . '</button>
-        <button class="backbutton" onclick="window.location.href=\'' . url("zamow") . '\'">' . $translations['main']['back'] . '</button>';
+        <button class="addtocartbutton add-to-cart-button" data-peony-id="' . (int) $product['peonyId'] . '" data-quantity-id="quantity-' . (int) $product['peonyId'] . '">' . $translations['product']['add_to_cart'] . '</button>
+        <button class="backbutton" data-href="' . url("zamow") . '">' . $translations['main']['back'] . '</button>';
     }  else {
-        $payload .= '        <button class="backbutton" onclick="window.location.href=\'' . url("zamow") . '\'">' . $translations['main']['back'] . '</button>';
+        $payload .= '<button class="backbutton" data-href="' . url("zamow") . '">' . $translations['main']['back'] . '</button>';
         $payload .= "<p class='out-of-stock'>{$translations['product']['out_of_stock']}</p>";
     }
     $payload .= '  </div>

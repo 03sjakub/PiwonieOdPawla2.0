@@ -97,11 +97,11 @@ document.addEventListener("DOMContentLoaded", function() {
             li.innerHTML = `
                  <span class="product-name"></span>
                 <div class="manage-quantity">
-                    <button class="plus" onclick="increaseQuantity(${index})">+</button>
+                    <button class="plus" data-on-click="increaseQuantity" data-arg="${index}">+</button>
                     <span>${Number(item.quantity)}</span>
-                    <button class="minus" onclick="decreaseQuantity(${index})">-</button>
+                    <button class="minus" data-on-click="decreaseQuantity" data-arg="${index}">-</button>
                 </div>
-                <button class="remove-item-button" onclick="removeFromCart(${index})">🗑</button>
+                <button class="remove-item-button" data-on-click="removeFromCart" data-arg="${index}">🗑</button>
             `;
             li.querySelector('.product-name').textContent = `${item.title} - ${priceToDisplay} ${currencySymbol}`;
             cartItemsList.appendChild(li);
@@ -118,34 +118,36 @@ document.addEventListener("DOMContentLoaded", function() {
         localStorage.setItem('totalPriceEUR', totalPriceEUR.toFixed(2));
     }
 
-    const quantityInputs = document.querySelectorAll('.cart-quantity-input');
+    document.addEventListener('input', function (event) {
+        const input = event.target;
 
-    quantityInputs.forEach(input => {
-        input.addEventListener('input', function() {
-            const productId = this.dataset.productId;
-            const availableStock = parseInt(this.dataset.availableStock, 10);
-            const inputQuantity = parseInt(this.value, 10);
+        if (!input.classList || !input.classList.contains('cart-quantity-input')) {
+            return;
+        }
 
-            let totalInCart = 0;
-            cartItems.forEach(item => {
-                if (item.peonyId == productId) {
-                    totalInCart += item.quantity;
-                }
-            });
+        const productId = input.dataset.productId;
+        const availableStock = parseInt(input.dataset.availableStock, 10);
+        const inputQuantity = parseInt(input.value, 10);
 
-            const remainingStock = availableStock - totalInCart;
-
-            if (inputQuantity > remainingStock) {
-                this.value = remainingStock;
-                alert(language === 'pl'
-                    ? `Maksymalna ilość do dodania to ${remainingStock}!`
-                    : `The maximum quantity you can add is ${remainingStock}!`);
-            }
-
-            if (inputQuantity < 1) {
-                this.value = 1;
+        let totalInCart = 0;
+        cartItems.forEach(item => {
+            if (item.peonyId == productId) {
+                totalInCart += item.quantity;
             }
         });
+
+        const remainingStock = availableStock - totalInCart;
+
+        if (inputQuantity > remainingStock) {
+            input.value = remainingStock;
+            showToast(language === 'pl'
+                ? `Maksymalna ilość do dodania to ${remainingStock}!`
+                : `The maximum quantity you can add is ${remainingStock}!`);
+        }
+
+        if (inputQuantity < 1) {
+            input.value = 1;
+        }
     });
 
     window.addToCart = async function(peonyId, quantity) {
@@ -353,16 +355,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 window.messages.emptyCart[language] ||
                 window.messages.emptyCart.pl;
 
-            Toastify({
-                text: message,
-                duration: 5000,
-                close: true,
-                gravity: "top",
-                position: "right",
-                style: {
-                    background: 'linear-gradient(to right, rgb(100, 0, 8), rgb(175, 0, 15))'
-                }
-            }).showToast();
+            showToast(message);
 
             return;
         }

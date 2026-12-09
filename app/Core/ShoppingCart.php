@@ -17,7 +17,7 @@ class ShoppingCart
         $translations = $this->lang->getTranslations();
 
         return '<div id="shopping-cart">
-            <img src=' . asset('Public/img/shopping-cart1.png') . ' width="36" height="40">
+            <img src=' . asset('Public/img/shopping-cart1.png') . ' width="36" height="40" alt="">
             <span id="total-price">0</span>
             <div id="cart-dropdown">
                 <ul id="cart-items-list"></ul>

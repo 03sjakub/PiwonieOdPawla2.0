@@ -47,6 +47,10 @@ window.messages = {
         pl: 'Zbyt wiele nieudanych prób logowania. Spróbuj ponownie za 15 minut.',
         en: 'Too many failed login attempts. Please try again in 15 minutes.'
     },
+    csrfExpired: {
+        pl: 'Strona była otwarta zbyt długo. Spróbuj ponownie.',
+        en: 'The page was open for too long. Please try again.'
+    },
     tooManyRegistrations: {
         pl: 'Założono zbyt wiele kont w krótkim czasie. Spróbuj ponownie za godzinę.',
         en: 'Too many accounts have been created in a short time. Please try again in an hour.'
@@ -59,10 +63,39 @@ window.messages = {
         pl: 'Twój koszyk jest pusty.',
         en: 'Your cart is empty.'
     },
+    customerUpdated: {
+        pl: 'Dane zostały zaktualizowane.',
+        en: 'The data has been updated.'
+    },
 	noOrdersToPrint: {
         pl: 'Nie ma nowych zamówień do wydrukowania.',
         en: 'There are no new orders to print.'
     }
+};
+
+const recentToasts = {};
+
+window.showToast = function (text, type = 'error') {
+    const now = Date.now();
+
+    if (recentToasts[text] && now - recentToasts[text] < 4000) {
+        return;
+    }
+
+    recentToasts[text] = now;
+
+    const background = type === 'success'
+        ? 'linear-gradient(to right,rgb(4, 122, 0), rgb(25, 202, 19))'
+        : 'linear-gradient(to right,rgb(100, 0, 8), rgb(175, 0, 15))';
+
+    Toastify({
+        text: text,
+        duration: 4000,
+        close: true,
+        gravity: "top",
+        position: "right",
+        style: { background: background }
+    }).showToast();
 };
 document.addEventListener("DOMContentLoaded", function() {
     if (window.deleteError) {
@@ -79,7 +112,7 @@ document.addEventListener("DOMContentLoaded", function() {
         if (window[key]) {
             const message = window.messages[key][language] || window.messages[key].pl;
 
-            const successKeys = ['aktualizacjadanychT', 'passwordconfirm', 'createAccountT', 'sendMail', 'productDeleted', "noOrdersToPrint"];
+            const successKeys = ['aktualizacjadanychT', 'passwordconfirm', 'createAccountT', 'sendMail', 'productDeleted', "noOrdersToPrint", 'customerUpdated'];
             const isSuccess = successKeys.includes(key);
             const bgColor = isSuccess
                 ? 'linear-gradient(to right,rgb(4, 122, 0), rgb(25, 202, 19))'

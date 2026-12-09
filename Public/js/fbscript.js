@@ -34,17 +34,32 @@ window.fbAsyncInit = function () {
     renderFacebookWidget();
 };
 
-(function (d, s, id) {
-    if (d.getElementById(id)) return;
-    let js = d.createElement(s);
-    js.id = id;
-    js.src = "https://connect.facebook.net/pl_PL/sdk.js";
+function loadFacebookSdk() {
+    if (document.getElementById('facebook-jssdk')) return;
+
+    const consent = document.getElementById('fb-consent');
+    if (consent) consent.remove();
+
+    const js = document.createElement('script');
+    js.id = 'facebook-jssdk';
+    js.src = document.documentElement.lang === 'en'
+        ? 'https://connect.facebook.net/en_US/sdk.js'
+        : 'https://connect.facebook.net/pl_PL/sdk.js';
     js.async = true;
     js.defer = true;
-    d.getElementsByTagName(s)[0].parentNode.insertBefore(js, d.getElementsByTagName(s)[0]);
-})(document, 'script', 'facebook-jssdk');
+
+    document.head.appendChild(js);
+}
+
+document.addEventListener('click', event => {
+    if (event.target.closest('#fb-load')) {
+        loadFacebookSdk();
+    }
+});
 
 window.addEventListener('resize', () => {
+    if (typeof FB === 'undefined') return;
+
     const currentWidth = window.innerWidth;
 
     if (Math.abs(currentWidth - lastWidth) > 20) {

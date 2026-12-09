@@ -17,13 +17,13 @@ function wyswietl_slide($translations) {
     }
 
     $output .= '<div class="dot-container">';
-    $output .= '<a class="prev" onclick="plusSlides(-1)">&#10094;</a>';
+    $output .= '<a class="prev" data-on-click="plusSlides" data-arg="-1">&#10094;</a>';
     foreach (range(1, count($slajdy)) as $i) {
-        $output .= "<span class='dot' onclick='currentSlide($i)'></span>";
+        $output .= "<span class='dot' data-on-click='currentSlide' data-arg='$i'></span>";
     }
-    $output .= '<button id="toggleButton" onclick="toggleSlideshow()" aria-label="Pauza">
+    $output .= '<button id="toggleButton" data-on-click="toggleSlideshow" aria-label="Pauza">
                 <span class="pause-icon"></span>
-            </button>';    $output .= '<a class="next" onclick="plusSlides(1)">&#10095;</a>';
+            </button>';    $output .= '<a class="next" data-on-click="plusSlides" data-arg="1">&#10095;</a>';
     $output .= '</div></div>';
 
     return $output;
@@ -43,7 +43,7 @@ function wyswietl_sekcje($id, $obraz, $alt, $tytul, $podtytul, $nr, $opis, $przy
                 <h4>{$tytul}</h4>
                 <h5>{$podtytul}</h5>
                 <div id='opis{$nr}'>{$opis}</div>
-                <button class='{$przycisk_klasa}' onclick=\"window.location.href='" . url('zamow') . "'\">{$translations['home']['button_text']}</button>            </div>
+                <button class='{$przycisk_klasa}' data-href='" . url('zamow') . "'>{$translations['home']['button_text']}</button>            </div>
         </div>
     </div>";
 }

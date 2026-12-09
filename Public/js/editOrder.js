@@ -21,7 +21,7 @@ const select = document.querySelector("select[name=\'new_product_id\']");
         const val = parseInt(qtyInput.value, 10);
 
         if (!isNaN(val) && val > max) {
-            alert((language === "pl" ? "Dostępna maksymalna ilość to " : "The maximum available quantity is ") + max + "!");
+            showToast((language === "pl" ? "Dostępna maksymalna ilość to " : "The maximum available quantity is ") + max + "!");
             qtyInput.value = max;
         }
     });
@@ -32,7 +32,7 @@ document.querySelectorAll(".existing-qty").forEach(function(input) {
             const val = parseInt(input.value, 10);
 
             if (!isNaN(val) && val > max) {
-                alert((language === "pl" ? "Dostępna maksymalna ilość dla tego produktu to " : "The maximum available quantity for this product is ") + max + "!");
+                showToast((language === "pl" ? "Dostępna maksymalna ilość dla tego produktu to " : "The maximum available quantity for this product is ") + max + "!");
                 input.value = max;
             }
         });

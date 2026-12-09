@@ -13,8 +13,13 @@
             }
         </script>
 
-        <script>window.BASE_URL = <?= json_encode(BASE_URL) ?>;</script>
-        <script>
+        <meta name="csrf-token" content="<?= htmlspecialchars(\App\Helpers\Csrf::token()) ?>">
+        <script nonce="<?= csp_nonce() ?>">window.BASE_URL = <?= json_encode(BASE_URL) ?>;</script>
+        <script src="<?= asset('Public/js/app.js') ?>?v=<?= @filemtime(dirname(__DIR__, 2) . '/Public/js/app.js') ?: time() ?>" nonce="<?= csp_nonce() ?>"></script>
+        <script nonce="<?= csp_nonce() ?>">
+            <?php if (!empty($_SESSION['app']['csrfExpired'])): unset($_SESSION['app']['csrfExpired']); ?>
+            window.csrfExpired = true;
+            <?php endif; ?>
             window.validationRules = <?= json_encode(\App\Validator\ClientValidator::jsRules(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
             window.validationRule = name => new RegExp(window.validationRules[name], 'u');
         </script>

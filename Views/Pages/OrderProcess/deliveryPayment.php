@@ -248,10 +248,10 @@
                     echo '<strong>' . $translations['main']['products'] . ': ' . number_format($totalPrice, 2) . " " . $_SESSION['user']['currency'] . '</strong>';
                     echo '<button type="submit" id="przejdzDoPodsumowaniaButton" form="dop-form">' . $translations['DoP']['proceed_to_summary'] . '</button>';
                     if (!isset($_SESSION['user']['zalogowany']) || $_SESSION['user']['zalogowany'] !== true){
-                        echo '<button type="button" name="back" class="buttonBack" onclick="window.location.href=\'LoR\'">'. $translations['main']['back'] .'</button>';
+                        echo '<button type="button" name="back" class="buttonBack" data-href="' . url('LoR') . '">'. $translations['main']['back'] .'</button>';
                     }
                     else{
-                        echo '<button type="button" name="back" class="buttonBack" onclick="window.location.href=\'zamowienie\'">'. $translations['main']['back'] .'</button>';
+                        echo '<button type="button" name="back" class="buttonBack" data-href="' . url('zamowienie') . '">'. $translations['main']['back'] .'</button>';
                     }
 
                 endif;

@@ -279,7 +279,7 @@ function edytujForm($client, $translations, $isGoogle) {
                     ' . $translations['account_edit_data']['button_change_data'] . '
                 </button>
 
-                <button type="button" name="cancel" onclick="goBack()" class="dark-button">
+                <button type="button" name="cancel" data-on-click="goBack" class="dark-button">
                     ' . $translations['main']['cancel'] . '
                 </button>
 
@@ -324,7 +324,7 @@ function edytujHaslo($translations) {
             </div>
             <div class="form-group full-width">
                 <button type="submit" name="updatepassword" class="light-button">' . $translations['account_edit_password']['change_password'] . '</button>
-                <button type="button" name="cancel" onclick="goBack()" class="dark-button">' . $translations['main']['cancel'] . '</button>
+                <button type="button" name="cancel" data-on-click="goBack" class="dark-button">' . $translations['main']['cancel'] . '</button>
             </div>
         </div>
     </form>';

@@ -61,8 +61,8 @@ $payload = '
 
         <div class="form-group">
             <button type="submit" name="zapiszDane" class="btn-ord">Zapisz zmiany</button>
-            <button type="button" onclick="window.location.href=\'' . url_with_params('szczegolyZamowieniaOwner',
-                    ['id' => $customer->getOrderId()]) . '\'" class="btn-back">
+            <button type="button" data-href="' . htmlspecialchars(url_with_params('szczegolyZamowieniaOwner',
+                     ['id' => $customer->getOrderId()])) . '" class="btn-back">
                 Powrót
             </button>        
         </div>
