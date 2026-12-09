@@ -7,6 +7,12 @@ Options -Indexes
 
 RewriteEngine On
 
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$ [NC]
+RewriteCond %{HTTP_HOST} !\.(test|localhost)(:[0-9]+)?$ [NC]
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
 RewriteRule (^|/)\. - [F]
 RewriteRule ^(composer\.(json|lock)|[^/]+\.md|phpunit\.xml|co_nowego\.txt|configure\.php|config\.php)$ - [F,NC]RewriteRule ^(app|Views|lang|vendor|tests|database|storage)(/|$) - [F]
 

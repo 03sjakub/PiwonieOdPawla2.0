@@ -97,11 +97,11 @@ document.addEventListener("DOMContentLoaded", function() {
             li.innerHTML = `
                  <span class="product-name"></span>
                 <div class="manage-quantity">
-                    <button class="plus" onclick="increaseQuantity(${index})">+</button>
+                    <button class="plus" data-on-click="increaseQuantity" data-arg="${index}">+</button>
                     <span>${Number(item.quantity)}</span>
-                    <button class="minus" onclick="decreaseQuantity(${index})">-</button>
+                    <button class="minus" data-on-click="decreaseQuantity" data-arg="${index}">-</button>
                 </div>
-                <button class="remove-item-button" onclick="removeFromCart(${index})">🗑</button>
+                <button class="remove-item-button" data-on-click="removeFromCart" data-arg="${index}">🗑</button>
             `;
             li.querySelector('.product-name').textContent = `${item.title} - ${priceToDisplay} ${currencySymbol}`;
             cartItemsList.appendChild(li);

@@ -49,14 +49,14 @@ class AssetManager
 
         foreach ($this->jsFiles as $file) {
             if (str_starts_with($file, 'http')) {
-                $out .= '<script src="'.$file.'" defer></script>';
+                $out .= '<script src="'.$file.'" nonce="'.csp_nonce().'" defer></script>';
                 continue;
             }
 
             $path = $_SERVER['DOCUMENT_ROOT'] . BASE_URL . '/' . ltrim($file, '/');
             $ver = file_exists($path) ? filemtime($path) : time();
 
-            $out .= '<script src="'.asset($file).'?v='.$ver.'" defer></script>';
+            $out .= '<script src="'.asset($file).'?v='.$ver.'" nonce="'.csp_nonce().'" defer></script>';
         }
 
         return $out;
@@ -68,7 +68,7 @@ class AssetManager
             return '';
         }
 
-        $out = "<script>";
+        $out = '<script nonce="' . csp_nonce() . '">';
 
         foreach ($this->jsInline as $js) {
             $out .= $js . "\n";
@@ -85,7 +85,7 @@ class AssetManager
             return '';
         }
 
-        return '<script>window.AppData = ' .
+        return '<script nonce="' . csp_nonce() . '">window.AppData = ' .
             json_encode($this->jsData, JSON_UNESCAPED_UNICODE) .
             ';</script>';
     }

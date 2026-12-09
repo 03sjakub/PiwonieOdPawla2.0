@@ -28,7 +28,8 @@ document.addEventListener('DOMContentLoaded', function() {
     galleryItems.forEach((item, index) => {
         images.push(item.getAttribute('data-image'));
 
-        item.addEventListener('click', function () {
+        item.addEventListener('click', function (event) {
+            event.preventDefault();
             mainImage.src = images[index];
             currentIndex = index;
         });

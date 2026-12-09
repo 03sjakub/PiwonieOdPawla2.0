@@ -38,7 +38,7 @@ $productsHTML .= "</div>";
 
 $productsHTML .=    "<div class='cart-submit-button'>
                         <button type='submit' class='update-cart-button'>Aktualizuj koszyk</button>
-                        <button type='button' class='back-button' onclick='history.back()'>Powrót</button>
+                        <button type='button' class='back-button' data-back>Powrót</button>
                     </div>";
 
 $productsHTML .= "</form>

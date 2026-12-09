@@ -28,7 +28,7 @@
 
                         <?php if ($produkt['availableStock'] > 1): ?>
 
-                            <form method="post" class="quantity-form" onsubmit="return false;">
+                            <form method="post" class="quantity-form" data-prevent-submit>
 
                                 <label><?= $translations['main']['quantity'] ?>:</label>
 
@@ -95,7 +95,7 @@
 
                         <button type="button"
                                 class="usun-btn"
-                                onclick="removeFromOrderCart(<?= $produkt['peonyId'] ?>)">
+                                data-on-click="removeFromOrderCart" data-arg="<?= (int) $produkt['peonyId'] ?>">
                             🗑
                         </button>
 
@@ -133,7 +133,7 @@
         <div class="buttons">
             <button type="button"
                     id="buttonBack"
-                    onclick="window.location.href='zamow'">
+                    data-href="<?= url('zamow') ?>">
                 <?= $translations['main']['back'] ?>
             </button>
 

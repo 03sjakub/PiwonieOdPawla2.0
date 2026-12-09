@@ -6,7 +6,7 @@ if ($users) {
         $e = fn ($key) => htmlspecialchars((string) ($user[$key] ?? ''), ENT_QUOTES, 'UTF-8');
         $userId = (int) $user['id'];
 
-        $payload .= "<div class='user-card' onclick=\"window.location.href=url('historiaZamowienOwner?userId={$userId}')\">
+        $payload .= "<div class='user-card' data-href='" . htmlspecialchars(url_with_params('historiaZamowienOwner', ['userId' => $userId])) . "'>
                 <p><strong>{$e('name')} {$e('surname')}</strong></p>
                 <p>Login: {$e('login')}</p>
                 <p>Email: {$e('email')}</p>

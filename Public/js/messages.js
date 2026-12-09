@@ -47,6 +47,10 @@ window.messages = {
         pl: 'Zbyt wiele nieudanych prób logowania. Spróbuj ponownie za 15 minut.',
         en: 'Too many failed login attempts. Please try again in 15 minutes.'
     },
+    csrfExpired: {
+        pl: 'Strona była otwarta zbyt długo. Spróbuj ponownie.',
+        en: 'The page was open for too long. Please try again.'
+    },
     tooManyRegistrations: {
         pl: 'Założono zbyt wiele kont w krótkim czasie. Spróbuj ponownie za godzinę.',
         en: 'Too many accounts have been created in a short time. Please try again in an hour.'

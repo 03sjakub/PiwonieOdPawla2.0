@@ -152,7 +152,7 @@ $search =
                 <div class="order-actions">
                     <a href="<?= url_with_params('szczegolyZamowieniaOwner', ['id' => $order['id']]) ?>" class="order-details-button">Szczegóły</a>
                     <button type="submit" name="delete_order" value="<?= (int)$order['id'] ?>" class="order-delete-button"
-                            onclick="return confirm('Czy na pewno chcesz usunąć to zamówienie?');">
+                            data-confirm="Czy na pewno chcesz usunąć to zamówienie?">
                         Usuń
                     </button>
                 </div>

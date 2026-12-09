@@ -36,8 +36,8 @@ foreach ($products as $product) {
                                 class='cart-quantity-input'
                                 data-product-id='{$product['peonyId']}'
                                 data-available-stock='{$availableStock}'
-                                oninput='limitCartQuantity(this)'
-                                onblur='validateCartQuantity(this)'
+                                data-on-input='limitCartQuantity'
+                                data-on-blur='validateCartQuantity'
                             >";
         $productsHTML .= sprintf(
             '<button class="add-to-cart-button"
@@ -51,16 +51,16 @@ foreach ($products as $product) {
                 data-quantity-id="quantity-%s">
                 %s
             </button>',
-                    htmlspecialchars((string)$product['peonyId'], ENT_QUOTES, 'UTF-8'),
-                    htmlspecialchars(html_entity_decode($productName, ENT_QUOTES | ENT_HTML5, 'UTF-8'), ENT_QUOTES, 'UTF-8'),
-                    htmlspecialchars((string)$product['peonyPricePLN'], ENT_QUOTES, 'UTF-8'),
-                    htmlspecialchars((string)$product['peonyPriceEUR'], ENT_QUOTES, 'UTF-8'),
-                    htmlspecialchars($currency, ENT_QUOTES, 'UTF-8'),
-                    htmlspecialchars((string)$availableStock, ENT_QUOTES, 'UTF-8'),
-                    htmlspecialchars($imagePath, ENT_QUOTES, 'UTF-8'),
-                    htmlspecialchars((string)$product['peonyId'], ENT_QUOTES, 'UTF-8'),
-                    htmlspecialchars($translations['product']['add_to_cart'], ENT_QUOTES, 'UTF-8')
-                );
+            htmlspecialchars((string)$product['peonyId'], ENT_QUOTES, 'UTF-8'),
+            htmlspecialchars(html_entity_decode($productName, ENT_QUOTES | ENT_HTML5, 'UTF-8'), ENT_QUOTES, 'UTF-8'),
+            htmlspecialchars((string)$product['peonyPricePLN'], ENT_QUOTES, 'UTF-8'),
+            htmlspecialchars((string)$product['peonyPriceEUR'], ENT_QUOTES, 'UTF-8'),
+            htmlspecialchars($currency, ENT_QUOTES, 'UTF-8'),
+            htmlspecialchars((string)$availableStock, ENT_QUOTES, 'UTF-8'),
+            htmlspecialchars($imagePath, ENT_QUOTES, 'UTF-8'),
+            htmlspecialchars((string)$product['peonyId'], ENT_QUOTES, 'UTF-8'),
+            htmlspecialchars($translations['product']['add_to_cart'], ENT_QUOTES, 'UTF-8')
+        );
         $productsHTML .= "</div>";
     } else {
         $productsHTML .= "<p class='out-of-stock'>{$translations['product']['out_of_stock']}</p>";
@@ -83,7 +83,7 @@ foreach ($products as $product) {
             </div>
         ";
         $productsHTML .= "<a href=" . url_with_params('edytujProdukt', ['id' => $product['peonyId']]) . " class='edit-button'>Edytuj</a>";
-        $productsHTML .= "<form method='post' action='usunProdukt' onsubmit='return confirm(\"Czy na pewno chcesz usunąć ten produkt?\");'>";
+        $productsHTML .= "<form method='post' action='usunProdukt' data-confirm='Czy na pewno chcesz usunąć ten produkt?'>";
         $productsHTML .= "<input type='hidden' name='product_id' value='{$product['peonyId']}'>";
         $productsHTML .= "<input type='hidden' name='peonyName' value='{$product['peonyName']}'>";
         $productsHTML .= "<button type='submit' class='delete-button'>Usuń</button>";

@@ -43,13 +43,20 @@ if (PHP_SAPI !== 'cli') {
     }
 }
 
+define('CSP_NONCE', base64_encode(random_bytes(16)));
+
+function csp_nonce(): string {
+    return CSP_NONCE;
+}
+
+
 if (PHP_SAPI !== 'cli' && !headers_sent()) {
     header_remove('X-Powered-By');
     header('X-Content-Type-Options: nosniff');
     header('X-Frame-Options: SAMEORIGIN');
     header('Referrer-Policy: strict-origin-when-cross-origin');
     header('Permissions-Policy: camera=(), microphone=(), usb=(), payment=()');
-    header("Content-Security-Policy: frame-ancestors 'self'; object-src 'none'; base-uri 'self'");
+    header("Content-Security-Policy: script-src 'nonce-" . CSP_NONCE . "' 'strict-dynamic' https: 'unsafe-inline'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'");
 
     $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';

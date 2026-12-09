@@ -249,7 +249,7 @@ class AdminController extends BaseController
                                 name="delete_order"
                                 value="<?= (int)$order['id'] ?>"
                                 class="order-delete-button"
-                                onclick="return confirm('Czy na pewno chcesz usunąć to zamówienie?');"
+                                data-confirm="Czy na pewno chcesz usunąć to zamówienie?"
                         >
                             Usuń
                         </button>
@@ -325,7 +325,7 @@ class AdminController extends BaseController
 
             if($this->orderingCustomerManager->updateOrderingCustomer($customer))
             {
-                echo '<script>alert("Dane zostały zaktualizowane");</script>';
+                echo '<script nonce="' . csp_nonce() . '">alert("Dane zostały zaktualizowane");</script>';
             }
         }
 
@@ -362,7 +362,7 @@ class AdminController extends BaseController
 
                 redirect('edytujZamowienie', ['id' => $orderId]);
             } catch (\Exception $e) {
-                echo '<script>alert(' . json_encode($e->getMessage(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) . ')</script>';
+                echo '<script nonce="' . csp_nonce() . '">alert(' . json_encode($e->getMessage(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) . ')</script>';
             }
         }
 

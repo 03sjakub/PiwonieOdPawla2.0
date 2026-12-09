@@ -1,0 +1,135 @@
+(function () {
+    const tokenMeta = document.querySelector('meta[name="csrf-token"]');
+    const csrfToken = tokenMeta ? tokenMeta.getAttribute('content') : '';
+
+    function addTokenToForm(form) {
+        if (!csrfToken || (form.getAttribute('method') || '').toLowerCase() !== 'post') {
+            return;
+        }
+
+        let input = form.querySelector('input[name="csrf_token"]');
+
+        if (!input) {
+            input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'csrf_token';
+            form.appendChild(input);
+        }
+
+        input.value = csrfToken;
+    }
+
+    const originalSubmit = HTMLFormElement.prototype.submit;
+
+    HTMLFormElement.prototype.submit = function () {
+        addTokenToForm(this);
+        return originalSubmit.call(this);
+    };
+
+    const originalFetch = window.fetch.bind(window);
+
+    window.fetch = function (input, init) {
+        init = init || {};
+
+        const isRequest = input instanceof Request;
+        const method = (init.method || (isRequest ? input.method : 'GET')).toUpperCase();
+        const url = new URL(isRequest ? input.url : input, window.location.href);
+
+        if (csrfToken && method !== 'GET' && method !== 'HEAD' && url.origin === window.location.origin) {
+            const headers = new Headers(init.headers || (isRequest ? input.headers : undefined));
+            headers.set('X-CSRF-Token', csrfToken);
+            init = Object.assign({}, init, { headers: headers });
+        }
+
+        return originalFetch(input, init);
+    };
+
+    function callHandler(element, event, attribute) {
+        const name = element.getAttribute(attribute);
+        const handler = name ? window[name] : null;
+
+        if (typeof handler !== 'function') {
+            return;
+        }
+
+        if (element.hasAttribute('data-arg')) {
+            const arg = element.getAttribute('data-arg');
+            handler(arg !== '' && !isNaN(arg) ? Number(arg) : arg);
+        } else {
+            handler(element, event);
+        }
+    }
+
+    document.addEventListener('submit', function (event) {
+        const form = event.target;
+
+        if (form.hasAttribute('data-prevent-submit')) {
+            event.preventDefault();
+            return;
+        }
+
+        const message = form.getAttribute('data-confirm');
+
+        if (message && !window.confirm(message)) {
+            event.preventDefault();
+            return;
+        }
+
+        addTokenToForm(form);
+    }, true);
+
+    document.addEventListener('click', function (event) {
+        const target = event.target.closest('[data-href], [data-back], [data-open], [data-close], [data-confirm], [data-on-click]');
+
+        if (!target || target.tagName === 'FORM') {
+            return;
+        }
+
+        if (target.hasAttribute('data-confirm') && !window.confirm(target.getAttribute('data-confirm'))) {
+            event.preventDefault();
+            return;
+        }
+
+        if (target.hasAttribute('data-href')) {
+            event.preventDefault();
+            window.location.href = target.getAttribute('data-href');
+        } else if (target.hasAttribute('data-back')) {
+            event.preventDefault();
+            window.history.back();
+        } else if (target.hasAttribute('data-open')) {
+            event.preventDefault();
+            const element = document.querySelector(target.getAttribute('data-open'));
+            if (element) element.style.display = 'block';
+        } else if (target.hasAttribute('data-close')) {
+            event.preventDefault();
+            const element = document.querySelector(target.getAttribute('data-close'));
+            if (element) element.style.display = 'none';
+        } else if (target.hasAttribute('data-on-click')) {
+            callHandler(target, event, 'data-on-click');
+        }
+    });
+
+    document.addEventListener('change', function (event) {
+        const target = event.target;
+
+        if (target.hasAttribute && target.hasAttribute('data-autosubmit') && target.form) {
+            target.form.submit();
+        }
+    });
+
+    document.addEventListener('input', function (event) {
+        if (event.target.hasAttribute && event.target.hasAttribute('data-on-input')) {
+            callHandler(event.target, event, 'data-on-input');
+        }
+    });
+
+    document.addEventListener('focusout', function (event) {
+        if (event.target.hasAttribute && event.target.hasAttribute('data-on-blur')) {
+            callHandler(event.target, event, 'data-on-blur');
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('form').forEach(addTokenToForm);
+    });
+})();

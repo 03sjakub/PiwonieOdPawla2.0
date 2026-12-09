@@ -173,7 +173,7 @@
                     </button>
 
                     <button type="button" class="buttonBack"
-                            onclick="window.location.href='DoP'">
+                            data-href="<?= url('DoP') ?>">
                         <?= $translations['main']['back']; ?>
                     </button>
 

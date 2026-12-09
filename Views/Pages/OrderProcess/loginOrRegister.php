@@ -28,7 +28,7 @@
             </div>
 
             <div class="forgot-password">
-                <a href="#" onclick="document.getElementById('forgotModal').style.display = 'block'; return false;">
+                <a href="#" data-open="#forgotModal">
                     <?= $translations['login']['forgot_password']; ?>
                 </a>
             </div>
@@ -39,7 +39,7 @@
         <?php  echo  '<h2>' . $translations['LoR']['register'] . '</h2>';
         echo '<p>' . $translations['LoR']['register_description'] . '</p>';?>
         <div class="section-actions">
-            <button type="submit" name="buttonLink" onclick="window.location.href='rejestracja?orderProcess=1'"> <?php  echo  $translations['LoR']['register']; ?></button>
+            <button type="submit" name="buttonLink" data-href="<?= url('rejestracja?orderProcess=1') ?>"> <?php  echo  $translations['LoR']['register']; ?></button>
 
             <div class="social-login">
                 <a href="<?= url('googleAuth?redirect=checkout'); ?>" class="google-btn"><img src="Public/img/google.png" alt="Google"><?php  echo  $translations['google']['continue']; ?></a>
@@ -51,15 +51,15 @@
         <?php  echo  '<h2>' . $translations['LoR']['buy_without_loggin'] . '</h2>';
         echo '<p>' . $translations['LoR']['buy_without_loggin_description'] . '</p>';?>
         <div class="section-actions">
-            <button type="submit" name="continuebutton" class="continuebutton" onclick="window.location.href='DoP'"> <?php  echo  $translations['LoR']['buy_without_loggin']; ?></button>
-            <button type="button" class="buttonBack" onclick="window.location.href='zamowienie'"><?php echo $translations['main']['back']; ?> </button>
+            <button type="submit" name="continuebutton" class="continuebutton" data-href="<?= url('DoP') ?>"> <?php  echo  $translations['LoR']['buy_without_loggin']; ?></button>
+            <button type="button" class="buttonBack" data-href="<?= url('zamowienie') ?>"><?php echo $translations['main']['back']; ?> </button>
         </div>
     </div>
 </div>
 
 <div id="forgotModal" class="modal">
     <div class="modal-content">
-        <span class="close" onclick="document.getElementById('forgotModal').style.display = 'none'">&times;</span>
+        <span class="close" data-close="#forgotModal">&times;</span>
 
         <h3><?= $translations['login']['forgot_title']; ?></h3>
 
