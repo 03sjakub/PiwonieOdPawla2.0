@@ -1,27 +1,29 @@
-document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('.visibility-toggle').forEach(checkbox => {
-        checkbox.addEventListener('change', function () {
-            const self = this;
-            const newState = this.checked ? 1 : 0;
+document.addEventListener('change', function (event) {
+    const checkbox = event.target;
 
-            const formData = new FormData();
-            formData.append('peonyId', this.dataset.id);
-            formData.append('visibility', newState);
+    if (!checkbox.classList || !checkbox.classList.contains('visibility-toggle')) {
+        return;
+    }
 
-            fetch('updateVisibility', {
-                method: 'POST',
-                body: formData
-            })
-                .then(res => res.json())
-                .then(data => {
-                    if (!data.success) {
-                        alert('Nie udało się zmienić widoczności');
-                        self.checked = !newState;
-                    }
-                })
-                .catch(() => {
-                    alert('Błąd połączenia');
-                });
+    const newState = checkbox.checked ? 1 : 0;
+
+    const formData = new FormData();
+    formData.append('peonyId', checkbox.dataset.id);
+    formData.append('visibility', newState);
+
+    fetch('updateVisibility', {
+        method: 'POST',
+        body: formData
+    })
+        .then(res => res.json())
+        .then(data => {
+            if (!data.success) {
+                alert('Nie udało się zmienić widoczności');
+                checkbox.checked = !newState;
+            }
+        })
+        .catch(() => {
+            alert('Błąd połączenia');
+            checkbox.checked = !newState;
         });
-    });
 });
