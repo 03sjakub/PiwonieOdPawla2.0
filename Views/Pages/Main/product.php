@@ -4,7 +4,7 @@
 <div class="product-detail">
     <div class="product-gallery">
         <div class="image-container">
-            <img id="main-image" src="'. asset('Public/img/photos/' . $product['slug'] . '/' . $mainImage['filename']) .'" alt="' . $product["peonyName"] . '" class="main-image">
+            <img id="main-image" src="'. asset('Public/img/photos/' . $product['slug'] . '/' . $mainImage['filename']) .'" alt="' . htmlspecialchars($product["peonyName"]) . '" class="main-image">
         </div> 
 
         <div class="gallery">
