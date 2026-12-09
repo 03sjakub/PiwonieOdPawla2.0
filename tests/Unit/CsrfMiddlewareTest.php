@@ -14,7 +14,7 @@ class CsrfMiddlewareTest extends TestCase
         $_SESSION = ['csrf_token' => 'valid-token'];
         $_POST = [];
         $this->originalMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-        unset($_SERVER['HTTP_X_CSRF_TOKEN'], $_SERVER['HTTP_X_REQUESTED_WITH']);
+        unset($_SERVER['HTTP_X_CSRF_TOKEN'], $_SERVER['HTTP_X_REQUESTED_WITH'], $_SERVER['HTTP_SEC_FETCH_MODE']);
     }
 
     protected function tearDown(): void
@@ -22,7 +22,7 @@ class CsrfMiddlewareTest extends TestCase
         $_SESSION = [];
         $_POST = [];
         $_SERVER['REQUEST_METHOD'] = $this->originalMethod;
-        unset($_SERVER['HTTP_X_CSRF_TOKEN'], $_SERVER['HTTP_X_REQUESTED_WITH']);
+        unset($_SERVER['HTTP_X_CSRF_TOKEN'], $_SERVER['HTTP_X_REQUESTED_WITH'], $_SERVER['HTTP_SEC_FETCH_MODE']);
     }
 
     private function runMiddleware(): bool
@@ -83,6 +83,15 @@ class CsrfMiddlewareTest extends TestCase
     {
         $_SERVER['REQUEST_METHOD'] = 'POST';
         $_SERVER['HTTP_X_CSRF_TOKEN'] = 'other-token';
+
+        $this->assertFalse($this->runMiddleware());
+        $this->assertArrayNotHasKey('app', $_SESSION);
+    }
+
+    public function testFetchWithoutTokenGetsJsonInsteadOfRedirect(): void
+    {
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $_SERVER['HTTP_SEC_FETCH_MODE'] = 'cors';
 
         $this->assertFalse($this->runMiddleware());
         $this->assertArrayNotHasKey('app', $_SESSION);

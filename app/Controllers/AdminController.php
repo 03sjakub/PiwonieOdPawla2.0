@@ -826,7 +826,10 @@ class AdminController extends BaseController
     }
 
     public function updateVisibility(): void {
-        ob_clean();
+        if (ob_get_level() > 0) {
+            ob_clean();
+        }
+
         header('Content-Type: application/json');
         $this->authorize();
 

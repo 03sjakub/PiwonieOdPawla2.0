@@ -37,6 +37,7 @@ class RequestMiddleware implements MiddlewareInterface
     {
         $isAjax = isset($_SERVER['HTTP_X_CSRF_TOKEN'])
             || ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest'
+            || in_array($_SERVER['HTTP_SEC_FETCH_MODE'] ?? '', ['cors', 'same-origin', 'no-cors'], true)
             || (!isset($_POST['csrf_token']) && str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json'));
 
         if ($isAjax) {
