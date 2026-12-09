@@ -78,11 +78,5 @@ class ImageService
             'image/png'  => imagepng($dst, $target),
             'image/webp' => imagewebp($dst, $target),
         };
-
-        imagedestroy($dst);
-
-        if ($src) {
-            imagedestroy($src);
-        }
     }
 }
