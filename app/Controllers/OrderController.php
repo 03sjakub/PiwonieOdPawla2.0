@@ -155,7 +155,7 @@ class OrderController extends BaseController
 
     private function showDeliveryAndPayments(): void {
         $this->page->assets()->loadCss('Public/css/deliveryPayment.css');
-        $this->page->assets()->loadJs('https://cdn.jsdelivr.net/npm/libphonenumber-js@1.12.27/bundle/libphonenumber-max.js');
+        $this->page->assets()->loadJs('Public/vendor/libphonenumber/libphonenumber-max.js');
         $this->page->assets()->loadJs('Public/js/registrationValidation.js');
         $this->page->assets()->loadJs('https://furgonetka.pl/js/dist/map/map.js');
         $this->page->assets()->loadJs('Public/js/deliveryPayment.js');

@@ -51,24 +51,23 @@ abstract class BaseController
     {
         $assets = $this->page->assets();
 
-        $assets->loadCss('https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css');
+        $assets->loadCss('Public/vendor/choices/choices.min.css');
         $assets->loadCss('Public/css/style.css');
 
-        $assets->loadCss('https://fonts.googleapis.com/css2?family=Oswald:wght@400;600&display=swap');
-        $assets->loadCss('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css');
+        $assets->loadCss('Public/fonts/oswald/oswald.css');
+        $assets->loadCss('Public/fonts/fontawesome/css/fontawesome.min.css');
+        $assets->loadCss('Public/fonts/fontawesome/css/solid.min.css');
 
-        $assets->loadCss('https://cdnjs.cloudflare.com/ajax/libs/noUiSlider/14.7.0/nouislider.min.css');
-
-        $assets->loadCss('https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css');
+        $assets->loadCss('Public/vendor/toastify/toastify.min.css');
 
         $assets->loadJs('Public/js/main.js');
-        $assets->loadJs('https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js');
+        $assets->loadJs('Public/vendor/choices/choices.min.js');
 
         $assets->loadJs('Public/js/messages.js');
         $assets->loadJs('Public/js/menu.js');
         $assets->loadJs('Public/js/cart.js');
 
-        $assets->loadJs('https://cdn.jsdelivr.net/npm/toastify-js');
+        $assets->loadJs('Public/vendor/toastify/toastify.js');
     }
 
     protected function shouldShowCart(): bool

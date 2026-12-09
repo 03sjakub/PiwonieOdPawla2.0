@@ -502,8 +502,8 @@ class AdminController extends BaseController
     }
 
     private function addProduct(): void {
-        $this->page->assets()->loadCss('https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css');
-        $this->page->assets()->loadJs("https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js");
+        $this->page->assets()->loadCss('Public/vendor/quill/quill.snow.css');
+        $this->page->assets()->loadJs('Public/vendor/quill/quill.min.js');
         $this->page->assets()->loadCss("Public/css/addProduct.css");
         $this->page->assets()->loadJs("Public/js/addProduct.js");
 
@@ -541,8 +541,8 @@ class AdminController extends BaseController
     }
 
     private function editProduct(): void {
-        $this->page->assets()->loadCss('https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css');
-        $this->page->assets()->loadJs("https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js");
+        $this->page->assets()->loadCss('Public/vendor/quill/quill.snow.css');
+        $this->page->assets()->loadJs('Public/vendor/quill/quill.min.js');
         $this->page->assets()->loadCss("Public/css/editProduct.css");
         $this->page->assets()->loadJs("Public/js/editProduct.js");
 

@@ -11,7 +11,7 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 
 RewriteRule (^|/)\. - [F]
 RewriteRule ^(composer\.(json|lock)|[^/]+\.md|phpunit\.xml|co_nowego\.txt|configure\.php|config\.php)$ - [F,NC]
-RewriteRule ^(app|Views|lang|vendor|tests|database|storage)(/|$) - [F]
+RewriteRule ^(app|Views|lang|vendor|tests|database|storage|tools)(/|$) - [F]
 
 RewriteCond %{QUERY_STRING} (^|&)strona=glowna(&|$)
 RewriteRule ^(index\.php)?$ / [R=301,L,QSD]

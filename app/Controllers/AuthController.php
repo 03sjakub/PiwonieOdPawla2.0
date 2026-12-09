@@ -119,7 +119,7 @@ class AuthController extends BaseController
 
         $this->page->assets()->loadCss('Public/css/registration.css');
         $this->page->assets()->loadJs(
-            'https://cdn.jsdelivr.net/npm/libphonenumber-js@1.12.27/bundle/libphonenumber-max.js'
+            'Public/vendor/libphonenumber/libphonenumber-max.js'
         );
         $this->page->assets()->loadJs('Public/js/registrationValidation.js');
         $this->page->assets()->loadJs('Public/js/registration.js');

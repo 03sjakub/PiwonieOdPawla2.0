@@ -102,13 +102,13 @@ class MainController extends BaseController
     }
 
     private function showOrderPage(): void {
-        $this->page->assets()->loadCss('https://cdnjs.cloudflare.com/ajax/libs/noUiSlider/14.7.0/nouislider.min.css');
+        $this->page->assets()->loadCss('Public/vendor/nouislider/nouislider.min.css');
         $this->page->assets()->loadCss('Public/css/offer.css');
         $this->page->assets()->loadCss('Public/css/search.css');
         $this->page->assets()->loadJs('Public/js/offer.js');
         $this->page->assets()->loadJs('Public/js/addProduct.js');
         $this->page->assets()->loadJs('Public/js/editProduct.js');
-        $this->page->assets()->loadJs('https://cdnjs.cloudflare.com/ajax/libs/noUiSlider/14.7.0/nouislider.min.js');
+        $this->page->assets()->loadJs('Public/vendor/nouislider/nouislider.min.js');
         $this->page->assets()->loadJs('Public/js/visibility.js');
         $this->page->assets()->loadJS('Public/js/editOrder.js');
 
