@@ -34,7 +34,8 @@ class DeliveryFormValidatorTest extends TestCase
     {
         return [
             'personal pickup' => ['own_pickup', 'bank_transfer', true],
-            'inpost cash on delivery' => ['inpost', 'cash_on_delivery', true],
+            'dpd cash on delivery in Poland' => ['dpd', 'cash_on_delivery', true],
+            'inpost is switched off in countries.json' => ['inpost', 'cash_on_delivery', false],
             'unknown delivery' => ['drone', 'bank_transfer', false],
             'empty delivery' => ['', 'bank_transfer', false],
             'unknown payment' => ['dpd', 'bitcoin', false],
@@ -112,5 +113,25 @@ class DeliveryFormValidatorTest extends TestCase
         $data['apartmentNumber'] = '';
 
         $this->assertTrue(DeliveryFormValidator::isValid($data, 'own_pickup', 'bank_transfer'));
+    }
+
+    public static function foreignOptions(): array
+    {
+        return [
+            'personal pickup abroad' => ['own_pickup', 'bank_transfer', false],
+            'cash on delivery abroad' => ['dpd', 'cash_on_delivery', false],
+            'courier with transfer abroad' => ['dpd', 'bank_transfer', true],
+        ];
+    }
+
+    #[DataProvider('foreignOptions')]
+    public function testCountryDeliveryOptionsAreEnforced(string $delivery, string $payment, bool $expected): void
+    {
+        $data = $this->validData();
+        $data['country'] = 'DE';
+        $data['zipCode'] = '10115';
+        $data['countryCode'] = '+49';
+
+        $this->assertSame($expected, DeliveryFormValidator::isValid($data, $delivery, $payment));
     }
 }

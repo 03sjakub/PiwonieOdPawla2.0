@@ -71,6 +71,7 @@ class MenuManager implements MenuInterface {
                 [
                     'label' => $this->translations['menu']['logout'],
                     'link' => "wyloguj",
+                    'post' => true,
                 ]
             ];
 

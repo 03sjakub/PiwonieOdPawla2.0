@@ -60,8 +60,8 @@ class StorageManager
         return $this->storageRepository->search($filters, $userStatus, $currency);
     }
 
-    public function getProduct(string $slug): ?array {
-        $product = $this->storageRepository->getProductbySlug($slug);
+    public function getProduct(string $slug, int $userStatus = 0): ?array {
+        $product = $this->storageRepository->getProductBySlug($slug, $userStatus >= 2);
 
         if (!$product) {
             return null;
@@ -84,7 +84,7 @@ class StorageManager
         $slug = null;
 
         try {
-            $slug = $this->fileService->slugify($data['name']);
+            $slug = $this->uniqueSlug($this->fileService->slugify($data['name']));
             $data['slug'] = $slug;
 
             $productId = $this->storageRepository->insertProduct($data);
@@ -132,15 +132,17 @@ class StorageManager
             $this->storageRepository->updateProduct($productId, $data);
             $this->storageImagesRepository->unSetMain($productId);
 
-            if (!empty($_POST['main_image_id'])) {
-                $this->storageImagesRepository->setMain(
-                    (int)$_POST['main_image_id']
-                );
+            $mainImage = !empty($_POST['main_image_id'])
+                ? $this->storageImagesRepository->getImageById((int) $_POST['main_image_id'], $productId)
+                : null;
+
+            if ($mainImage) {
+                $this->storageImagesRepository->setMain((int) $mainImage['id'], $productId);
             } else {
                 $firstImage = $this->storageImagesRepository->getFirstImage($productId);
 
                 if ($firstImage) {
-                    $this->storageImagesRepository->setMain($firstImage['id']);
+                    $this->storageImagesRepository->setMain((int) $firstImage['id'], $productId);
                 }
             }
 
@@ -148,7 +150,7 @@ class StorageManager
 
                 foreach ($deleteImages as $imageId) {
 
-                    $image = $this->storageImagesRepository->getImageById($imageId);
+                    $image = $this->storageImagesRepository->getImageById((int) $imageId, $productId);
 
                     if ($image) {
                         $this->fileService->deleteProductFiles(
@@ -156,7 +158,7 @@ class StorageManager
                             [$image['filename']]
                         );
 
-                        $this->storageImagesRepository->deleteOneImage($imageId);
+                        $this->storageImagesRepository->deleteOneImage((int) $imageId, $productId);
                     }
                 }
             };
@@ -192,6 +194,17 @@ class StorageManager
         }
     }
 
+    private function uniqueSlug(string $base): string {
+        $slug = $base;
+        $suffix = 2;
+
+        while ($this->storageRepository->slugExists($slug)) {
+            $slug = $base . '_' . $suffix++;
+        }
+
+        return $slug;
+    }
+
     public function deleteProduct(int $productId): void {
         $this->db->begin_transaction();
 
@@ -202,13 +215,20 @@ class StorageManager
                 throw new \Exception(("Produkt nie istnieje!"));
             }
 
-            $slug = $product['slug'];
+            $slug = (string) $product['slug'];
+            $images = $this->storageImagesRepository->getImagesByPeonyId($productId);
 
             $this->storageRepository->deleteProdcutById($productId);
 
             $this->db->commit();
 
-            $this->fileService->deleteProductFolder($slug);
+            if (FileService::isSafeSlug($slug)) {
+                $this->fileService->deleteProductFiles($slug, array_column($images, 'filename'));
+
+                if (!$this->storageRepository->slugExists($slug)) {
+                    $this->fileService->deleteProductFolder($slug);
+                }
+            }
         } catch (\Throwable $e) {
             $this->db->rollback();
             throw $e;

@@ -47,7 +47,7 @@ foreach ($buttons as $btn) {
 
     if ($link && !$disabled) {
 
-        echo '<a href="' . $link . '">';
+        echo '<a href="' . $link . '"' . (!empty($btn['post']) ? ' data-post' : '') . '>';
         echo $label;
 
         if (!empty($submenu)) {

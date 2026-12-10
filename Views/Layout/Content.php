@@ -7,14 +7,14 @@
         </a>
 
         <div id="banerLeft">
-            <form method="POST" action="<?= $_SERVER['REQUEST_URI'] ?>" class="lang-form">
+            <form method="POST" action="<?= htmlspecialchars(current_path_for_form(), ENT_QUOTES, 'UTF-8') ?>" class="lang-form">
                 <select name="lang" id="lang" data-autosubmit class="menu-select" data-choices>
                     <option value="pl" <?= $lang == "pl" ? 'selected' : '' ?>>PL</option>
                     <option value="en" <?= $lang == "en" ? 'selected' : '' ?>>EN</option>
                 </select>
             </form>
 
-            <form method="POST" action="<?= $_SERVER['REQUEST_URI'] ?>" class="money-form">
+            <form method="POST" action="<?= htmlspecialchars(current_path_for_form(), ENT_QUOTES, 'UTF-8') ?>" class="money-form">
                 <select name="currency" id="currency" data-autosubmit class="menu-select" data-choices>
                     <option value="PLN" <?= $currency == "PLN" ? 'selected' : '' ?>>PLN</option>
                     <option value="EUR" <?= $currency == "EUR" ? 'selected' : '' ?>>EUR</option>

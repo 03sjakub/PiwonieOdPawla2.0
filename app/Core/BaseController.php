@@ -58,7 +58,7 @@ abstract class BaseController
         $assets->loadCss('Public/fonts/fontawesome/css/fontawesome.min.css');
         $assets->loadCss('Public/fonts/fontawesome/css/solid.min.css');
 
-        $assets->loadCss('Public/vendor/toastify/toastify.min.css');
+        $assets->loadCss('Public/vendor/toastify/toastify.css');
 
         $assets->loadJs('Public/js/main.js');
         $assets->loadJs('Public/vendor/choices/choices.min.js');

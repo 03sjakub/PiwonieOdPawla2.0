@@ -123,11 +123,14 @@ class MainController extends BaseController
         }
 
         if(isset($_SESSION['app']['error'])) {
-            $errorMessage = addslashes($_SESSION['app']['errorMessage']);
+            $errorMessage = json_encode(
+                (string) ($_SESSION['app']['errorMessage'] ?? ''),
+                JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE
+            );
 
             $this->page->assets()->addJsInline("
                 window.deleteError = true;
-                window.errorMessage = '{$errorMessage}';
+                 window.errorMessage = {$errorMessage};
             ");
 
             unset($_SESSION['app']['error']);
@@ -156,7 +159,7 @@ class MainController extends BaseController
     private function showProductPage(string $slug): void {
         $this->page->assets()->loadCss('Public/css/product.css');
         $this->page->assets()->loadJs('Public/js/product.js');
-        $data = $this->storageManager->getProduct($slug);
+        $data = $this->storageManager->getProduct($slug, (int) ($_SESSION['user']['userStatus'] ?? 0));
 
         if (!$data) {
             redirect('zamow');

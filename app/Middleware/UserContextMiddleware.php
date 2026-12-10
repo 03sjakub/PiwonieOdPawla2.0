@@ -35,6 +35,26 @@ class UserContextMiddleware implements MiddlewareInterface
             $_SESSION['user']['userStatus'] = $status;
         }
 
+        self::dropForeignDeliveryData((int) ($_SESSION['user']['userId'] ?? 0));
+
         $next();
+    }
+
+    public static function dropForeignDeliveryData(int $currentUserId): void
+    {
+        if (!isset($_SESSION['app']['dostawa'])) {
+            return;
+        }
+
+        $owner = (int) ($_SESSION['app']['dostawaOwner'] ?? 0);
+
+        if ($owner > 0 && $owner !== $currentUserId) {
+            unset(
+                $_SESSION['app']['dostawa'],
+                $_SESSION['app']['dostawaOwner'],
+                $_SESSION['app']['deliveryMethod'],
+                $_SESSION['app']['paymentMethod']
+            );
+        }
     }
 }

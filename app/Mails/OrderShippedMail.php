@@ -1,6 +1,6 @@
 <?php ob_start(); ?>
 
-<p><?= $translations['orderShippedMail']['hi'] ?> <?= $customerName ?></p>
+    <p><?= $translations['orderShippedMail']['hi'] ?> <?= htmlspecialchars((string)$customerName, ENT_QUOTES, 'UTF-8') ?></p>
 <p><?= $translations['orderShippedMail']['firstSentence'] ?></p>
 
 <?php require __DIR__ . '/Partials/Customer.php'; ?>

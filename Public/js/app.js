@@ -2,8 +2,20 @@
     const tokenMeta = document.querySelector('meta[name="csrf-token"]');
     const csrfToken = tokenMeta ? tokenMeta.getAttribute('content') : '';
 
+    function isSameOrigin(address) {
+        try {
+            return new URL(address, window.location.href).origin === window.location.origin;
+        } catch (e) {
+            return false;
+        }
+    }
+
     function addTokenToForm(form) {
         if (!csrfToken || (form.getAttribute('method') || '').toLowerCase() !== 'post') {
+            return;
+        }
+
+        if (!isSameOrigin(form.getAttribute('action') || window.location.href)) {
             return;
         }
 
@@ -79,6 +91,19 @@
     }, true);
 
     document.addEventListener('click', function (event) {
+        const postLink = event.target.closest('a[data-post]');
+
+        if (postLink && isSameOrigin(postLink.href)) {
+            event.preventDefault();
+            const form = document.createElement('form');
+            form.method = 'post';
+            form.action = postLink.href;
+            form.style.display = 'none';
+            document.body.appendChild(form);
+            form.submit();
+            return;
+        }
+
         const target = event.target.closest('[data-href], [data-back], [data-open], [data-close], [data-confirm], [data-on-click]');
 
         if (!target || target.tagName === 'FORM') {

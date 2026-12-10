@@ -15,6 +15,18 @@ window.messages = {
         pl: 'Błęd wykonania zapytania.',
         en: 'Query execution error.'
     },
+    emailChanged: {
+        pl: 'Adres e-mail został zmieniony!',
+        en: 'Email address has been changed!'
+    },
+    emailTaken: {
+        pl: 'Ten adres e-mail jest już używany.',
+        en: 'This email address is already in use.'
+    },
+    invalidEmail: {
+        pl: 'Nieprawidłowy adres e-mail.',
+        en: 'Invalid email address.'
+    },
     passwordconfirm: {
         pl: 'Hasło zostało zmienione!',
         en: 'Password has been changed!'
@@ -112,7 +124,7 @@ document.addEventListener("DOMContentLoaded", function() {
         if (window[key]) {
             const message = window.messages[key][language] || window.messages[key].pl;
 
-            const successKeys = ['aktualizacjadanychT', 'passwordconfirm', 'createAccountT', 'sendMail', 'productDeleted', "noOrdersToPrint", 'customerUpdated'];
+            const successKeys = ['aktualizacjadanychT', 'passwordconfirm', 'emailChanged', 'createAccountT', 'sendMail', 'productDeleted', "noOrdersToPrint", 'customerUpdated'];
             const isSuccess = successKeys.includes(key);
             const bgColor = isSuccess
                 ? 'linear-gradient(to right,rgb(4, 122, 0), rgb(25, 202, 19))'

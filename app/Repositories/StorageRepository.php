@@ -14,6 +14,15 @@ class StorageRepository extends BaseRepository
         parent::__construct($database);
     }
 
+    public function slugExists(string $slug, ?int $exceptPeonyId = null): bool {
+        $row = $this->selectOne(
+            "SELECT peonyId FROM storage WHERE slug = ? AND peonyId <> ? LIMIT 1",
+            [$slug, $exceptPeonyId ?? 0]
+        );
+
+        return $row !== null;
+    }
+
     public function getProductById(int $peonyId): ?array {
         return $this->selectOne("SELECT * FROM storage WHERE peonyId = ?", [$peonyId]);
     }
@@ -121,7 +130,7 @@ class StorageRepository extends BaseRepository
         return $this->select($query, $params);
     }
 
-    public function getCartProduct(int $peonyId): ?array {
+    public function getCartProduct(int $peonyId, bool $includeHidden = false): ?array {
         return $this->selectOne("
             SELECT
                 s.peonyId,
@@ -134,7 +143,7 @@ class StorageRepository extends BaseRepository
             FROM storage s
             LEFT JOIN storageimages si
                 ON si.peonyId = s.peonyId AND si.isMain = 1
-            WHERE s.peonyId = ?
+            WHERE s.peonyId = ?" . ($includeHidden ? '' : ' AND s.visibility = 1') . "
             LIMIT 1
         ", [$peonyId]);
     }
@@ -202,8 +211,9 @@ class StorageRepository extends BaseRepository
         return $this->selectOne("SELECT * FROM storage WHERE peonyId = ?", [$peonyId]);
     }
 
-    public function getProductbySlug(string $slug): ?array {
-        return $this->selectOne("SELECT * FROM storage WHERE slug = ?", [$slug]);
+    public function getProductBySlug(string $slug, bool $includeHidden = false): ?array {
+        $sql = "SELECT * FROM storage WHERE slug = ?" . ($includeHidden ? '' : ' AND visibility = 1');
+        return $this->selectOne($sql, [$slug]);
     }
 
 }

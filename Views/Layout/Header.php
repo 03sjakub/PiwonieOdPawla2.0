@@ -24,7 +24,7 @@
             window.validationRule = name => new RegExp(window.validationRules[name], 'u');
         </script>
 
-        <title><?= $title ?></title>
+        <title><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?></title>
 
         <link rel="apple-touch-icon" sizes="180x180" href="Public/img/apple-touch-icon.png">
         <link rel="icon" type="image/png" sizes="32x32" href="Public/img/favicon-32x32.png">

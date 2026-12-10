@@ -20,6 +20,8 @@ class ClientManager
     public const RESET_DECAY_SECONDS = 3600;
     public const REGISTER_IP_MAX = 5;
     public const REGISTER_DECAY_SECONDS = 3600;
+    public const PROFILE_FIELDS = ['name', 'surname', 'email', 'country', 'city', 'street', 'houseNumber', 'apartmentNumber', 'zipCode', 'countryCode', 'phoneNumber'];
+    public const REGISTER_FIELDS = [...self::PROFILE_FIELDS, 'login', 'password'];
     private ClientRepository $clientRepository;
     private LoggedClientsRepository $loggedClientsRepository;
     private MailManager $mailManager;
@@ -74,9 +76,9 @@ class ClientManager
 
         $this->rateLimiter->clear($loginKey);
 
-        $googleId = $client->getGoogleId();
+        unset($_SESSION['user']['isGoogle'], $_SESSION['googleRegister'], $_SESSION['after_google_login']);
 
-        if ($googleId) {
+        if ($client->getGoogleId()) {
             $_SESSION['user']['isGoogle'] = true;
         }
 
@@ -93,10 +95,12 @@ class ClientManager
         $sessionId = session_id();
         $this->loggedClientsRepository->deleteBySessionId($sessionId);
 
-        unset($_SESSION['user']['userId']);
-        unset($_SESSION['user']['userStatus']);
-        unset($_SESSION['user']['zalogowany']);
-        unset($_SESSION['user']['isGoogle']);
+        $keep = array_filter([
+            'lang' => $_SESSION['user']['lang'] ?? null,
+            'currency' => $_SESSION['user']['currency'] ?? null,
+        ], fn($value) => $value !== null);
+
+        $_SESSION = ['user' => $keep];
 
         if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) {
             session_regenerate_id(true);
@@ -113,7 +117,7 @@ class ClientManager
 
     public function changePassword(int $userId, string $oldPassword, string $newPassword, string $confirmPassword): array {
         $password = $this->clientRepository->findPasswordById($userId);
-        if(!password_verify($oldPassword, $password)) {
+        if($password === null || !password_verify($oldPassword, $password)) {
             return ['success' => false, 'error' => 'wrongOldPassword'];
         }
 
@@ -129,6 +133,8 @@ class ClientManager
 
         $this->clientRepository->updatePasswordById($hashedPassword, $userId);
         $this->loggedClientsRepository->deleteOtherSessions($userId, session_id());
+
+        $this->registerSession($userId);
 
         return ['success' => true];
     }
@@ -186,9 +192,8 @@ class ClientManager
         }
 
         $token = bin2hex(random_bytes(16));
-        $expires = date("Y-m-d H:i:s", time() + 3600);
 
-        $this->clientRepository->saveResetToken($email, $token, $expires);
+        $this->clientRepository->saveResetToken($email, $token, self::RESET_TOKEN_MINUTES);
 
         $reset_link = rtrim(env('APP_URL', ''), '/') . '/resetPassword?' . http_build_query(['token' => $token]);
 
@@ -247,6 +252,10 @@ class ClientManager
         ];
     }
 
+    private static function onlyFields(array $data, array $fields): array {
+        return array_intersect_key($data, array_flip($fields));
+    }
+
     public function registerClient(array $data, $translations): array {
         $registerKey = 'register-ip:' . RateLimiter::clientIp();
 
@@ -287,7 +296,7 @@ class ClientManager
         $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
         $data['password'] = $hashedPassword;
 
-        $client = new Client($data);
+        $client = new Client(self::onlyFields($data, self::REGISTER_FIELDS));
 
         $id = $this->clientRepository->insert($client);
         $this->rateLimiter->hit($registerKey, self::REGISTER_DECAY_SECONDS);
@@ -309,9 +318,32 @@ class ClientManager
     }
 
     public function registerGoogleClient(array $data, $translations): array {
+        $googleId = (string) ($_SESSION['googleRegister']['googleId'] ?? '');
+        $email = (string) ($_SESSION['googleRegister']['email'] ?? '');
+
+        if ($googleId === '' || $email === '') {
+            return [
+                'success' => false,
+                'errors' => ['googleSession' => true]
+            ];
+        }
+
+        $data = self::onlyFields($data, self::PROFILE_FIELDS);
+        $data['email'] = $email;
+
+        $validator = new ClientValidator('update');
+
         $errors = [];
 
-        if($this->clientRepository->findByEmail($data['email'])) {
+        if (!$validator->validate($data)) {
+            $errors = array_merge($errors, $validator->getErrors());
+        }
+
+        if($this->clientRepository->findByEmail($email)) {
+            $errors['emailExists'] = true;
+        }
+
+        if ($this->clientRepository->findByGoogleId($googleId)) {
             $errors['emailExists'] = true;
         }
 
@@ -323,6 +355,7 @@ class ClientManager
         }
 
         $client = new Client($data);
+        $client->setGoogleId($googleId);
 
         $id = $this->clientRepository->insert($client);
 
@@ -350,21 +383,19 @@ class ClientManager
 
     public function updateClientData(int $userId, array $data): array {
         $client = $this->clientRepository->accountDataFindById($userId);
-        $existingId = $this->clientRepository->findByEmail($data['email']);
 
         if (!$client) {
             return ['success' => false, 'error' => 'userNotFound'];
         }
+
+        $data = self::onlyFields($data, self::PROFILE_FIELDS);
+        $data['email'] = $client->getEmail();
 
         $validator = new ClientValidator('update');
         $errors = [];
 
         if(!$validator->validate($data)) {
             $errors = array_merge($errors, $validator->getErrors());
-        }
-
-        if ($existingId && $existingId !== $userId) {
-            $errors['emailExists'] = true;
         }
 
         if (!empty($errors)) {
@@ -374,7 +405,6 @@ class ClientManager
         $client->setId($userId);
         $client->setName($data['name']);
         $client->setSurname($data['surname']);
-        $client->setEmail($data['email']);
         $client->setCountry($data['country']);
         $client->setCity($data['city']);
         $client->setStreet($data['street']);
@@ -388,6 +418,31 @@ class ClientManager
 
         return ['success' => true];
     }
+
+    public function changeEmail(int $userId, string $newEmail, string $password): array {
+        $newEmail = trim($newEmail);
+        $hash = $this->clientRepository->findPasswordById($userId);
+
+        // Google accounts have no password; their address comes from Google.
+        if ($hash === null || !password_verify($password, $hash)) {
+            return ['success' => false, 'error' => 'wrongPassword'];
+        }
+
+        if (mb_strlen($newEmail) > 40 || !filter_var($newEmail, FILTER_VALIDATE_EMAIL)) {
+            return ['success' => false, 'error' => 'invalidEmail'];
+        }
+
+        $existingId = $this->clientRepository->findByEmail($newEmail);
+
+        if ($existingId && $existingId !== $userId) {
+            return ['success' => false, 'error' => 'emailExists'];
+        }
+
+        $this->clientRepository->updateEmailById($userId, $newEmail);
+
+        return ['success' => true];
+    }
+
 
     public function loginByGoogle(string $googleId, string $email): array {
         $client = $this->clientRepository->findByGoogleId($googleId);
