@@ -51,6 +51,21 @@ class DeliveryFormValidator
             return false;
         }
 
+        $options = $country['delivery'] ?? [];
+        $requiredOption = match ($deliveryMethod) {
+            'own_pickup' => 'pickup',
+            'inpost' => 'inpost',
+            default => null,
+        };
+
+        if ($requiredOption !== null && ($options[$requiredOption] ?? false) !== true) {
+            return false;
+        }
+
+        if ($paymentMethod === 'cash_on_delivery' && ($options['cashOnDelivery'] ?? false) !== true) {
+            return false;
+        }
+
         $zipRegex = $country['postalCode']['regex'] ?? null;
 
         if ($zipRegex && !preg_match('/' . str_replace('/', '\\/', $zipRegex) . '/u', $data['zipCode'])) {
