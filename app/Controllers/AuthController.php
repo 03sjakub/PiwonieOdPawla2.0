@@ -109,6 +109,10 @@ class AuthController extends BaseController
                     $jsInline[] = 'window.emailExists = true;';
                 }
 
+                if (isset($errors['tooManyRegistrations'])) {
+                    $jsInline[] = 'window.tooManyRegistrations = true;';
+                }
+
                 if ($jsInline) {
                     $this->page->assets()->addJsInline(
                         implode("\n", $jsInline)

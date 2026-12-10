@@ -211,9 +211,9 @@ class ShoppingCartManagerTest extends TestCase
         };
 
         $repository->getCartProduct(7);
-        $repository->getProductbySlug('ukryta');
+        $repository->getProductBySlug('ukryta');
         $repository->getCartProduct(7, true);
-        $repository->getProductbySlug('ukryta', true);
+        $repository->getProductBySlug('ukryta', true);
 
         $this->assertStringContainsString('s.visibility = 1', $repository->queries[0]);
         $this->assertStringContainsString('visibility = 1', $repository->queries[1]);

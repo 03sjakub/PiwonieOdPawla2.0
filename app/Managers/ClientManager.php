@@ -20,6 +20,7 @@ class ClientManager
     public const RESET_DECAY_SECONDS = 3600;
     public const REGISTER_IP_MAX = 5;
     public const REGISTER_DECAY_SECONDS = 3600;
+    public const RESET_TOKEN_MINUTES = 60;
     public const PROFILE_FIELDS = ['name', 'surname', 'email', 'country', 'city', 'street', 'houseNumber', 'apartmentNumber', 'zipCode', 'countryCode', 'phoneNumber'];
     public const REGISTER_FIELDS = [...self::PROFILE_FIELDS, 'login', 'password'];
     private ClientRepository $clientRepository;
@@ -423,7 +424,6 @@ class ClientManager
         $newEmail = trim($newEmail);
         $hash = $this->clientRepository->findPasswordById($userId);
 
-        // Google accounts have no password; their address comes from Google.
         if ($hash === null || !password_verify($password, $hash)) {
             return ['success' => false, 'error' => 'wrongPassword'];
         }
