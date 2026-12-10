@@ -21,6 +21,9 @@ class ClientManager
     public const REGISTER_IP_MAX = 5;
     public const REGISTER_DECAY_SECONDS = 3600;
     public const RESET_TOKEN_MINUTES = 60;
+    public const EMAIL_TOKEN_MINUTES = 60;
+    public const ACCOUNT_PASSWORD_MAX_ATTEMPTS = 5;
+    public const ACCOUNT_PASSWORD_DECAY_SECONDS = 900;
     public const PROFILE_FIELDS = ['name', 'surname', 'email', 'country', 'city', 'street', 'houseNumber', 'apartmentNumber', 'zipCode', 'countryCode', 'phoneNumber'];
     public const REGISTER_FIELDS = [...self::PROFILE_FIELDS, 'login', 'password'];
     private ClientRepository $clientRepository;
@@ -53,8 +56,6 @@ class ClientManager
     }
 
     public function login(string $login, string $password): ?Client {
-        $client = $this->clientRepository->findByLogin($login);
-
         $loginKey = 'login:' . mb_strtolower(trim($login));
         $ipKey = 'login-ip:' . RateLimiter::clientIp();
 
@@ -116,10 +117,28 @@ class ClientManager
         return $this->clientRepository->getAllUsers();
     }
 
+    private function checkCurrentPassword(int $userId, string $password): ?string {
+        $key = 'account-password:' . $userId;
+
+        if ($this->rateLimiter->tooManyAttempts($key, self::ACCOUNT_PASSWORD_MAX_ATTEMPTS, self::ACCOUNT_PASSWORD_DECAY_SECONDS)) {
+            return 'tooManyAttempts';
+        }
+
+        $hash = $this->clientRepository->findPasswordById($userId);
+
+        if ($hash === null || !password_verify($password, $hash)) {
+            $this->rateLimiter->hit($key, self::ACCOUNT_PASSWORD_DECAY_SECONDS);
+            return 'wrongPassword';
+        }
+
+        return null;
+    }
+
     public function changePassword(int $userId, string $oldPassword, string $newPassword, string $confirmPassword): array {
-        $password = $this->clientRepository->findPasswordById($userId);
-        if($password === null || !password_verify($oldPassword, $password)) {
-            return ['success' => false, 'error' => 'wrongOldPassword'];
+        $passwordError = $this->checkCurrentPassword($userId, $oldPassword);
+
+        if ($passwordError !== null) {
+            return ['success' => false, 'error' => $passwordError === 'wrongPassword' ? 'wrongOldPassword' : $passwordError];
         }
 
         if($newPassword !== $confirmPassword) {
@@ -420,12 +439,11 @@ class ClientManager
         return ['success' => true];
     }
 
-    public function changeEmail(int $userId, string $newEmail, string $password): array {
-        $newEmail = trim($newEmail);
-        $hash = $this->clientRepository->findPasswordById($userId);
+    public function changeEmail(int $userId, string $newEmail, string $password, array $translations): array {
+        $passwordError = $this->checkCurrentPassword($userId, $password);
 
-        if ($hash === null || !password_verify($password, $hash)) {
-            return ['success' => false, 'error' => 'wrongPassword'];
+        if ($passwordError !== null) {
+            return ['success' => false, 'error' => $passwordError];
         }
 
         if (mb_strlen($newEmail) > 40 || !filter_var($newEmail, FILTER_VALIDATE_EMAIL)) {
@@ -434,15 +452,59 @@ class ClientManager
 
         $existingId = $this->clientRepository->findByEmail($newEmail);
 
-        if ($existingId && $existingId !== $userId) {
-            return ['success' => false, 'error' => 'emailExists'];
+        if ($existingId) {
+            return ['success' => false, 'error' => $existingId === $userId ? 'sameEmail' : 'emailExists'];
         }
 
-        $this->clientRepository->updateEmailById($userId, $newEmail);
+        $token = bin2hex(random_bytes(16));
+        $this->clientRepository->savePendingEmail($userId, $newEmail, $token, self::EMAIL_TOKEN_MINUTES);
+
+        $link = rtrim(env('APP_URL', ''), '/') . '/potwierdzEmail?' . http_build_query(['token' => $token]);
+
+        $this->mailManager->send(
+            'EmailChangeConfirmMail',
+            ['link' => $link, 'newEmail' => $newEmail, 'translations' => $translations],
+            $newEmail,
+            $translations['emailChangeMail']['confirm_title']
+        );
 
         return ['success' => true];
     }
 
+    public function confirmEmailChange(string $token, array $translations): array {
+        $row = $token !== '' ? $this->clientRepository->findByEmailToken($token) : null;
+
+        if (!$row) {
+            return ['success' => false, 'error' => 'wrongLink'];
+        }
+
+        $userId = (int) $row['id'];
+        $oldEmail = (string) $row['email'];
+        $newEmail = (string) $row['pendingEmail'];
+
+        $existingId = $this->clientRepository->findByEmail($newEmail);
+
+        if ($existingId && $existingId !== $userId) {
+            $this->clientRepository->clearPendingEmail($userId);
+            return ['success' => false, 'error' => 'emailExists'];
+        }
+
+        $this->clientRepository->confirmPendingEmail($userId);
+        $this->loggedClientsRepository->deleteOtherSessions($userId, session_id());
+
+        try {
+            $this->mailManager->send(
+                'EmailChangedNoticeMail',
+                ['newEmail' => $newEmail, 'translations' => $translations],
+                $oldEmail,
+                $translations['emailChangeMail']['notice_title']
+            );
+        } catch (\Throwable $e) {
+            error_log('Email change notice to the old address failed: ' . $e->getMessage());
+        }
+
+        return ['success' => true, 'userId' => $userId];
+    }
 
     public function loginByGoogle(string $googleId, string $email): array {
         $client = $this->clientRepository->findByGoogleId($googleId);

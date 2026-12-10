@@ -13,13 +13,15 @@ use PHPUnit\Framework\TestCase;
 class ClientEmailChangeTest extends TestCase
 {
     private object $clients;
+    private object $sessions;
+    private object $mail;
 
-    private function manager(?string $passwordHash): ClientManager
+    private function manager(?string $passwordHash, ?array $tokenRow = null): ClientManager
     {
-        $this->clients = new class($passwordHash) extends ClientRepository {
-            public array $updates = [];
+        $this->clients = new class($passwordHash, $tokenRow) extends ClientRepository {
+            public array $calls = [];
 
-            public function __construct(private ?string $hash)
+            public function __construct(private ?string $hash, private ?array $tokenRow)
             {
             }
 
@@ -27,7 +29,11 @@ class ClientEmailChangeTest extends TestCase
 
             public function findByEmail(string $email): ?int
             {
-                return mb_strtolower(trim($email)) === 'taken@example.test' ? 99 : null;
+                return match (mb_strtolower(trim($email))) {
+                    'taken@example.test' => 99,
+                    'old@example.test' => 5,
+                    default => null,
+                };
             }
 
             public function accountDataFindById(int $id): ?Client
@@ -39,64 +45,146 @@ class ClientEmailChangeTest extends TestCase
                 ]);
             }
 
-            public function updateEmailById(int $userId, string $email): bool
+            public function savePendingEmail(int $userId, string $email, string $token, int $validMinutes): bool
             {
-                $this->updates[] = ['email', $userId, $email];
+                $this->calls[] = ['pending', $userId, $email];
+                return true;
+            }
+
+            public function findByEmailToken(string $token): ?array
+            {
+                return $token === 'good-token' ? $this->tokenRow : null;
+            }
+
+            public function confirmPendingEmail(int $userId): bool
+            {
+                $this->calls[] = ['confirm', $userId];
+                return true;
+            }
+
+            public function clearPendingEmail(int $userId): bool
+            {
+                $this->calls[] = ['clear', $userId];
                 return true;
             }
 
             public function updateById(Client $client): bool
             {
-                $this->updates[] = ['profile', $client->getId(), $client->getEmail()];
+                $this->calls[] = ['profile', $client->getId(), $client->getEmail()];
                 return true;
             }
         };
 
-        $sessions = new class extends LoggedClientsRepository {
+        $this->sessions = new class extends LoggedClientsRepository {
+            public array $deletedOthers = [];
+
             public function __construct()
             {
             }
-        };
 
-        $mail = new class extends MailManager {
-            public function send(string $template, array $data, string $customerEmail, string $subject, ?string $pdfPath = null): void
+            public function deleteOtherSessions(int $userId, string $keepSessionId): bool
             {
+                $this->deletedOthers[] = $userId;
+                return true;
             }
         };
 
-        return new ClientManager($this->clients, $sessions, $mail, new RateLimiter(sys_get_temp_dir() . '/piwpaw-email-test'));
+        $this->mail = new class extends MailManager {
+            public array $sent = [];
+
+            public function send(string $template, array $data, string $customerEmail, string $subject, ?string $pdfPath = null): void
+            {
+                $this->sent[] = [$template, $customerEmail];
+            }
+        };
+
+        $limiterDir = sys_get_temp_dir() . '/piwpaw-email-test-' . bin2hex(random_bytes(4));
+
+        return new ClientManager($this->clients, $this->sessions, $this->mail, new RateLimiter($limiterDir));
+    }
+
+    private function translations(): array
+    {
+        return ['emailChangeMail' => ['confirm_title' => 'Potwierdź', 'notice_title' => 'Zmieniono']];
     }
 
     public function testEmailChangeNeedsCorrectPassword(): void
     {
-        $result = $this->manager(password_hash('Secretpass1', PASSWORD_DEFAULT))->changeEmail(5, 'new@example.test', 'wrong');
+        $result = $this->manager(password_hash('Secretpass1', PASSWORD_DEFAULT))
+            ->changeEmail(5, 'new@example.test', 'wrong', $this->translations());
 
         $this->assertSame('wrongPassword', $result['error']);
-        $this->assertCount(0, $this->clients->updates);
+        $this->assertCount(0, $this->clients->calls);
+        $this->assertCount(0, $this->mail->sent);
+    }
+
+    public function testWrongPasswordsAreLimited(): void
+    {
+        $manager = $this->manager(password_hash('Secretpass1', PASSWORD_DEFAULT));
+
+        for ($i = 0; $i < ClientManager::ACCOUNT_PASSWORD_MAX_ATTEMPTS; $i++) {
+            $manager->changeEmail(5, 'new@example.test', 'wrong', $this->translations());
+        }
+
+        // Even the correct password is refused until the limit expires.
+        $this->assertSame('tooManyAttempts', $manager->changeEmail(5, 'new@example.test', 'Secretpass1', $this->translations())['error']);
+        $this->assertSame('tooManyAttempts', $manager->changePassword(5, 'Secretpass1', 'Newpass123', 'Newpass123')['error']);
     }
 
     public function testEmailChangeIsRefusedForGoogleAccountWithoutPassword(): void
     {
-        $result = $this->manager(null)->changeEmail(5, 'new@example.test', '');
+        $result = $this->manager(null)->changeEmail(5, 'new@example.test', '', $this->translations());
 
         $this->assertSame('wrongPassword', $result['error']);
     }
 
-    public function testEmailChangeRejectsTakenAndInvalidAddresses(): void
+    public function testEmailChangeRejectsTakenSameAndInvalidAddresses(): void
     {
         $manager = $this->manager(password_hash('Secretpass1', PASSWORD_DEFAULT));
 
-        $this->assertSame('emailExists', $manager->changeEmail(5, 'taken@example.test', 'Secretpass1')['error']);
-        $this->assertSame('invalidEmail', $manager->changeEmail(5, 'not-an-email', 'Secretpass1')['error']);
-        $this->assertCount(0, $this->clients->updates);
+        $this->assertSame('emailExists', $manager->changeEmail(5, 'taken@example.test', 'Secretpass1', $this->translations())['error']);
+        $this->assertSame('sameEmail', $manager->changeEmail(5, 'old@example.test', 'Secretpass1', $this->translations())['error']);
+        $this->assertSame('invalidEmail', $manager->changeEmail(5, 'not-an-email', 'Secretpass1', $this->translations())['error']);
+        $this->assertCount(0, $this->clients->calls);
     }
 
-    public function testEmailChangeWithPasswordUpdatesAddress(): void
+    public function testEmailChangeOnlySendsConfirmationToNewAddress(): void
     {
-        $result = $this->manager(password_hash('Secretpass1', PASSWORD_DEFAULT))->changeEmail(5, ' new@example.test ', 'Secretpass1');
+        $result = $this->manager(password_hash('Secretpass1', PASSWORD_DEFAULT))
+            ->changeEmail(5, ' new@example.test ', 'Secretpass1', $this->translations());
 
         $this->assertTrue($result['success']);
-        $this->assertSame([['email', 5, 'new@example.test']], $this->clients->updates);
+        $this->assertSame([['pending', 5, 'new@example.test']], $this->clients->calls);
+        $this->assertSame([['EmailChangeConfirmMail', 'new@example.test']], $this->mail->sent);
+    }
+
+    public function testConfirmationLinkAppliesChangeLogsOutOtherDevicesAndNotifiesOldAddress(): void
+    {
+        $manager = $this->manager(null, ['id' => 5, 'email' => 'old@example.test', 'pendingEmail' => 'new@example.test']);
+
+        $result = $manager->confirmEmailChange('good-token', $this->translations());
+
+        $this->assertTrue($result['success']);
+        $this->assertSame([['confirm', 5]], $this->clients->calls);
+        $this->assertSame([5], $this->sessions->deletedOthers);
+        $this->assertSame([['EmailChangedNoticeMail', 'old@example.test']], $this->mail->sent);
+    }
+
+    public function testConfirmationWithBadTokenChangesNothing(): void
+    {
+        $manager = $this->manager(null, ['id' => 5, 'email' => 'old@example.test', 'pendingEmail' => 'new@example.test']);
+
+        $this->assertSame('wrongLink', $manager->confirmEmailChange('bad-token', $this->translations())['error']);
+        $this->assertSame('wrongLink', $manager->confirmEmailChange('', $this->translations())['error']);
+        $this->assertCount(0, $this->clients->calls);
+    }
+
+    public function testConfirmationIsRefusedWhenAddressWasTakenMeanwhile(): void
+    {
+        $manager = $this->manager(null, ['id' => 5, 'email' => 'old@example.test', 'pendingEmail' => 'taken@example.test']);
+
+        $this->assertSame('emailExists', $manager->confirmEmailChange('good-token', $this->translations())['error']);
+        $this->assertSame([['clear', 5]], $this->clients->calls);
     }
 
     public function testProfileUpdateIgnoresPostedEmail(): void
@@ -108,6 +196,6 @@ class ClientEmailChangeTest extends TestCase
         ]);
 
         $this->assertTrue($result['success']);
-        $this->assertSame([['profile', 5, 'old@example.test']], $this->clients->updates);
+        $this->assertSame([['profile', 5, 'old@example.test']], $this->clients->calls);
     }
 }

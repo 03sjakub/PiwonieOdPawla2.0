@@ -475,7 +475,19 @@ return [
         'title' => 'Panel Administratora'
     ],
 
-
+    'emailChangeMail' => [
+        'confirm_title' => 'Potwierdź nowy adres e-mail',
+        'confirm_heading' => 'Potwierdzenie zmiany adresu e-mail',
+        'hello' => 'Witaj,',
+        'confirm_s1' => 'Otrzymaliśmy prośbę o zmianę adresu e-mail Twojego konta na:',
+        'confirm_s2' => 'Kliknij link powyżej, aby potwierdzić zmianę. Link wygaśnie za 1 godzinę. Jeśli to nie Ty, zignoruj tę wiadomość – adres nie zostanie zmieniony.',
+        'notice_title' => 'Adres e-mail Twojego konta został zmieniony',
+        'notice_heading' => 'Zmiana adresu e-mail',
+        'notice_s1' => 'Adres e-mail Twojego konta został zmieniony na:',
+        'notice_s2' => 'Wszystkie inne urządzenia zostały wylogowane. Jeśli to nie Ty zmieniłeś adres, skontaktuj się z nami jak najszybciej.',
+        'regards' => 'Pozdrawiamy,',
+        'team' => 'Zespół Piwonie Od Pawła',
+    ],
 
     'terms' => [
         'title' => 'Regulamin',

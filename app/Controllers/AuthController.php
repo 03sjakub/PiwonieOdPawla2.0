@@ -146,7 +146,7 @@ class AuthController extends BaseController
             unset($_SESSION['app']['passwordconfirm']);
         }
 
-        $toasts = ['wrongLink', 'emptytoken', 'sendMail'];
+        $toasts = ['wrongLink', 'emptytoken', 'sendMail', 'emailChanged', 'emailTaken'];
         foreach ($toasts as $key) {
             if (isset($_GET[$key])) {
                 $this->page->assets()->addJsInline("window.$key = true;");
@@ -226,7 +226,7 @@ class AuthController extends BaseController
             redirect('logowanie', ['wrongLink' => 1]);
         }
 
-        if (!empty($client['googleId'])) {
+        if (!empty($client->getGoogleId())) {
             redirect('logowanie', ['googleaccount' => 1]);
         }
 

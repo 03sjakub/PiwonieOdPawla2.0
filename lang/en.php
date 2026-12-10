@@ -445,6 +445,19 @@ return [
         'attachment' => 'A summary of your order is attached!'
     ],
 
+    'emailChangeMail' => [
+        'confirm_title' => 'Confirm your new email address',
+        'confirm_heading' => 'Email address change confirmation',
+        'hello' => 'Hello,',
+        'confirm_s1' => 'We received a request to change your account email address to:',
+        'confirm_s2' => 'Click the link above to confirm the change. The link expires in 1 hour. If this was not you, ignore this message – the address will not change.',
+        'notice_title' => 'Your account email address has been changed',
+        'notice_heading' => 'Email address changed',
+        'notice_s1' => 'Your account email address has been changed to:',
+        'notice_s2' => 'All other devices have been logged out. If you did not make this change, please contact us as soon as possible.',
+        'regards' => 'Best regards,',
+        'team' => 'Piwonie Od Pawła Team',
+    ],
 
     'resetPasswordMail' => [
         'title' => 'Password reset',
