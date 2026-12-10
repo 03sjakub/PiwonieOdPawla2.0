@@ -91,19 +91,6 @@
     }, true);
 
     document.addEventListener('click', function (event) {
-        const postLink = event.target.closest('a[data-post]');
-
-        if (postLink && isSameOrigin(postLink.href)) {
-            event.preventDefault();
-            const form = document.createElement('form');
-            form.method = 'post';
-            form.action = postLink.href;
-            form.style.display = 'none';
-            document.body.appendChild(form);
-            form.submit();
-            return;
-        }
-
         const target = event.target.closest('[data-href], [data-back], [data-open], [data-close], [data-confirm], [data-on-click]');
 
         if (!target || target.tagName === 'FORM') {
