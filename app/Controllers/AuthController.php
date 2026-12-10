@@ -236,7 +236,9 @@ class AuthController extends BaseController
     }
 
     private function logout(): void {
-        $this->clientManager->logout();
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->clientManager->logout();
+        }
 
         redirect('glowna');
     }

@@ -73,6 +73,9 @@ function daneForm($client, $translations, $countries, $isGoogle) {
                 </button>
             
                 ' . (empty($isGoogle) ? '
+                <button type="submit" name="editemail" class="dark-button">
+                    ' . $translations['account']['button_edit_email'] . '
+                </button>
                 <button type="submit" name="editpassword" class="dark-button">
                     ' . $translations['account']['button_edit_password'] . '
                 </button>
@@ -139,14 +142,8 @@ function edytujForm($client, $translations, $isGoogle) {
                     name="email"
                     placeholder=" "
                     value="' . htmlspecialchars($client->getEmail()) . '"
-                    ' . ($isGoogle ? 'readonly' : '') . '
-                    required
-                >
-
-                <input
-                    type="hidden"
-                    name="oldEmail"
-                    value="' . htmlspecialchars($client->getEmail()) . '"
+                    readonly
+                    class="form-control"
                 >
 
                 <label for="email">' . $translations['form_address_data_labels']['email_label'] . '</label>
@@ -331,6 +328,40 @@ function edytujHaslo($translations) {
     return $form;
 }
 
+function edytujEmail($client, $translations) {
+    $form = '
+    <form id="edit-email-Form" method="POST" action="">
+        <h2>' . $translations['account_edit_email']['edit_email_form_title'] . '</h2>
+
+        <div class="form-fields">
+            <div class="form-group">
+                <input type="email" id="currentEmail" value="' . htmlspecialchars($client->getEmail()) . '" readonly class="form-control">
+                <label for="currentEmail">' . $translations['account_edit_email']['current_email_label'] . '</label>
+            </div>
+            <div class="form-group">
+                <input type="email" id="newEmail" name="newEmail" placeholder=" " maxlength="40" required>
+                <label for="newEmail">' . $translations['account_edit_email']['new_email_label'] . '</label>
+                <span id="newEmailError" class="error"></span>
+            </div>
+            <div class="form-group">
+                <div class="input-wrapper">
+                    <input type="password" id="password" name="password" placeholder=" " required>
+                    <label for="password">' . $translations['account_edit_email']['password_label'] . '</label>
+                    <button type="button" id="togglePassword" class="togglePassword">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </div>
+                <span id="passwordError" class="error"></span>
+            </div>
+            <div class="form-group full-width">
+                <button type="submit" name="updateemail" class="light-button">' . $translations['account_edit_email']['change_email'] . '</button>
+                <button type="button" name="cancel" data-on-click="goBack" class="dark-button">' . $translations['main']['cancel'] . '</button>
+            </div>
+        </div>
+    </form>';
+    return $form;
+}
+
 switch($formType) {
     case 'edit':
         echo edytujForm($client, $translations, $isGoogle);
@@ -338,6 +369,10 @@ switch($formType) {
 
     case 'editpassword':
         echo edytujHaslo($translations);
+        break;
+
+    case 'editemail':
+        echo edytujEmail($client, $translations);
         break;
 
     default:

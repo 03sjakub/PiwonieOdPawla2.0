@@ -206,11 +206,20 @@ return [
 
         'button_edit_data' => "Edytuj Dane",
         'button_edit_password' => "Zmień Hasło",
+        'button_edit_email' => "Zmień E-mail",
     ],
 
     'account_edit_data' => [
         'edit_data_form_title' => 'Edytuj dane',
         'button_change_data' => "Zmień Dane",
+    ],
+
+    'account_edit_email' => [
+        'edit_email_form_title' => 'Zmień adres e-mail',
+        'current_email_label' => 'Obecny e-mail',
+        'new_email_label' => 'Nowy e-mail',
+        'password_label' => 'Obecne hasło',
+        'change_email' => 'Zmień e-mail',
     ],
 
     'account_edit_password' => [

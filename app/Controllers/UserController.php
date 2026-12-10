@@ -91,12 +91,34 @@ class UserController extends BaseController
                         $this->page->assets()->addJsInline('window.emailExists = true;');
                     }
                 }
+            } elseif (isset($_POST['editemail']) && empty($_SESSION['user']['isGoogle'])) {
+                $formType = 'editemail';
+            } elseif (isset($_POST['updateemail']) && empty($_SESSION['user']['isGoogle'])) {
+                $resultEmail = $this->clientManager->changeEmail(
+                    $userId,
+                    is_string($_POST['newEmail'] ?? null) ? $_POST['newEmail'] : '',
+                    is_string($_POST['password'] ?? null) ? $_POST['password'] : ''
+                );
+
+                if ($resultEmail['success']) {
+                    $client = $this->clientManager->getLoggedClient($userId);
+                    $this->page->assets()->addJsInline('window.emailChanged = true;');
+                    $formType = 'view';
+                } else {
+                    $flag = match ($resultEmail['error']) {
+                        'wrongPassword' => 'wrongPassword',
+                        'emailExists' => 'emailTaken',
+                        default => 'invalidEmail',
+                    };
+                    $this->page->assets()->addJsInline('window.' . $flag . ' = true;');
+                    $formType = 'editemail';
+                }
             } elseif(isset($_POST['editpassword'])) {
                 $formType = 'editpassword';
             } elseif(isset($_POST['updatepassword'])) {
-                $oldPassword = $_POST['password'];
-                $newPassword = $_POST['newpassword'];
-                $confirmPassword = $_POST['confirmpassword'];
+                $oldPassword = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
+                $newPassword = is_string($_POST['newpassword'] ?? null) ? $_POST['newpassword'] : '';
+                $confirmPassword = is_string($_POST['confirmpassword'] ?? null) ? $_POST['confirmpassword'] : '';
 
                 $resultUpdatePassword = $this->clientManager->changePassword($userId, $oldPassword, $newPassword, $confirmPassword);
 

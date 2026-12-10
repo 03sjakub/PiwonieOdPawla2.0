@@ -204,6 +204,7 @@ class OrderController extends BaseController
 
             if (DeliveryFormValidator::isValid($posted, $deliveryMethod, $paymentMethod)) {
                 $_SESSION['app']['dostawa'] = $posted;
+                $_SESSION['app']['dostawaOwner'] = (int) ($_SESSION['user']['userId'] ?? 0);
                 $_SESSION['app']['deliveryMethod'] = $deliveryMethod;
                 $_SESSION['app']['paymentMethod'] = $paymentMethod;
                 redirect('podsumowanie');
@@ -391,6 +392,12 @@ class OrderController extends BaseController
     {
         header('Content-Type: application/json; charset=utf-8');
 
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            echo json_encode(['success' => false]);
+            exit;
+        }
+
         $_SESSION['app']['koszyk'] = [
             'items' => [],
             'totalPricePLN' => 0,
@@ -440,35 +447,6 @@ class OrderController extends BaseController
         ]);
 
         exit;
-    }
-
-    private function updateQuantity(): void
-    {
-        if (!isset($_POST['produkt_index'])) return;
-
-        $index = (int)$_POST['produkt_index'];
-
-        if(isset($_SESSION['app']['koszyk']['items'][$index])) {
-            $newQuantity = $_POST['newQuantity'] === 'custom' ? (int)$_POST['customQuantity'] : (int)$_POST['newQuantity'];
-
-            if ($newQuantity >= 1) {
-                $_SESSION['app']['koszyk']['items'][$index]['quantity'] = $newQuantity;
-            } else {
-                unset($_SESSION['app']['koszyk']['items'][$index]);
-                $_SESSION['app']['koszyk']['items'] = array_values($_SESSION['app']['koszyk']['items']);
-            }
-
-            $totalPricePLN = 0;
-            $totalPriceEUR = 0;
-            foreach ($_SESSION['app']['koszyk']['items'] as $produkt) {
-                $totalPricePLN += $produkt['pricePLN'] * $produkt['quantity'];
-                $totalPriceEUR += $produkt['priceEUR'] * $produkt['quantity'];
-            }
-            $_SESSION['app']['koszyk']['totalPricePLN'] = $totalPricePLN;
-            $_SESSION['app']['koszyk']['totalPriceEUR'] = $totalPriceEUR;
-
-            redirect('zamowienie');
-        }
     }
 
     protected function getMenuManager(): MenuInterface

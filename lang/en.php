@@ -204,11 +204,20 @@ return [
 
         'button_edit_data' => "Edit details",
         'button_edit_password' => "Change password",
+        'button_edit_email' => "Change email",
     ],
 
     'account_edit_data' => [
         'edit_data_form_title' => 'Edit details',
         'button_change_data' => "Save details",
+    ],
+
+    'account_edit_email' => [
+        'edit_email_form_title' => 'Change email address',
+        'current_email_label' => 'Current email',
+        'new_email_label' => 'New email',
+        'password_label' => 'Current password',
+        'change_email' => 'Change email',
     ],
 
     'account_edit_password' => [

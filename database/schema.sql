@@ -161,7 +161,8 @@ CREATE TABLE `storageimages` (
 ALTER TABLE `clients`
     ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `unique_email` (`email`),
-  ADD UNIQUE KEY `unique_login` (`login`);
+  ADD UNIQUE KEY `unique_login` (`login`),
+  ADD UNIQUE KEY `unique_googleId` (`googleId`);
 
 --
 -- Indexes for table `loggedclients`

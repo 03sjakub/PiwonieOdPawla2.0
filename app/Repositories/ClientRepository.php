@@ -105,10 +105,10 @@ class ClientRepository extends BaseRepository
         return $this->select($sql);
     }
 
-    public function saveResetToken(string $email, string $token, string $expires): bool {
-        $sql = "UPDATE clients SET resetToken = ?, tokenExpires = ? WHERE email = ?";
+    public function saveResetToken(string $email, string $token, int $validMinutes): bool {
+        $sql = "UPDATE clients SET resetToken = ?, tokenExpires = NOW() + INTERVAL ? MINUTE WHERE email = ?";
 
-        return $this->updateQuery($sql, [hash('sha256', $token), $expires, $email]);
+        return (bool) $this->updateQuery($sql, [hash('sha256', $token), $validMinutes, $email]);
     }
 
     public function findByResetToken(string $token): ?Client {
@@ -125,8 +125,13 @@ class ClientRepository extends BaseRepository
         return $this->updateQuery($sql, $client->toPasswordResetArray());
     }
 
+    public function updateEmailById(int $userId, string $email): bool {
+        $sql = "UPDATE clients SET email = ?, resetToken = NULL, tokenExpires = NULL WHERE id = ?";
+        return $this->updateQuery($sql, [$email, $userId]);
+    }
+
     public function updatePasswordById(string $password, int $userId): bool {
-        $sql = "UPDATE clients SET password = ? where id = ?";
+        $sql = "UPDATE clients SET password = ?, resetToken = NULL, tokenExpires = NULL WHERE id = ?";
 
         return $this->updateQuery($sql, [$password, $userId]);
     }
