@@ -32,7 +32,10 @@ CREATE TABLE `clients` (
                            `status` int(2) NOT NULL DEFAULT 1,
                            `date` datetime NOT NULL,
                            `resetToken` varchar(64) DEFAULT NULL,
-                           `tokenExpires` datetime DEFAULT NULL
+                           `tokenExpires` datetime DEFAULT NULL,
+                           `pendingEmail` varchar(40) DEFAULT NULL,
+                           `emailToken` varchar(64) DEFAULT NULL,
+                           `emailTokenExpires` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -196,7 +199,8 @@ ALTER TABLE `orders`
 -- Indexes for table `storage`
 --
 ALTER TABLE `storage`
-    ADD PRIMARY KEY (`peonyId`);
+    ADD PRIMARY KEY (`peonyId`),
+    ADD UNIQUE KEY `unique_slug` (`slug`);
 
 --
 -- Indexes for table `storageimages`

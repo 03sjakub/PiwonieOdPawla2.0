@@ -146,24 +146,20 @@ class StorageManager
                 }
             }
 
-            if (!empty($deleteImages)) {
+            $filesToDelete = [];
 
-                foreach ($deleteImages as $imageId) {
+            foreach ($deleteImages as $imageId) {
+                $image = $this->storageImagesRepository->getImageById((int) $imageId, $productId);
 
-                    $image = $this->storageImagesRepository->getImageById((int) $imageId, $productId);
-
-                    if ($image) {
-                        $this->fileService->deleteProductFiles(
-                            $slug,
-                            [$image['filename']]
-                        );
-
-                        $this->storageImagesRepository->deleteOneImage((int) $imageId, $productId);
-                    }
+                if ($image) {
+                    $filesToDelete[] = $image['filename'];
+                    $this->storageImagesRepository->deleteOneImage((int) $imageId, $productId);
                 }
-            };
+            }
+
             $this->storageImagesRepository->reorderPositions($productId);
             $newImages = $this->fileService->uploadGallery($files, $slug);
+            $images = $newImages;
             $position = $this->storageImagesRepository->getMaxPosition($productId) + 1;
 
             foreach ($newImages as $img) {
@@ -178,6 +174,11 @@ class StorageManager
             }
 
             $this->db->commit();
+
+            // Files go only after the database change is saved; on an error above they stay.
+            if ($filesToDelete) {
+                $this->fileService->deleteProductFiles($slug, $filesToDelete);
+            }
 
         } catch (\Throwable $e) {
 
@@ -195,6 +196,8 @@ class StorageManager
     }
 
     private function uniqueSlug(string $base): string {
+        // Keep folder names short (the product name itself is limited to 40 characters).
+        $base = rtrim(substr($base, 0, 60), '_') ?: 'produkt';
         $slug = $base;
         $suffix = 2;
 

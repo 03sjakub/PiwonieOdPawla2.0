@@ -18,6 +18,7 @@ use App\Managers\StorageManager;
 class AdminController extends BaseController
 {
     private const DESCRIPTION_MAX_BYTES = 65535;
+    private const PRODUCT_NAME_MAX_LENGTH = 40;
     private StorageManager $storageManager;
     private OrderItemsManager $orderItemsManager;
     private OrderingCustomerManager $orderingCustomerManager;
@@ -364,7 +365,7 @@ class AdminController extends BaseController
             } catch (\Exception $e) {
                 $this->page->assets()->addJsInline(
                         'window.deleteError = true; window.errorMessage = ' .
-                        json_encode($e->getMessage(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) . ';'
+                        json_encode($e->getMessage(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) . ';'
                 );
             }
         }
@@ -600,6 +601,11 @@ class AdminController extends BaseController
     }
 
     private function validateDescriptions(array $data): void {
+        $name = trim((string) $data['name']);
+
+        if ($name === '' || mb_strlen($name) > self::PRODUCT_NAME_MAX_LENGTH) {
+            throw new \RuntimeException('Nazwa produktu jest wymagana i może mieć najwyżej ' . self::PRODUCT_NAME_MAX_LENGTH . ' znaków.');
+        }
         foreach (['descriptionPL' => 'polski', 'descriptionEN' => 'angielski'] as $key => $label) {
             if (stripos($data[$key], 'src="data:') !== false) {
                 throw new \RuntimeException("Opis ($label) zawiera wklejone zdjęcie. Usuń je z opisu – zdjęcia produktu dodaje się w polu ze zdjęciami.");
