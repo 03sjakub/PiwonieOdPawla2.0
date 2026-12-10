@@ -445,6 +445,7 @@ return [
         'attachment' => 'A summary of your order is attached!'
     ],
 
+
     'emailChangeMail' => [
         'confirm_title' => 'Confirm your new email address',
         'confirm_heading' => 'Email address change confirmation',

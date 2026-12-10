@@ -153,7 +153,7 @@ class ClientEmailChangeTest extends TestCase
         $result = $this->manager(password_hash('Secretpass1', PASSWORD_DEFAULT))
             ->changeEmail(5, ' new@example.test ', 'Secretpass1', $this->translations());
 
-        $this->assertTrue($result['success']);
+        $this->assertTrue($result['success'], json_encode($result));
         $this->assertSame([['pending', 5, 'new@example.test']], $this->clients->calls);
         $this->assertSame([['EmailChangeConfirmMail', 'new@example.test']], $this->mail->sent);
     }

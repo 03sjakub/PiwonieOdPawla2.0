@@ -22,6 +22,7 @@ class ClientManager
     public const REGISTER_DECAY_SECONDS = 3600;
     public const RESET_TOKEN_MINUTES = 60;
     public const EMAIL_TOKEN_MINUTES = 60;
+    // Wrong current-password attempts on the account page (email or password change).
     public const ACCOUNT_PASSWORD_MAX_ATTEMPTS = 5;
     public const ACCOUNT_PASSWORD_DECAY_SECONDS = 900;
     public const PROFILE_FIELDS = ['name', 'surname', 'email', 'country', 'city', 'street', 'houseNumber', 'apartmentNumber', 'zipCode', 'countryCode', 'phoneNumber'];
@@ -117,6 +118,11 @@ class ClientManager
         return $this->clientRepository->getAllUsers();
     }
 
+    /**
+     * Checks the current password on the account page, with a per-account attempt limit,
+     * so a stolen session cannot be used to guess the password.
+     * Returns null when correct, otherwise 'tooManyAttempts' or 'wrongPassword'.
+     */
     private function checkCurrentPassword(int $userId, string $password): ?string {
         $key = 'account-password:' . $userId;
 
@@ -126,6 +132,7 @@ class ClientManager
 
         $hash = $this->clientRepository->findPasswordById($userId);
 
+        // Google accounts have no password.
         if ($hash === null || !password_verify($password, $hash)) {
             $this->rateLimiter->hit($key, self::ACCOUNT_PASSWORD_DECAY_SECONDS);
             return 'wrongPassword';
@@ -439,7 +446,13 @@ class ClientManager
         return ['success' => true];
     }
 
+    /**
+     * Step 1: the current password is checked and a confirmation link is sent to the NEW address.
+     * Nothing changes until that link is opened (confirmEmailChange).
+     */
     public function changeEmail(int $userId, string $newEmail, string $password, array $translations): array {
+        $newEmail = trim($newEmail);
+
         $passwordError = $this->checkCurrentPassword($userId, $password);
 
         if ($passwordError !== null) {
@@ -471,6 +484,10 @@ class ClientManager
         return ['success' => true];
     }
 
+    /**
+     * Step 2: the link from the new mailbox applies the change, logs the account out everywhere else
+     * and tells the OLD address what happened.
+     */
     public function confirmEmailChange(string $token, array $translations): array {
         $row = $token !== '' ? $this->clientRepository->findByEmailToken($token) : null;
 
