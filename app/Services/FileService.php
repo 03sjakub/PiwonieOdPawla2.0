@@ -13,6 +13,10 @@ class FileService
 
     public function uploadGallery(array $files, string $slug): array
     {
+        if (!self::isSafeSlug($slug)) {
+            throw new \InvalidArgumentException('Unsafe product folder name.');
+        }
+
         $uploadDir = "Public/img/photos/" . $slug;
 
         if (!is_dir($uploadDir)) {
@@ -79,10 +83,15 @@ class FileService
     {
         $slug = $this->slugify($productName);
 
+        if (!self::isSafeSlug($slug)) {
+            throw new \InvalidArgumentException('Unsafe product folder name.');
+        }
+
         $dir = "Public/img/photos/" . $slug;
         $mini = "Public/img/thumbnails/" . $slug;
 
         foreach ($files as $file) {
+            $file = basename((string) $file);
             $this->safeDelete($dir . "/" . $file);
             $this->safeDelete($mini . "/" . $file);
         }
@@ -151,17 +160,32 @@ class FileService
 
     public function slugify(string $text): string
     {
-        $text = mb_strtolower($text, 'UTF-8');
+        if (class_exists(\Transliterator::class)) {
+            $converted = \Transliterator::create('Any-Latin; Latin-ASCII; Lower()')?->transliterate($text);
+            $text = is_string($converted) ? $converted : $text;
+        }
 
-        $text = iconv('UTF-8', 'ASCII//TRANSLIT', $text);
+        $text = strtr(mb_strtolower($text, 'UTF-8'), [
+            'ą' => 'a', 'ć' => 'c', 'ę' => 'e', 'ł' => 'l', 'ń' => 'n',
+            'ó' => 'o', 'ś' => 's', 'ź' => 'z', 'ż' => 'z',
+        ]);
         $text = preg_replace('/[^a-z0-9]+/', '_', $text);
         $text = trim($text, '_');
 
-        return $text;
+        return $text !== '' ? $text : 'produkt';
+    }
+
+    public static function isSafeSlug(string $slug): bool
+    {
+        return preg_match('/^[a-z0-9_]+$/', $slug) === 1;
     }
 
     public function deleteProductFolder(string $slug): void
     {
+        if (!self::isSafeSlug($slug)) {
+            throw new \InvalidArgumentException('Unsafe product folder name.');
+        }
+
         $this->deleteDirectory("Public/img/photos/" . $slug);
         $this->deleteDirectory("Public/img/thumbnails/" . $slug);
     }

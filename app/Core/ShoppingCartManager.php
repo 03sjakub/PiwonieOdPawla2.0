@@ -22,6 +22,8 @@ class ShoppingCartManager
 
         $komunikaty = [];
 
+        $includeHidden = (int) ($_SESSION['user']['userStatus'] ?? 0) >= 2;
+
         foreach ($cart['items'] ?? [] as $produkt) {
 
             $id = (int)($produkt['peonyId'] ?? 0);
@@ -31,7 +33,7 @@ class ShoppingCartManager
                 continue;
             }
 
-            $dane = $this->storageRepository->getCartProduct($id);
+            $dane = $this->storageRepository->getCartProduct($id, $includeHidden);
             $nazwa = $dane['peonyName'] ?? ($produkt['title'] ?? '');
             $iloscDostepna = (int)($dane['quantity'] ?? 0);
 

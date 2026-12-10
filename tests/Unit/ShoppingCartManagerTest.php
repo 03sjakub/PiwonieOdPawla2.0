@@ -15,9 +15,15 @@ class ShoppingCartManagerTest extends TestCase
             {
             }
 
-            public function getCartProduct(int $peonyId): ?array
+            public function getCartProduct(int $peonyId, bool $includeHidden = false): ?array
             {
-                return $this->products[$peonyId] ?? null;
+                $product = $this->products[$peonyId] ?? null;
+
+                if ($product && !$includeHidden && ($product['visibility'] ?? 1) == 0) {
+                    return null;
+                }
+
+                return $product;
             }
         };
 
@@ -160,5 +166,58 @@ class ShoppingCartManagerTest extends TestCase
 
         $this->assertSame(['items' => [], 'totalPricePLN' => 0, 'totalPriceEUR' => 0], $result['cart']);
         $this->assertSame([], $result['messages']);
+    }
+
+    public function testHiddenProductIsRejectedForGuest(): void
+    {
+        $_SESSION['user'] = ['userStatus' => 0];
+        $cart = ['items' => [$this->item(7, 1)]];
+
+        $result = $this->manager([
+            7 => $this->product(7, 40, 120, 28) + ['visibility' => 0],
+        ])->validateCart($cart, ['cart' => ['productUnavailable' => '%s']]);
+
+        $this->assertCount(0, $result['cart']['items']);
+        $this->assertNotEmpty($result['messages']);
+    }
+
+    public function testHiddenProductIsAllowedForAdmin(): void
+    {
+        $_SESSION['user'] = ['userStatus' => 2];
+        $cart = ['items' => [$this->item(7, 1)]];
+
+        $result = $this->manager([
+            7 => $this->product(7, 40, 120, 28) + ['visibility' => 0],
+        ])->validateCart($cart, ['cart' => ['productUnavailable' => '%s']]);
+
+        $_SESSION['user'] = [];
+        $this->assertCount(1, $result['cart']['items']);
+    }
+
+    public function testRepositoryQueriesFilterHiddenProductsUnlessAdmin(): void
+    {
+        $repository = new class extends StorageRepository {
+            public array $queries = [];
+
+            public function __construct()
+            {
+            }
+
+            protected function selectOne(string $sql, array $params = [], ?string $types = null): ?array
+            {
+                $this->queries[] = $sql;
+                return null;
+            }
+        };
+
+        $repository->getCartProduct(7);
+        $repository->getProductbySlug('ukryta');
+        $repository->getCartProduct(7, true);
+        $repository->getProductbySlug('ukryta', true);
+
+        $this->assertStringContainsString('s.visibility = 1', $repository->queries[0]);
+        $this->assertStringContainsString('visibility = 1', $repository->queries[1]);
+        $this->assertFalse(str_contains($repository->queries[2], 'visibility'));
+        $this->assertFalse(str_contains($repository->queries[3], 'visibility'));
     }
 }

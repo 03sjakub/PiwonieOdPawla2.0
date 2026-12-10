@@ -85,7 +85,7 @@ foreach ($products as $product) {
         $productsHTML .= "<a href=" . url_with_params('edytujProdukt', ['id' => $product['peonyId']]) . " class='edit-button'>Edytuj</a>";
         $productsHTML .= "<form method='post' action='usunProdukt' data-confirm='Czy na pewno chcesz usunąć ten produkt?'>";
         $productsHTML .= "<input type='hidden' name='product_id' value='{$product['peonyId']}'>";
-        $productsHTML .= "<input type='hidden' name='peonyName' value='{$product['peonyName']}'>";
+        $productsHTML .= "<input type='hidden' name='peonyName' value='{$productName}'>";
         $productsHTML .= "<button type='submit' class='delete-button'>Usuń</button>";
         $productsHTML .= "</form>";
         $productsHTML .= "</div>";

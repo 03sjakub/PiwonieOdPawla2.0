@@ -12,8 +12,9 @@
             <div class="thumbnails-container">';
     foreach ($images as $image) {
         $payload .= '<a href="#" class="gallery-item" data-image="'. asset('Public/img/photos/' . $product['slug'] . '/' . $image['filename']) .'">
-                                    <img src="'. asset('Public/img/thumbnails/' . $product['slug'] . '/' . $image['filename']) .'" alt="' . $product["peonyName"] . '" class="gallery-thumb">
-                                </a>';
+                        <img src="'. asset('Public/img/thumbnails/' . $product['slug'] . '/' . $image['filename']) .'" alt="' .
+                        htmlspecialchars($product["peonyName"], ENT_QUOTES, 'UTF-8') . '" class="gallery-thumb">                                
+                    </a>';
     }
     $payload .= ' </div>
              <button id="next-thumbs">›</button>
@@ -27,7 +28,7 @@
 
     $variant = $product["peonyVariant"];
 
-$payload .= '   <h1>' . $product["peonyName"] . '</h1>
+$payload .= '   <h1>' . htmlspecialchars($product["peonyName"], ENT_QUOTES, 'UTF-8') . '</h1>
         <p><strong>'.$translations['product']['price_per_piece'].':</strong> ' . $productPrice . ' ' . $_SESSION['user']['currency'] . '</p>      
         <p><strong>'.$translations['product']['estimated_length'].':</strong> ' . $product["peonyHeight"] . ' cm</p>
         <p><strong>'.$translations['product']['variety_type'].':</strong> ' . $translations['product'][$variant] . '</p>

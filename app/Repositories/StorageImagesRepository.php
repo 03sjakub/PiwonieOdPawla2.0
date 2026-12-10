@@ -22,16 +22,16 @@ class StorageImagesRepository extends BaseRepository
         return $this->select("SELECT * FROM storageimages WHERE peonyId = ? ORDER BY position ASC", [$peonyId]);
     }
 
-    public function getImageById(int $id): ?array {
-        return $this->selectOne("SELECT * FROM storageimages WHERE id = ?", [$id]);
+    public function getImageById(int $id, int $peonyId): ?array {
+        return $this->selectOne("SELECT * FROM storageimages WHERE id = ? AND peonyId = ?", [$id, $peonyId]);
     }
 
     public function getFirstImage(int $peonyId): ?array {
         return $this->selectOne("SELECT * FROM storageimages WHERE peonyId = ? AND position = 0", [$peonyId]);
     }
 
-    public function setMain(int $imageId): void {
-        $this->updateQuery("UPDATE storageimages SET isMain = 1 WHERE id = ?", [$imageId]);
+    public function setMain(int $imageId, int $peonyId): void {
+        $this->updateQuery("UPDATE storageimages SET isMain = 1 WHERE id = ? AND peonyId = ?", [$imageId, $peonyId]);
     }
 
     public function unSetMain(int $peonyId): void {
@@ -40,8 +40,8 @@ class StorageImagesRepository extends BaseRepository
                                 WHERE peonyId = ? AND isMain = 1", [$peonyId]);
     }
 
-    public function deleteOneImage(int $imageId): void {
-        $this->deleteQuery("DELETE FROM storageimages WHERE id = ?", [$imageId]);
+    public function deleteOneImage(int $imageId, int $peonyId): void {
+        $this->deleteQuery("DELETE FROM storageimages WHERE id = ? AND peonyId = ?", [$imageId, $peonyId]);
     }
 
     public function reorderPositions(int $productId): void
