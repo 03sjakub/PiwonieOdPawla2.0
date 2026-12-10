@@ -56,7 +56,19 @@ if (PHP_SAPI !== 'cli' && !headers_sent()) {
     header('X-Frame-Options: SAMEORIGIN');
     header('Referrer-Policy: strict-origin-when-cross-origin');
     header('Permissions-Policy: camera=(), microphone=(), usb=(), payment=()');
-    header("Content-Security-Policy: script-src 'nonce-" . CSP_NONCE . "' 'strict-dynamic' https: 'unsafe-inline'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'");
+    header('Content-Security-Policy: ' . implode('; ', [
+            "default-src 'self'",
+            "script-src 'nonce-" . CSP_NONCE . "' 'strict-dynamic' https: 'unsafe-inline'",
+            "style-src 'self' 'unsafe-inline' https://furgonetka.pl https://*.furgonetka.pl",
+            "img-src 'self' data: blob: https:",
+            "font-src 'self' data: https://furgonetka.pl https://*.furgonetka.pl",
+            "connect-src 'self' https://*.facebook.com https://*.facebook.net https://furgonetka.pl https://*.furgonetka.pl",
+            "frame-src https://*.facebook.com https://furgonetka.pl https://*.furgonetka.pl",
+            "object-src 'none'",
+            "base-uri 'self'",
+            "form-action 'self'",
+            "frame-ancestors 'self'",
+        ]));
 
     $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
@@ -83,6 +95,16 @@ define('BASE_URL', rtrim(str_replace('index.php', '', $_SERVER['SCRIPT_NAME']), 
 
 function asset(string $path): string {
     return BASE_URL . '/' . ltrim($path, '/');
+}
+
+function current_path_for_form(): string {
+    $uri = (string) ($_SERVER['REQUEST_URI'] ?? '/');
+    $path = (string) (parse_url($uri, PHP_URL_PATH) ?? '/');
+    $query = parse_url($uri, PHP_URL_QUERY);
+
+    $path = '/' . ltrim(str_replace('\\', '/', $path), '/');
+
+    return $path . ($query !== null && $query !== false && $query !== '' ? '?' . $query : '');
 }
 
 function url($path = '') {

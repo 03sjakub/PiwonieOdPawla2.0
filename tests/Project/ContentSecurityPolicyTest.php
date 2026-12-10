@@ -72,4 +72,26 @@ class ContentSecurityPolicyTest extends TestCase
 
         $this->assertSame([], $found, 'Script tags without nonce: ' . implode(', ', $found));
     }
+
+    public function testPolicyRestrictsFormTargetsAndDefaults(): void
+    {
+        $config = file_get_contents(dirname(__DIR__, 2) . '/configure.php');
+
+        $this->assertStringContainsString("\"default-src 'self'\"", $config);
+        $this->assertStringContainsString("\"form-action 'self'\"", $config);
+        $this->assertStringContainsString("\"object-src 'none'\"", $config);
+    }
+
+    public function testFormActionsDoNotPrintRawRequestUri(): void
+    {
+        $found = [];
+
+        foreach (glob(dirname(__DIR__, 2) . '/Views/{,*/,*/*/}*.php', GLOB_BRACE) as $file) {
+            if (preg_match('/action=\"<\?=\s*\$_SERVER\[.REQUEST_URI.\]/', file_get_contents($file))) {
+                $found[] = basename($file);
+            }
+        }
+
+        $this->assertSame([], $found);
+    }
 }

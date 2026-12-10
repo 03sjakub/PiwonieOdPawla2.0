@@ -22,22 +22,36 @@ class BaseRepository
 
     private function prepareAndExecute(string $sql, array $params = [], ?string $types = null): mysqli_stmt
     {
-        $stmt = $this->connection->prepare($sql);
+        try {
+            $stmt = $this->connection->prepare($sql);
 
-        if (!$stmt) {
-            throw new Exception("Prepare failed: " . $this->connection->error . " | SQL: " . $sql);
-        }
+            if (!$stmt) {
+                $this->fail('prepare', $this->connection->error, $sql);
+            }
 
-        if (!empty($params)) {
-            $bindTypes = $types ?? $this->detectTypes($params);
-            $stmt->bind_param($bindTypes, ...$params);
-        }
+            if (!empty($params)) {
+                $bindTypes = $types ?? $this->detectTypes($params);
+                $stmt->bind_param($bindTypes, ...$params);
+            }
 
-        if (!$stmt->execute()) {
-            throw new Exception("Execute failed: " . $stmt->error . " | SQL: " . $sql);
+            if (!$stmt->execute()) {
+                $this->fail('execute', $stmt->error, $sql);
+            }
+        } catch (\mysqli_sql_exception $e) {
+            $this->fail('query', $e->getMessage(), $sql);
         }
 
         return $stmt;
+    }
+
+    private function fail(string $stage, string $error, string $sql): never
+    {
+        $reference = bin2hex(random_bytes(4));
+        $compactSql = trim((string) preg_replace('/\s+/', ' ', $sql));
+
+        error_log("Database {$stage} failed [{$reference}]: {$error} | SQL: {$compactSql}");
+
+        throw new Exception("Błąd bazy danych (kod {$reference}).");
     }
 
     private function detectTypes(array $params): string
