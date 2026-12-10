@@ -125,11 +125,27 @@ class ClientRepository extends BaseRepository
         return $this->updateQuery($sql, $client->toPasswordResetArray());
     }
 
-    public function updateEmailById(int $userId, string $email): bool {
-        $sql = "UPDATE clients SET email = ?, resetToken = NULL, tokenExpires = NULL WHERE id = ?";
-        return $this->updateQuery($sql, [$email, $userId]);
+    public function savePendingEmail(int $userId, string $email, string $token, int $validMinutes): bool {
+        $sql = "UPDATE clients SET pendingEmail = ?, emailToken = ?, emailTokenExpires = NOW() + INTERVAL ? MINUTE WHERE id = ?";
+        return (bool) $this->updateQuery($sql, [$email, hash('sha256', $token), $validMinutes, $userId]);
     }
 
+    public function findByEmailToken(string $token): ?array {
+        return $this->selectOne(
+            "SELECT id, email, pendingEmail FROM clients WHERE emailToken = ? AND emailTokenExpires > NOW() AND pendingEmail IS NOT NULL",
+            [hash('sha256', $token)]
+        );
+    }
+
+    public function confirmPendingEmail(int $userId): bool {
+        $sql = "UPDATE clients SET email = pendingEmail, pendingEmail = NULL, emailToken = NULL, emailTokenExpires = NULL,
+                resetToken = NULL, tokenExpires = NULL WHERE id = ? AND pendingEmail IS NOT NULL";
+        return (bool) $this->updateQuery($sql, [$userId]);
+    }
+
+    public function clearPendingEmail(int $userId): bool {
+        return (bool) $this->updateQuery("UPDATE clients SET pendingEmail = NULL, emailToken = NULL, emailTokenExpires = NULL WHERE id = ?", [$userId]);
+    }
     public function updatePasswordById(string $password, int $userId): bool {
         $sql = "UPDATE clients SET password = ?, resetToken = NULL, tokenExpires = NULL WHERE id = ?";
 

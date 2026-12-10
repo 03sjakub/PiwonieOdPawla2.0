@@ -68,12 +68,12 @@ function daneForm($client, $translations, $countries, $isGoogle) {
             </div>
                 
             <div class="form-group full-width">
-                <button type="submit" name="edit" class="light-button">
+                <button type="submit" name="edit" class="dark-button">
                     ' . $translations['account']['button_edit_data'] . '
                 </button>
             
                 ' . (empty($isGoogle) ? '
-                <button type="submit" name="editemail" class="dark-button">
+                <button type="submit" name="editemail" class="light-button">
                     ' . $translations['account']['button_edit_email'] . '
                 </button>
                 <button type="submit" name="editpassword" class="dark-button">

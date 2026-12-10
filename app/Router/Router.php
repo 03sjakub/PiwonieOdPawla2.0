@@ -41,6 +41,7 @@ class Router
             'historiaZamowien' => \App\Controllers\UserController::class,
             'szczegolyZamowienia' => \App\Controllers\UserController::class,
             'generujPdf' => \App\Controllers\UserController::class,
+            'potwierdzEmail' => \App\Controllers\UserController::class,
 
             // ORDER
             'zamowienie' => \App\Controllers\OrderController::class,

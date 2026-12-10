@@ -19,6 +19,18 @@ window.messages = {
         pl: 'Adres e-mail został zmieniony!',
         en: 'Email address has been changed!'
     },
+    emailConfirmSent: {
+        pl: 'Wysłaliśmy link na nowy adres. Adres zmieni się po jego kliknięciu (link ważny 1 godzinę).',
+        en: 'We sent a link to the new address. The address changes once you click it (valid for 1 hour).'
+    },
+    sameEmail: {
+        pl: 'To jest Twój obecny adres e-mail.',
+        en: 'This is already your email address.'
+    },
+    tooManyPasswordAttempts: {
+        pl: 'Zbyt wiele błędnych haseł. Spróbuj ponownie za 15 minut.',
+        en: 'Too many wrong passwords. Please try again in 15 minutes.'
+    },
     emailTaken: {
         pl: 'Ten adres e-mail jest już używany.',
         en: 'This email address is already in use.'
@@ -124,7 +136,8 @@ document.addEventListener("DOMContentLoaded", function() {
         if (window[key]) {
             const message = window.messages[key][language] || window.messages[key].pl;
 
-            const successKeys = ['aktualizacjadanychT', 'passwordconfirm', 'emailChanged', 'createAccountT', 'sendMail', 'productDeleted', "noOrdersToPrint", 'customerUpdated'];
+            const successKeys = ['aktualizacjadanychT', 'passwordconfirm', 'emailChanged', 'emailConfirmSent',
+                                'createAccountT', 'sendMail', 'productDeleted', "noOrdersToPrint", 'customerUpdated'];
             const isSuccess = successKeys.includes(key);
             const bgColor = isSuccess
                 ? 'linear-gradient(to right,rgb(4, 122, 0), rgb(25, 202, 19))'

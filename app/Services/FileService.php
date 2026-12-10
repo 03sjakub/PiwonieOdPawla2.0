@@ -25,54 +25,60 @@ class FileService
 
         $images = [];
 
-        // MAIN IMAGE
-        if (isset($files['mainImage']) && is_uploaded_file($files['mainImage']['tmp_name'])) {
+        try {
+            // MAIN IMAGE
+            if (isset($files['mainImage']) && is_uploaded_file($files['mainImage']['tmp_name'])) {
 
-            $mainFile = $this->storeImage(
-                $files['mainImage'],
-                $uploadDir,
-                "_main",
-                $slug
-            );
-
-            $images[] = [
-                'filename' => $mainFile,
-            ];
-
-            $this->imageService->createThumbnail(
-                $uploadDir . "/" . $mainFile,
-                "Public/img/thumbnails/" . $slug,
-                $mainFile
-            );
-        }
-
-        // GALLERY IMAGES
-        if (!empty($files['galleryImages']['tmp_name'][0])) {
-
-            foreach ($files['galleryImages']['tmp_name'] as $i => $tmp) {
-
-                $fileData = [
-                    'tmp_name' => $tmp,
-                    'name' => $files['galleryImages']['name'][$i]
-                ];
-
-                $fileName = $this->storeImage(
-                    $fileData,
+                $mainFile = $this->storeImage(
+                    $files['mainImage'],
                     $uploadDir,
-                    null,
+                    "_main",
                     $slug
                 );
 
                 $images[] = [
-                    'filename' => $fileName,
+                    'filename' => $mainFile,
                 ];
 
                 $this->imageService->createThumbnail(
-                    $uploadDir . "/" . $fileName,
+                    $uploadDir . "/" . $mainFile,
                     "Public/img/thumbnails/" . $slug,
-                    $fileName
+                    $mainFile
                 );
             }
+
+            // GALLERY IMAGES
+            if (!empty($files['galleryImages']['tmp_name'][0])) {
+
+                foreach ($files['galleryImages']['tmp_name'] as $i => $tmp) {
+
+                    $fileData = [
+                        'tmp_name' => $tmp,
+                        'name' => $files['galleryImages']['name'][$i]
+                    ];
+
+                    $fileName = $this->storeImage(
+                        $fileData,
+                        $uploadDir,
+                        null,
+                        $slug
+                    );
+
+                    $images[] = [
+                        'filename' => $fileName,
+                    ];
+
+                    $this->imageService->createThumbnail(
+                        $uploadDir . "/" . $fileName,
+                        "Public/img/thumbnails/" . $slug,
+                        $fileName
+                    );
+                }
+            }
+        } catch (\Throwable $e) {
+            // Do not leave the files of a half-finished upload behind.
+            $this->deleteProductFiles($slug, array_column($images, 'filename'));
+            throw $e;
         }
 
         return $images;
@@ -103,7 +109,8 @@ class FileService
 
         $extension = $this->getExtensionFromMime($file['tmp_name']);
 
-        $unique = uniqid();
+        // Random, not time-based: a hidden product's photo address cannot be guessed.
+        $unique = bin2hex(random_bytes(12));
 
         $base = $slug ? $slug . "_" : "";
 
@@ -117,7 +124,12 @@ class FileService
             throw new \Exception("Upload failed");
         }
 
-        $this->imageService->limitSize($path);
+        try {
+            $this->imageService->limitSize($path);
+        } catch (\Throwable $e) {
+            $this->safeDelete($path);
+            throw $e;
+        }
 
         return $fileName;
     }

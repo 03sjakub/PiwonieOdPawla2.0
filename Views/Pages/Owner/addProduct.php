@@ -11,7 +11,7 @@ $payload .= '
 
     <div class="form-group">
         <label for="name">Nazwa produktu:</label>
-        <input type="text" id="name" name="name" required>
+         <input type="text" id="name" name="name" maxlength="40" required>
     </div>
 
     <div class="form-group">

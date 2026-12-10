@@ -125,7 +125,7 @@ class MainController extends BaseController
         if(isset($_SESSION['app']['error'])) {
             $errorMessage = json_encode(
                 (string) ($_SESSION['app']['errorMessage'] ?? ''),
-                JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE
+                JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
             );
 
             $this->page->assets()->addJsInline("

@@ -47,6 +47,9 @@ class UserController extends BaseController
             case 'generujPdf':
                 $this->showPdf();
                 break;
+            case 'potwierdzEmail':
+                $this->confirmEmail();
+                break;
         }
     }
 
@@ -73,6 +76,12 @@ class UserController extends BaseController
         $this->page->assets()->loadJs('Public/js/passwordChangeValidation.js');
 
         $formType = 'view';
+
+        if (!empty($_SESSION['app']['emailChanged'])) {
+            $this->page->assets()->addJsInline('window.emailChanged = true;');
+            unset($_SESSION['app']['emailChanged']);
+        }
+
         if($_SERVER['REQUEST_METHOD'] === 'POST') {
             if(isset($_POST['edit'])) {
                 $formType = 'edit';
@@ -97,17 +106,19 @@ class UserController extends BaseController
                 $resultEmail = $this->clientManager->changeEmail(
                     $userId,
                     is_string($_POST['newEmail'] ?? null) ? $_POST['newEmail'] : '',
-                    is_string($_POST['password'] ?? null) ? $_POST['password'] : ''
+                    is_string($_POST['password'] ?? null) ? $_POST['password'] : '',
+                    $this->langManager->getTranslations()
                 );
 
                 if ($resultEmail['success']) {
-                    $client = $this->clientManager->getLoggedClient($userId);
-                    $this->page->assets()->addJsInline('window.emailChanged = true;');
+                    $this->page->assets()->addJsInline('window.emailConfirmSent = true;');
                     $formType = 'view';
                 } else {
                     $flag = match ($resultEmail['error']) {
                         'wrongPassword' => 'wrongPassword',
+                        'tooManyAttempts' => 'tooManyPasswordAttempts',
                         'emailExists' => 'emailTaken',
+                        'sameEmail' => 'sameEmail',
                         default => 'invalidEmail',
                     };
                     $this->page->assets()->addJsInline('window.' . $flag . ' = true;');
@@ -129,6 +140,9 @@ class UserController extends BaseController
                         case 'wrongOldPassword':
                             $this->page->assets()->addJsInline('window.wrongPassword = true;');
                             break;
+                        case 'tooManyAttempts':
+                            $this->page->assets()->addJsInline('window.tooManyPasswordAttempts = true;');
+                            break;
                         case 'passwordMismatch':
                             $this->page->assets()->addJsInline('window.diffrentpassword = true;');
                             break;
@@ -147,6 +161,22 @@ class UserController extends BaseController
         $this->page->setTitleKey("account.title");
 
         $this->render("Pages/User/account.php", compact('formType', 'client', 'countries', 'isGoogle'));
+    }
+
+    private function confirmEmail(): void {
+        $token = is_string($_GET['token'] ?? null) ? $_GET['token'] : '';
+        $result = $this->clientManager->confirmEmailChange($token, $this->langManager->getTranslations());
+
+        if (!$result['success']) {
+            redirect('logowanie', [$result['error'] === 'emailExists' ? 'emailTaken' : 'wrongLink' => 1]);
+        }
+
+        if ((int) ($_SESSION['user']['userId'] ?? 0) === $result['userId']) {
+            $_SESSION['app']['emailChanged'] = true;
+            redirect('konto');
+        }
+
+        redirect('logowanie', ['emailChanged' => 1]);
     }
 
     private function showOrderHistory() {

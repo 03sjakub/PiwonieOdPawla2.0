@@ -25,6 +25,9 @@ class Client extends BaseEntity
     private \DateTime $date;
     private ?string $resetToken;
     private ?\DateTime $tokenExpires  = null;
+    private ?string $pendingEmail = null;
+    private ?string $emailToken = null;
+    private ?\DateTime $emailTokenExpires = null;
 
     public function __construct(array $data = [])
     {

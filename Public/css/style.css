@@ -239,6 +239,24 @@ select[data-choices] {
     box-sizing: border-box;
 }
 
+.nav-post-form {
+    margin: 0;
+}
+
+.nav-post-button {
+    display: block;
+    width: 100%;
+    padding: 10px 40px;
+    margin: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: #740000;
+    text-align: inherit;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
 .nav li.active {
     background-color: #ecd7be;
 }

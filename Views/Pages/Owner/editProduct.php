@@ -13,6 +13,8 @@ $payload = '
                 type="text"
                 id="peonyName"
                 name="peonyName"
+                maxlength="40"
+                required
                 value="' . htmlspecialchars($product['peonyName']) . '"
             >
         </div>
