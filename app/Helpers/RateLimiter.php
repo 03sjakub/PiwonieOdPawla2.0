@@ -30,6 +30,35 @@ class RateLimiter
         }
     }
 
+    public function reserve(string $key, int $maxAttempts, int $decaySeconds): bool
+    {
+        $allowed = true;
+
+        $this->withFile($key, function (array $hits) use ($maxAttempts, $decaySeconds, &$allowed): array {
+            $hits = $this->filterRecent($hits, $decaySeconds);
+
+            if (count($hits) >= $maxAttempts) {
+                $allowed = false;
+                return $hits;
+            }
+
+            $hits[] = time();
+
+            return $hits;
+        });
+
+        return $allowed;
+    }
+
+    public function release(string $key): void
+    {
+        $this->withFile($key, function (array $hits): array {
+            array_pop($hits);
+
+            return $hits;
+        });
+    }
+
     public function clear(string $key): void
     {
         $path = $this->path($key);

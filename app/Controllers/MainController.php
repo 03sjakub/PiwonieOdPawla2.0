@@ -247,7 +247,7 @@ class MainController extends BaseController
         $isAdmin = ($_SESSION['user']['userStatus'] ?? 0) >= 2;
         $orderKey = 'order-ip:' . RateLimiter::clientIp();
 
-        if (!$isAdmin && $this->rateLimiter->tooManyAttempts($orderKey, self::ORDER_MAX_PER_HOUR, 3600)) {
+        if (!$isAdmin && !$this->rateLimiter->reserve($orderKey, self::ORDER_MAX_PER_HOUR, 3600)) {
             $_SESSION['app']['orderLimit'] = true;
             redirect('podsumowanie');
         }
@@ -255,11 +255,11 @@ class MainController extends BaseController
         $result = $this->orderManager->createOrder($_SESSION);
 
         if (!$result['success']) {
-            redirect('glowna');
-        }
+            if (!$isAdmin) {
+                $this->rateLimiter->release($orderKey);
+            }
 
-        if (!$isAdmin) {
-            $this->rateLimiter->hit($orderKey, 3600);
+            redirect('glowna');
         }
 
         $app = $_SESSION['app'];

@@ -75,4 +75,57 @@ class RateLimiterTest extends TestCase
 
         $this->assertFalse($this->limiter->tooManyAttempts('login:jan', 5, 900));
     }
+    public function testReserveCountsTheAttemptAndStopsAtTheLimit(): void
+    {
+        for ($i = 0; $i < 5; $i++) {
+            $this->assertTrue($this->limiter->reserve('order-ip:1.2.3.4', 5, 3600));
+        }
+
+        $this->assertFalse($this->limiter->reserve('order-ip:1.2.3.4', 5, 3600));
+        $this->assertTrue($this->limiter->tooManyAttempts('order-ip:1.2.3.4', 5, 3600));
+    }
+
+    public function testReleaseGivesBackOneAttempt(): void
+    {
+        for ($i = 0; $i < 5; $i++) {
+            $this->limiter->reserve('register-ip:1.2.3.4', 5, 3600);
+        }
+
+        $this->limiter->release('register-ip:1.2.3.4');
+
+        $this->assertTrue($this->limiter->reserve('register-ip:1.2.3.4', 5, 3600));
+        $this->assertFalse($this->limiter->reserve('register-ip:1.2.3.4', 5, 3600));
+    }
+
+    public function testSimultaneousRequestsCannotGoOverTheLimit(): void
+    {
+        if (!function_exists('proc_open')) {
+            $this->markTestSkipped('proc_open is not available.');
+        }
+
+        $class = dirname(__DIR__, 2) . '/app/Helpers/RateLimiter.php';
+        $startAt = microtime(true) + 1.0;
+        $code = 'require ' . var_export($class, true) . ';'
+            . '$l = new App\Helpers\RateLimiter(' . var_export($this->dir, true) . ');'
+            . 'while (microtime(true) < ' . $startAt . ') { usleep(1000); }'
+            . 'echo $l->reserve("order-ip:race", 5, 3600) ? "1" : "0";';
+
+        $processes = [];
+
+        for ($i = 0; $i < 12; $i++) {
+            $process = proc_open([PHP_BINARY, '-r', $code], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+            $processes[] = [$process, $pipes];
+        }
+
+        $allowed = 0;
+
+        foreach ($processes as [$process, $pipes]) {
+            $allowed += (int) trim((string) stream_get_contents($pipes[1]));
+            fclose($pipes[1]);
+            fclose($pipes[2]);
+            proc_close($process);
+        }
+
+        $this->assertSame(5, $allowed);
+    }
 }

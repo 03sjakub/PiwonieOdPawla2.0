@@ -168,4 +168,16 @@ class ClientRegistrationTest extends TestCase
         $this->assertArrayHasKey('name', $result['errors']);
         $this->assertCount(0, $this->clients->rows);
     }
+
+    public function testFormErrorsDoNotUseUpTheRegistrationLimit(): void
+    {
+        $manager = $this->manager();
+
+        for ($i = 0; $i < ClientManager::REGISTER_IP_MAX + 2; $i++) {
+            $result = $manager->registerClient($this->form(['confirmPassword' => 'Different1']), $this->translations());
+            $this->assertArrayHasKey('passwordMismatch', $result['errors']);
+        }
+
+        $this->assertTrue($manager->registerClient($this->form(), $this->translations())['success']);
+    }
 }

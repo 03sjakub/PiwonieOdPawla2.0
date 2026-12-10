@@ -168,20 +168,20 @@ class ClientManager
 
     public function requestPasswordReset(string $email, array $translations): array
     {
-        $emailKey = 'reset:' . mb_strtolower($email);
+        $emailKey = 'reset:' . mb_strtolower(trim($email));
         $ipKey = 'reset-ip:' . RateLimiter::clientIp();
 
-        if (
-            $this->rateLimiter->tooManyAttempts($emailKey, self::RESET_MAX_MAILS, self::RESET_DECAY_SECONDS) ||
-            $this->rateLimiter->tooManyAttempts($ipKey, self::RESET_IP_MAX_MAILS, self::RESET_DECAY_SECONDS)
-        ) {
+        if (!$this->rateLimiter->reserve($ipKey, self::RESET_IP_MAX_MAILS, self::RESET_DECAY_SECONDS)) {
             return [
                 'success' => false
             ];
         }
 
-        $this->rateLimiter->hit($emailKey, self::RESET_DECAY_SECONDS);
-        $this->rateLimiter->hit($ipKey, self::RESET_DECAY_SECONDS);
+        if (!$this->rateLimiter->reserve($emailKey, self::RESET_MAX_MAILS, self::RESET_DECAY_SECONDS)) {
+            return [
+                'success' => false
+            ];
+        }
 
         $clientId = $this->clientRepository->findByEmail($email);
 
@@ -208,7 +208,7 @@ class ClientManager
             $this->mailManager->send(
                 'GooglePasswordMail',
                 $data,
-                $email,
+                $client->getEmail(),
                 $translations['googlePasswordMail']['title']
             );
 
@@ -220,7 +220,9 @@ class ClientManager
 
         $token = bin2hex(random_bytes(16));
 
-        $this->clientRepository->saveResetToken($email, $token, self::RESET_TOKEN_MINUTES);
+        // The token belongs to the account that was found, and the link goes only to the address stored
+        // for that account, never to what was typed (which may only look similar, e.g. 'gmáil').
+        $this->clientRepository->saveResetToken($client->getId(), $token, self::RESET_TOKEN_MINUTES);
 
         $reset_link = rtrim(env('APP_URL', ''), '/') . '/resetPassword?' . http_build_query(['token' => $token]);
 
@@ -232,7 +234,7 @@ class ClientManager
         $this->mailManager->send(
             'ResetPasswordMail',
             $data,
-            $email,
+            $client->getEmail(),
             $translations['resetPasswordMail']['title']
         );
 
@@ -286,7 +288,8 @@ class ClientManager
     public function registerClient(array $data, $translations): array {
         $registerKey = 'register-ip:' . RateLimiter::clientIp();
 
-        if ($this->rateLimiter->tooManyAttempts($registerKey, self::REGISTER_IP_MAX, self::REGISTER_DECAY_SECONDS)) {
+        // Taken before the checks below and given back if nothing is created (see RateLimiter::reserve).
+        if (!$this->rateLimiter->reserve($registerKey, self::REGISTER_IP_MAX, self::REGISTER_DECAY_SECONDS)) {
             return [
                 'success' => false,
                 'errors' => ['tooManyRegistrations' => true]
@@ -313,6 +316,8 @@ class ClientManager
         }
 
         if (!empty($errors)) {
+            $this->rateLimiter->release($registerKey);
+
             return [
                 'success' => false,
                 'errors' => $errors
@@ -325,8 +330,12 @@ class ClientManager
 
         $client = new Client(self::onlyFields($data, self::REGISTER_FIELDS));
 
-        $id = $this->clientRepository->insert($client);
-        $this->rateLimiter->hit($registerKey, self::REGISTER_DECAY_SECONDS);
+        try {
+            $id = $this->clientRepository->insert($client);
+        } catch (\Throwable $e) {
+            $this->rateLimiter->release($registerKey);
+            throw $e;
+        }
 
         $mailData = [
             'login' => $client->getLogin(),
