@@ -24,7 +24,6 @@ class PasswordResetRequestTest extends TestCase
             {
             }
 
-            // Stands in for the database collation, which treats 'gmáil' and 'gmail' as equal.
             public function findByEmail(string $email): ?int
             {
                 $folded = strtr(mb_strtolower(trim($email)), ['á' => 'a']);

@@ -58,28 +58,34 @@ class ClientManager
     }
 
     public function login(string $login, string $password): ?Client {
-        $loginKey = 'login:' . mb_strtolower(trim($login));
         $ipKey = 'login-ip:' . RateLimiter::clientIp();
 
-        if (!$this->rateLimiter->reserve($loginKey, self::LOGIN_MAX_ATTEMPTS, self::LOGIN_DECAY_SECONDS)) {
-            $_SESSION['app']['loginError'] = 'blocked';
-            return null;
-        }
-
         if (!$this->rateLimiter->reserve($ipKey, self::LOGIN_IP_MAX_ATTEMPTS, self::LOGIN_DECAY_SECONDS)) {
-            $this->rateLimiter->release($loginKey);
             $_SESSION['app']['loginError'] = 'blocked';
             return null;
         }
 
         $client = $this->clientRepository->findByLogin($login);
 
-        if (!$client || !password_verify($password, (string) $client->getPassword())) {
+        if (!$client) {
             $_SESSION['app']['loginError'] = 'invalid';
             return null;
         }
 
-        $this->rateLimiter->clear($loginKey);
+        $accountKey = 'login-account:' . $client->getId();
+
+        if (!$this->rateLimiter->reserve($accountKey, self::LOGIN_MAX_ATTEMPTS, self::LOGIN_DECAY_SECONDS)) {
+            $this->rateLimiter->release($ipKey);
+            $_SESSION['app']['loginError'] = 'blocked';
+            return null;
+        }
+
+        if (!password_verify($password, (string) $client->getPassword())) {
+            $_SESSION['app']['loginError'] = 'invalid';
+            return null;
+        }
+
+        $this->rateLimiter->clear($accountKey);
         $this->rateLimiter->release($ipKey);
 
         unset($_SESSION['user']['isGoogle'], $_SESSION['googleRegister'], $_SESSION['after_google_login']);

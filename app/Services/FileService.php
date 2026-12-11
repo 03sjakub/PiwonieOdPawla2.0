@@ -76,7 +76,6 @@ class FileService
                 }
             }
         } catch (\Throwable $e) {
-            // Do not leave the files of a half-finished upload behind.
             $this->deleteProductFiles($slug, array_column($images, 'filename'));
             throw $e;
         }
@@ -109,7 +108,6 @@ class FileService
 
         $extension = $this->getExtensionFromMime($file['tmp_name']);
 
-        // Random, not time-based: a hidden product's photo address cannot be guessed.
         $unique = bin2hex(random_bytes(12));
 
         $base = $slug ? $slug . "_" : "";

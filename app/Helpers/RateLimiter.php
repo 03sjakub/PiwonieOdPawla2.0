@@ -11,30 +11,11 @@ class RateLimiter
         $this->dir = $dir ?? dirname(__DIR__, 2) . '/storage/ratelimit';
     }
 
-    public function tooManyAttempts(string $key, int $maxAttempts, int $decaySeconds): bool
-    {
-        return count($this->recentHits($key, $decaySeconds)) >= $maxAttempts;
-    }
-
-    public function hit(string $key, int $decaySeconds): void
-    {
-        $this->withFile($key, function (array $hits) use ($decaySeconds): array {
-            $hits = $this->filterRecent($hits, $decaySeconds);
-            $hits[] = time();
-
-            return $hits;
-        });
-
-        if (random_int(1, 100) === 1) {
-            $this->removeStaleFiles();
-        }
-    }
-
     public function reserve(string $key, int $maxAttempts, int $decaySeconds): bool
     {
         $allowed = true;
 
-        $this->withFile($key, function (array $hits) use ($maxAttempts, $decaySeconds, &$allowed): array {
+        $written = $this->withFile($key, function (array $hits) use ($maxAttempts, $decaySeconds, &$allowed): array {
             $hits = $this->filterRecent($hits, $decaySeconds);
 
             if (count($hits) >= $maxAttempts) {
@@ -46,6 +27,15 @@ class RateLimiter
 
             return $hits;
         });
+
+        if (!$written) {
+            error_log('RateLimiter: cannot write ' . $this->dir);
+            return false;
+        }
+
+        if (random_int(1, 100) === 1) {
+            $this->removeStaleFiles();
+        }
 
         return $allowed;
     }
@@ -73,19 +63,6 @@ class RateLimiter
         return $_SERVER['REMOTE_ADDR'] ?? 'unknown';
     }
 
-    private function recentHits(string $key, int $decaySeconds): array
-    {
-        $path = $this->path($key);
-
-        if (!is_file($path)) {
-            return [];
-        }
-
-        $hits = json_decode((string) @file_get_contents($path), true);
-
-        return $this->filterRecent(is_array($hits) ? $hits : [], $decaySeconds);
-    }
-
     private function filterRecent(array $hits, int $decaySeconds): array
     {
         $from = time() - $decaySeconds;
@@ -93,28 +70,32 @@ class RateLimiter
         return array_values(array_filter($hits, fn($time) => is_int($time) && $time > $from));
     }
 
-    private function withFile(string $key, callable $update): void
+    private function withFile(string $key, callable $update): bool
     {
-        if (!is_dir($this->dir) && !@mkdir($this->dir, 0775, true) && !is_dir($this->dir)) {
-            return;
+        if (!is_dir($this->dir) && !@mkdir($this->dir, 0755, true) && !is_dir($this->dir)) {
+            return false;
         }
 
         $handle = @fopen($this->path($key), 'c+');
 
         if (!$handle) {
-            return;
+            return false;
         }
 
         try {
-            flock($handle, LOCK_EX);
+            if (!flock($handle, LOCK_EX)) {
+                return false;
+            }
 
             $hits = json_decode((string) stream_get_contents($handle), true);
             $hits = $update(is_array($hits) ? $hits : []);
 
             ftruncate($handle, 0);
             rewind($handle);
-            fwrite($handle, json_encode($hits));
+            $ok = fwrite($handle, json_encode($hits)) !== false;
             fflush($handle);
+
+            return $ok;
         } finally {
             flock($handle, LOCK_UN);
             fclose($handle);

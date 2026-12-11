@@ -46,7 +46,6 @@ class FileServiceSlugTest extends TestCase
 
     public function testDeletingFolderWithEmptySlugThrows(): void
     {
-        // Run inside an empty temporary folder, so even a broken implementation cannot touch real photos.
         $previous = getcwd();
         $sandbox = sys_get_temp_dir() . '/piwpaw-slug-test-' . bin2hex(random_bytes(4));
         mkdir($sandbox . '/Public/img/photos/keep', 0777, true);

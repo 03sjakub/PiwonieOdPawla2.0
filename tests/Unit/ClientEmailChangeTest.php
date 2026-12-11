@@ -126,7 +126,6 @@ class ClientEmailChangeTest extends TestCase
             $manager->changeEmail(5, 'new@example.test', 'wrong', $this->translations());
         }
 
-        // Even the correct password is refused until the limit expires.
         $this->assertSame('tooManyAttempts', $manager->changeEmail(5, 'new@example.test', 'Secretpass1', $this->translations())['error']);
         $this->assertSame('tooManyAttempts', $manager->changePassword(5, 'Secretpass1', 'Newpass123', 'Newpass123')['error']);
     }

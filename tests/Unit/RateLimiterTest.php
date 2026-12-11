@@ -27,54 +27,80 @@ class RateLimiterTest extends TestCase
         }
     }
 
+    private function fill(string $key, int $count): void
+    {
+        for ($i = 0; $i < $count; $i++) {
+            $this->limiter->reserve($key, 1000, 900);
+        }
+    }
+
     public function testAllowsAttemptsBelowLimit(): void
     {
-        for ($i = 0; $i < 4; $i++) {
-            $this->limiter->hit('login:jan', 900);
-        }
+        $this->fill('login-account:7', 4);
 
-        $this->assertFalse($this->limiter->tooManyAttempts('login:jan', 5, 900));
+        $this->assertTrue($this->limiter->reserve('login-account:7', 5, 900));
     }
 
     public function testBlocksAfterLimit(): void
     {
-        for ($i = 0; $i < 5; $i++) {
-            $this->limiter->hit('login:jan', 900);
-        }
+        $this->fill('login-account:7', 5);
 
-        $this->assertTrue($this->limiter->tooManyAttempts('login:jan', 5, 900));
+        $this->assertFalse($this->limiter->reserve('login-account:7', 5, 900));
     }
 
     public function testKeysAreIndependent(): void
     {
-        for ($i = 0; $i < 5; $i++) {
-            $this->limiter->hit('login:jan', 900);
-        }
+        $this->fill('login-account:7', 5);
 
-        $this->assertFalse($this->limiter->tooManyAttempts('login:anna', 5, 900));
+        $this->assertTrue($this->limiter->reserve('login-account:8', 5, 900));
     }
 
     public function testClearResetsAttempts(): void
     {
-        for ($i = 0; $i < 5; $i++) {
-            $this->limiter->hit('login:jan', 900);
-        }
+        $this->fill('login-account:7', 5);
 
-        $this->limiter->clear('login:jan');
+        $this->limiter->clear('login-account:7');
 
-        $this->assertFalse($this->limiter->tooManyAttempts('login:jan', 5, 900));
+        $this->assertTrue($this->limiter->reserve('login-account:7', 5, 900));
     }
 
     public function testOldAttemptsExpire(): void
     {
-        mkdir($this->dir, 0775, true);
+        mkdir($this->dir, 0755, true);
         file_put_contents(
-            $this->dir . '/' . hash('sha256', 'login:jan') . '.json',
+            $this->dir . '/' . hash('sha256', 'login-account:7') . '.json',
             json_encode(array_fill(0, 5, time() - 1000))
         );
 
-        $this->assertFalse($this->limiter->tooManyAttempts('login:jan', 5, 900));
+        $this->assertTrue($this->limiter->reserve('login-account:7', 5, 900));
     }
+
+    public function testReserveRefusesWhenStorageIsNotWritable(): void
+    {
+        file_put_contents($this->dir, 'x');
+
+        try {
+            $limiter = new RateLimiter($this->dir . '/sub');
+            $this->assertFalse($limiter->reserve('login-ip:1.2.3.4', 5, 900));
+        } finally {
+            unlink($this->dir);
+        }
+    }
+
+    public function testStaleFilesAreRemovedByReserve(): void
+    {
+        mkdir($this->dir, 0755, true);
+        $stale = $this->dir . '/' . hash('sha256', 'login-account:99') . '.json';
+        file_put_contents($stale, '[]');
+        touch($stale, time() - 3 * 86400);
+
+        for ($i = 0; $i < 1000 && is_file($stale); $i++) {
+            $this->limiter->reserve('login-ip:1.2.3.4', 100000, 900);
+        }
+
+        $this->assertFalse(is_file($stale));
+    }
+
     public function testReserveCountsTheAttemptAndStopsAtTheLimit(): void
     {
         for ($i = 0; $i < 5; $i++) {
@@ -82,7 +108,6 @@ class RateLimiterTest extends TestCase
         }
 
         $this->assertFalse($this->limiter->reserve('order-ip:1.2.3.4', 5, 3600));
-        $this->assertTrue($this->limiter->tooManyAttempts('order-ip:1.2.3.4', 5, 3600));
     }
 
     public function testReleaseGivesBackOneAttempt(): void
