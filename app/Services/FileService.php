@@ -198,28 +198,10 @@ class FileService
             throw new \InvalidArgumentException('Unsafe product folder name.');
         }
 
-        $this->deleteDirectory("Public/img/photos/" . $slug);
-        $this->deleteDirectory("Public/img/thumbnails/" . $slug);
-    }
-
-    private function deleteDirectory(string $dir): void
-    {
-        if (!is_dir($dir)) {
-            return;
-        }
-
-        $files = array_diff(scandir($dir), ['.', '..']);
-
-        foreach ($files as $file) {
-            $path = $dir . '/' . $file;
-
-            if (is_dir($path)) {
-                $this->deleteDirectory($path);
-            } else {
-                unlink($path);
+        foreach (["Public/img/photos/" . $slug, "Public/img/thumbnails/" . $slug] as $dir) {
+            if (is_dir($dir) && count(array_diff(scandir($dir) ?: [], ['.', '..'])) === 0) {
+                @rmdir($dir);
             }
         }
-
-        rmdir($dir);
     }
 }

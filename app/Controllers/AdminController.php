@@ -552,11 +552,12 @@ class AdminController extends BaseController
         $id = (int)($_GET['id'] ?? 0);
 
         $result = $this->storageManager->getProductWithImages($id);
-        $product = $result['product'];
-        $slug = $product['slug'];
-        $images = $result['images'];
+        $product = $result['product'] ?? null;
 
         if (!$product) redirect('zamow');
+
+        $slug = $product['slug'];
+        $images = $result['images'];
 
         $message = '';
 

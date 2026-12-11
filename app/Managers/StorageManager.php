@@ -127,6 +127,7 @@ class StorageManager
         $this->db->begin_transaction();
 
         $images = [];
+        $filesToDelete = [];
 
         try {
             $this->storageRepository->updateProduct($productId, $data);
@@ -175,11 +176,6 @@ class StorageManager
 
             $this->db->commit();
 
-            // Files go only after the database change is saved; on an error above they stay.
-            if ($filesToDelete) {
-                $this->fileService->deleteProductFiles($slug, $filesToDelete);
-            }
-
         } catch (\Throwable $e) {
 
             $this->db->rollback();
@@ -193,10 +189,17 @@ class StorageManager
 
             throw $e;
         }
+
+        if ($filesToDelete) {
+            try {
+                $this->fileService->deleteProductFiles($slug, $filesToDelete);
+            } catch (\Throwable $e) {
+                error_log('Product ' . $productId . ': removing old photo files failed: ' . $e->getMessage());
+            }
+        }
     }
 
     private function uniqueSlug(string $base): string {
-        // Keep folder names short (the product name itself is limited to 40 characters).
         $base = rtrim(substr($base, 0, 60), '_') ?: 'produkt';
         $slug = $base;
         $suffix = 2;
@@ -225,16 +228,18 @@ class StorageManager
 
             $this->db->commit();
 
-            if (FileService::isSafeSlug($slug)) {
-                $this->fileService->deleteProductFiles($slug, array_column($images, 'filename'));
-
-                if (!$this->storageRepository->slugExists($slug)) {
-                    $this->fileService->deleteProductFolder($slug);
-                }
-            }
         } catch (\Throwable $e) {
             $this->db->rollback();
             throw $e;
+        }
+
+        if (FileService::isSafeSlug($slug)) {
+            try {
+                $this->fileService->deleteProductFiles($slug, array_column($images, 'filename'));
+                $this->fileService->deleteProductFolder($slug);
+            } catch (\Throwable $e) {
+                error_log('Product ' . $productId . ': removing photo files failed: ' . $e->getMessage());
+            }
         }
     }
 }
