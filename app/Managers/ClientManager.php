@@ -22,7 +22,8 @@ class ClientManager
     public const REGISTER_DECAY_SECONDS = 3600;
     public const RESET_TOKEN_MINUTES = 60;
     public const EMAIL_TOKEN_MINUTES = 60;
-    // Wrong current-password attempts on the account page (email or password change).
+    public const EMAIL_CHANGE_MAX_MAILS = 3;
+    public const EMAIL_CHANGE_DECAY_SECONDS = 3600;
     public const ACCOUNT_PASSWORD_MAX_ATTEMPTS = 5;
     public const ACCOUNT_PASSWORD_DECAY_SECONDS = 900;
     public const PROFILE_FIELDS = ['name', 'surname', 'email', 'country', 'city', 'street', 'houseNumber', 'apartmentNumber', 'zipCode', 'countryCode', 'phoneNumber'];
@@ -60,10 +61,13 @@ class ClientManager
         $loginKey = 'login:' . mb_strtolower(trim($login));
         $ipKey = 'login-ip:' . RateLimiter::clientIp();
 
-        if (
-            $this->rateLimiter->tooManyAttempts($loginKey, self::LOGIN_MAX_ATTEMPTS, self::LOGIN_DECAY_SECONDS) ||
-            $this->rateLimiter->tooManyAttempts($ipKey, self::LOGIN_IP_MAX_ATTEMPTS, self::LOGIN_DECAY_SECONDS)
-        ) {
+        if (!$this->rateLimiter->reserve($loginKey, self::LOGIN_MAX_ATTEMPTS, self::LOGIN_DECAY_SECONDS)) {
+            $_SESSION['app']['loginError'] = 'blocked';
+            return null;
+        }
+
+        if (!$this->rateLimiter->reserve($ipKey, self::LOGIN_IP_MAX_ATTEMPTS, self::LOGIN_DECAY_SECONDS)) {
+            $this->rateLimiter->release($loginKey);
             $_SESSION['app']['loginError'] = 'blocked';
             return null;
         }
@@ -71,13 +75,12 @@ class ClientManager
         $client = $this->clientRepository->findByLogin($login);
 
         if (!$client || !password_verify($password, (string) $client->getPassword())) {
-            $this->rateLimiter->hit($loginKey, self::LOGIN_DECAY_SECONDS);
-            $this->rateLimiter->hit($ipKey, self::LOGIN_DECAY_SECONDS);
             $_SESSION['app']['loginError'] = 'invalid';
             return null;
         }
 
         $this->rateLimiter->clear($loginKey);
+        $this->rateLimiter->release($ipKey);
 
         unset($_SESSION['user']['isGoogle'], $_SESSION['googleRegister'], $_SESSION['after_google_login']);
 
@@ -118,25 +121,20 @@ class ClientManager
         return $this->clientRepository->getAllUsers();
     }
 
-    /**
-     * Checks the current password on the account page, with a per-account attempt limit,
-     * so a stolen session cannot be used to guess the password.
-     * Returns null when correct, otherwise 'tooManyAttempts' or 'wrongPassword'.
-     */
     private function checkCurrentPassword(int $userId, string $password): ?string {
         $key = 'account-password:' . $userId;
 
-        if ($this->rateLimiter->tooManyAttempts($key, self::ACCOUNT_PASSWORD_MAX_ATTEMPTS, self::ACCOUNT_PASSWORD_DECAY_SECONDS)) {
+        if (!$this->rateLimiter->reserve($key, self::ACCOUNT_PASSWORD_MAX_ATTEMPTS, self::ACCOUNT_PASSWORD_DECAY_SECONDS)) {
             return 'tooManyAttempts';
         }
 
         $hash = $this->clientRepository->findPasswordById($userId);
 
-        // Google accounts have no password.
         if ($hash === null || !password_verify($password, $hash)) {
-            $this->rateLimiter->hit($key, self::ACCOUNT_PASSWORD_DECAY_SECONDS);
             return 'wrongPassword';
         }
+
+        $this->rateLimiter->release($key);
 
         return null;
     }
@@ -168,7 +166,6 @@ class ClientManager
 
     public function requestPasswordReset(string $email, array $translations): array
     {
-        $emailKey = 'reset:' . mb_strtolower(trim($email));
         $ipKey = 'reset-ip:' . RateLimiter::clientIp();
 
         if (!$this->rateLimiter->reserve($ipKey, self::RESET_IP_MAX_MAILS, self::RESET_DECAY_SECONDS)) {
@@ -177,23 +174,18 @@ class ClientManager
             ];
         }
 
-        if (!$this->rateLimiter->reserve($emailKey, self::RESET_MAX_MAILS, self::RESET_DECAY_SECONDS)) {
-            return [
-                'success' => false
-            ];
-        }
-
         $clientId = $this->clientRepository->findByEmail($email);
-
-        if (!$clientId) {
-            return [
-                'success' => false
-            ];
-        }
-
-        $client = $this->clientRepository->findById($clientId);
+        $client = $clientId ? $this->clientRepository->findById($clientId) : null;
 
         if (!$client) {
+            return [
+                'success' => false
+            ];
+        }
+
+        if (!$this->rateLimiter->reserve('reset-account:' . $client->getId(), self::RESET_MAX_MAILS, self::RESET_DECAY_SECONDS)) {
+            $this->rateLimiter->release($ipKey);
+
             return [
                 'success' => false
             ];
@@ -220,8 +212,6 @@ class ClientManager
 
         $token = bin2hex(random_bytes(16));
 
-        // The token belongs to the account that was found, and the link goes only to the address stored
-        // for that account, never to what was typed (which may only look similar, e.g. 'gmáil').
         $this->clientRepository->saveResetToken($client->getId(), $token, self::RESET_TOKEN_MINUTES);
 
         $reset_link = rtrim(env('APP_URL', ''), '/') . '/resetPassword?' . http_build_query(['token' => $token]);
@@ -288,7 +278,6 @@ class ClientManager
     public function registerClient(array $data, $translations): array {
         $registerKey = 'register-ip:' . RateLimiter::clientIp();
 
-        // Taken before the checks below and given back if nothing is created (see RateLimiter::reserve).
         if (!$this->rateLimiter->reserve($registerKey, self::REGISTER_IP_MAX, self::REGISTER_DECAY_SECONDS)) {
             return [
                 'success' => false,
@@ -455,10 +444,6 @@ class ClientManager
         return ['success' => true];
     }
 
-    /**
-     * Step 1: the current password is checked and a confirmation link is sent to the NEW address.
-     * Nothing changes until that link is opened (confirmEmailChange).
-     */
     public function changeEmail(int $userId, string $newEmail, string $password, array $translations): array {
         $newEmail = trim($newEmail);
 
@@ -478,6 +463,12 @@ class ClientManager
             return ['success' => false, 'error' => $existingId === $userId ? 'sameEmail' : 'emailExists'];
         }
 
+        if (!$this->rateLimiter->reserve('email-change:' . $userId, self::EMAIL_CHANGE_MAX_MAILS, self::EMAIL_CHANGE_DECAY_SECONDS)) {
+            return ['success' => false, 'error' => 'tooManyEmailChanges'];
+        }
+
+        $currentEmail = $this->clientRepository->accountDataFindById($userId)?->getEmail();
+
         $token = bin2hex(random_bytes(16));
         $this->clientRepository->savePendingEmail($userId, $newEmail, $token, self::EMAIL_TOKEN_MINUTES);
 
@@ -490,13 +481,28 @@ class ClientManager
             $translations['emailChangeMail']['confirm_title']
         );
 
+        if ($currentEmail) {
+            try {
+                $this->mailManager->send(
+                    'EmailChangeRequestedMail',
+                    ['newEmail' => $newEmail, 'translations' => $translations],
+                    $currentEmail,
+                    $translations['emailChangeMail']['request_title']
+                );
+            } catch (\Throwable $e) {
+                error_log('Email change request notice to the current address failed: ' . $e->getMessage());
+            }
+        }
+
         return ['success' => true];
     }
 
-    /**
-     * Step 2: the link from the new mailbox applies the change, logs the account out everywhere else
-     * and tells the OLD address what happened.
-     */
+    public function getPendingEmailByToken(string $token): ?string {
+        $row = $token !== '' ? $this->clientRepository->findByEmailToken($token) : null;
+
+        return $row ? (string) $row['pendingEmail'] : null;
+    }
+
     public function confirmEmailChange(string $token, array $translations): array {
         $row = $token !== '' ? $this->clientRepository->findByEmailToken($token) : null;
 
@@ -517,6 +523,10 @@ class ClientManager
 
         $this->clientRepository->confirmPendingEmail($userId);
         $this->loggedClientsRepository->deleteOtherSessions($userId, session_id());
+
+        if ((int) ($_SESSION['user']['userId'] ?? 0) === $userId) {
+            $this->registerSession($userId);
+        }
 
         try {
             $this->mailManager->send(

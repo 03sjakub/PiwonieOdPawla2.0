@@ -105,7 +105,7 @@ class ClientEmailChangeTest extends TestCase
 
     private function translations(): array
     {
-        return ['emailChangeMail' => ['confirm_title' => 'Potwierdź', 'notice_title' => 'Zmieniono']];
+        return ['emailChangeMail' => ['confirm_title' => 'Potwierdź', 'notice_title' => 'Zmieniono', 'request_title' => 'Prośba']];
     }
 
     public function testEmailChangeNeedsCorrectPassword(): void
@@ -155,7 +155,45 @@ class ClientEmailChangeTest extends TestCase
 
         $this->assertTrue($result['success'], json_encode($result));
         $this->assertSame([['pending', 5, 'new@example.test']], $this->clients->calls);
-        $this->assertSame([['EmailChangeConfirmMail', 'new@example.test']], $this->mail->sent);
+
+        $this->assertSame([
+            ['EmailChangeConfirmMail', 'new@example.test'],
+            ['EmailChangeRequestedMail', 'old@example.test'],
+        ], $this->mail->sent);
+    }
+
+    public function testConfirmationMailsAreLimitedPerAccount(): void
+    {
+        $manager = $this->manager(password_hash('Secretpass1', PASSWORD_DEFAULT));
+
+        for ($i = 0; $i < ClientManager::EMAIL_CHANGE_MAX_MAILS; $i++) {
+            $this->assertTrue($manager->changeEmail(5, "new$i@example.test", 'Secretpass1', $this->translations())['success']);
+        }
+
+        $this->assertSame('tooManyEmailChanges', $manager->changeEmail(5, 'more@example.test', 'Secretpass1', $this->translations())['error']);
+    }
+
+    public function testCorrectPasswordsDoNotUseUpTheAttemptLimit(): void
+    {
+        $manager = $this->manager(password_hash('Secretpass1', PASSWORD_DEFAULT));
+
+        for ($i = 0; $i < ClientManager::ACCOUNT_PASSWORD_MAX_ATTEMPTS + 2; $i++) {
+            $this->assertSame('sameEmail', $manager->changeEmail(5, 'old@example.test', 'Secretpass1', $this->translations())['error']);
+        }
+    }
+
+    public function testPasswordChangesAndGoogleLinkCancelPendingEmailChange(): void
+    {
+        $code = file_get_contents(dirname(__DIR__, 2) . '/app/Repositories/ClientRepository.php');
+
+        foreach (['updatePasswordFromTokenById', 'updatePasswordById', 'linkGoogleAccount'] as $method) {
+            preg_match('/function ' . $method . '\b.*?\$sql = "([^"]+)"/s', $code, $match);
+            $this->assertNotEmpty($match, $method);
+
+            foreach (['pendingEmail = NULL', 'emailToken = NULL', 'emailTokenExpires = NULL'] as $column) {
+                $this->assertStringContainsString($column, $match[1], "$method must clear $column");
+            }
+        }
     }
 
     public function testConfirmationLinkAppliesChangeLogsOutOtherDevicesAndNotifiesOldAddress(): void
@@ -168,6 +206,15 @@ class ClientEmailChangeTest extends TestCase
         $this->assertSame([['confirm', 5]], $this->clients->calls);
         $this->assertSame([5], $this->sessions->deletedOthers);
         $this->assertSame([['EmailChangedNoticeMail', 'old@example.test']], $this->mail->sent);
+    }
+
+    public function testConfirmationPagePreviewDoesNotChangeAnything(): void
+    {
+        $manager = $this->manager(null, ['id' => 5, 'email' => 'old@example.test', 'pendingEmail' => 'new@example.test']);
+
+        $this->assertSame('new@example.test', $manager->getPendingEmailByToken('good-token'));
+        $this->assertSame(null, $manager->getPendingEmailByToken('bad-token'));
+        $this->assertCount(0, $this->clients->calls);
     }
 
     public function testConfirmationWithBadTokenChangesNothing(): void

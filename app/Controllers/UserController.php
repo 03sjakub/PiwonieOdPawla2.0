@@ -118,6 +118,7 @@ class UserController extends BaseController
                         'wrongPassword' => 'wrongPassword',
                         'tooManyAttempts' => 'tooManyPasswordAttempts',
                         'emailExists' => 'emailTaken',
+                        'tooManyEmailChanges' => 'tooManyEmailChanges',
                         'sameEmail' => 'sameEmail',
                         default => 'invalidEmail',
                     };
@@ -164,7 +165,21 @@ class UserController extends BaseController
     }
 
     private function confirmEmail(): void {
-        $token = is_string($_GET['token'] ?? null) ? $_GET['token'] : '';
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $token = is_string($_GET['token'] ?? null) ? $_GET['token'] : '';
+            $pendingEmail = $this->clientManager->getPendingEmailByToken($token);
+
+            if ($pendingEmail === null) {
+                redirect('logowanie', ['wrongLink' => 1]);
+            }
+
+            $this->page->assets()->loadCss('Public/css/resetPassword.css');
+            $this->page->setTitleKey('emailChangeMail.confirm_heading');
+            $this->render('Pages/User/confirmEmail.php', compact('token', 'pendingEmail'));
+            return;
+        }
+
+        $token = is_string($_POST['token'] ?? null) ? $_POST['token'] : '';
         $result = $this->clientManager->confirmEmailChange($token, $this->langManager->getTranslations());
 
         if (!$result['success']) {

@@ -23,6 +23,10 @@ window.messages = {
         pl: 'Wysłaliśmy link na nowy adres. Adres zmieni się po jego kliknięciu (link ważny 1 godzinę).',
         en: 'We sent a link to the new address. The address changes once you click it (valid for 1 hour).'
     },
+    tooManyEmailChanges: {
+        pl: 'Zbyt wiele próśb o zmianę adresu. Spróbuj ponownie za godzinę.',
+        en: 'Too many email change requests. Please try again in an hour.'
+    },
     sameEmail: {
         pl: 'To jest Twój obecny adres e-mail.',
         en: 'This is already your email address.'

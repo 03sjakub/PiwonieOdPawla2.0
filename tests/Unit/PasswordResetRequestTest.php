@@ -90,4 +90,15 @@ class PasswordResetRequestTest extends TestCase
 
         $this->assertSame([], $this->mail->sent);
     }
+
+    public function testAccentSpellingsOfOneAddressShareTheAccountLimit(): void
+    {
+        $manager = $this->manager();
+
+        foreach (['jan@gmail.example', 'jan@gmáil.example', 'JAN@gmail.example', 'jan@gmáil.example ', 'Jan@Gmáil.example'] as $spelling) {
+            $manager->requestPasswordReset($spelling, $this->translations());
+        }
+
+        $this->assertCount(ClientManager::RESET_MAX_MAILS, $this->mail->sent);
+    }
 }

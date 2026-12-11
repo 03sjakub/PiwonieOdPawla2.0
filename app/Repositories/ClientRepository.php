@@ -120,7 +120,7 @@ class ClientRepository extends BaseRepository
     }
 
     public function updatePasswordFromTokenById(Client $client): bool {
-        $sql = "UPDATE clients SET password = ?, resetToken = ?, tokenExpires = ? WHERE id = ?";
+        $sql = "UPDATE clients SET password = ?, resetToken = ?, tokenExpires = ?, pendingEmail = NULL, emailToken = NULL, emailTokenExpires = NULL WHERE id = ?";
 
         return $this->updateQuery($sql, $client->toPasswordResetArray());
     }
@@ -147,7 +147,7 @@ class ClientRepository extends BaseRepository
         return (bool) $this->updateQuery("UPDATE clients SET pendingEmail = NULL, emailToken = NULL, emailTokenExpires = NULL WHERE id = ?", [$userId]);
     }
     public function updatePasswordById(string $password, int $userId): bool {
-        $sql = "UPDATE clients SET password = ?, resetToken = NULL, tokenExpires = NULL WHERE id = ?";
+        $sql = "UPDATE clients SET password = ?, resetToken = NULL, tokenExpires = NULL, pendingEmail = NULL, emailToken = NULL, emailTokenExpires = NULL WHERE id = ?";
 
         return $this->updateQuery($sql, [$password, $userId]);
     }
@@ -161,7 +161,7 @@ class ClientRepository extends BaseRepository
     }
 
     public function linkGoogleAccount(int $id, string $googleId): bool {
-        $sql = "UPDATE clients SET googleId = ?, password = NULL, resetToken = NULL, tokenExpires = NULL WHERE id = ?";
+        $sql = "UPDATE clients SET googleId = ?, password = NULL, resetToken = NULL, tokenExpires = NULL, pendingEmail = NULL, emailToken = NULL, emailTokenExpires = NULL WHERE id = ?";
 
         return $this->updateQuery($sql, [$googleId, $id]);
     }
