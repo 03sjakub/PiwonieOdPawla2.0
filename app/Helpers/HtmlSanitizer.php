@@ -37,6 +37,7 @@ class HtmlSanitizer
             return htmlspecialchars($html, ENT_QUOTES, 'UTF-8');
         }
 
+        self::normalizeLists($document, $root);
         self::cleanChildren($root);
 
         $result = '';
@@ -62,7 +63,7 @@ class HtmlSanitizer
 
             $tag = strtolower($child->tagName);
 
-            if (in_array($tag, self::DROPPED_TAGS, true)) {
+            if (in_array($tag, self::DROPPED_TAGS, true) || self::hasClass($child, 'ql-ui')) {
                 $node->removeChild($child);
                 continue;
             }
@@ -79,6 +80,60 @@ class HtmlSanitizer
             }
 
             self::cleanAttributes($child, $tag);
+        }
+    }
+
+    private static function hasClass(\DOMElement $element, string $class): bool
+    {
+        return in_array($class, preg_split('/\s+/', $element->getAttribute('class')) ?: [], true);
+    }
+
+    private static function normalizeLists(\DOMDocument $document, \DOMElement $root): void
+    {
+        $lists = [];
+
+        foreach (['ol', 'ul'] as $tag) {
+            foreach ($root->getElementsByTagName($tag) as $list) {
+                $lists[] = $list;
+            }
+        }
+
+        foreach ($lists as $list) {
+            $runs = [];
+
+            foreach (iterator_to_array($list->childNodes) as $item) {
+                if (!$item instanceof \DOMElement || strtolower($item->tagName) !== 'li') {
+                    continue;
+                }
+
+                $type = match ($item->getAttribute('data-list')) {
+                    'bullet', 'checked', 'unchecked' => 'ul',
+                    'ordered' => 'ol',
+                    default => strtolower($list->tagName),
+                };
+
+                if (!$runs || $runs[count($runs) - 1]['type'] !== $type) {
+                    $runs[] = ['type' => $type, 'items' => []];
+                }
+
+                $runs[count($runs) - 1]['items'][] = $item;
+            }
+
+            if (count($runs) === 1 && $runs[0]['type'] === strtolower($list->tagName)) {
+                continue;
+            }
+
+            foreach ($runs as $run) {
+                $replacement = $document->createElement($run['type']);
+
+                foreach ($run['items'] as $item) {
+                    $replacement->appendChild($item);
+                }
+
+                $list->parentNode->insertBefore($replacement, $list);
+            }
+
+            $list->parentNode->removeChild($list);
         }
     }
 

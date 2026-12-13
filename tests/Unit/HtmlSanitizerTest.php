@@ -52,4 +52,20 @@ class HtmlSanitizerTest extends TestCase
         $this->assertSame('', HtmlSanitizer::clean(null));
         $this->assertSame('', HtmlSanitizer::clean('   '));
     }
+
+    public function testConvertsQuillTwoListsToSemanticLists(): void
+    {
+        $html = '<ol><li data-list="bullet"><span class="ql-ui" contenteditable="false"></span>Biała</li>'
+            . '<li data-list="bullet"><span class="ql-ui" contenteditable="false"></span>Różowa</li>'
+            . '<li data-list="ordered"><span class="ql-ui" contenteditable="false"></span>Pierwszy</li></ol>';
+
+        $this->assertSame('<ul><li>Biała</li><li>Różowa</li></ul><ol><li>Pierwszy</li></ol>', HtmlSanitizer::clean($html));
+    }
+
+    public function testKeepsQuillOneLists(): void
+    {
+        $html = '<ul><li>Jeden</li><li class="ql-indent-1">Dwa</li></ul>';
+
+        $this->assertSame($html, HtmlSanitizer::clean($html));
+    }
 }
