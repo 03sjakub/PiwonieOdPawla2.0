@@ -6,7 +6,7 @@
     "ext-mbstring": "*",
     "ext-fileinfo": "*",
     "phpmailer/phpmailer": "^7.4",
-    "tecnickcom/tcpdf": "^6.7",
+    "tecnickcom/tcpdf": "7.0",
     "google/apiclient-services": "^0.446.0",
     "google/apiclient": "^2.19"
   },
