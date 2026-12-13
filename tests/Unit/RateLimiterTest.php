@@ -153,4 +153,24 @@ class RateLimiterTest extends TestCase
 
         $this->assertSame(5, $allowed);
     }
+
+    public function testIpv6AddressesShareTheirSlash64(): void
+    {
+        $previous = $_SERVER['REMOTE_ADDR'] ?? null;
+
+        try {
+            $_SERVER['REMOTE_ADDR'] = '2001:db8:1:2:3:4:5:6';
+            $first = RateLimiter::clientIp();
+            $_SERVER['REMOTE_ADDR'] = '2001:db8:1:2:ffff::1';
+            $second = RateLimiter::clientIp();
+            $_SERVER['REMOTE_ADDR'] = '203.0.113.7';
+            $ipv4 = RateLimiter::clientIp();
+        } finally {
+            $_SERVER['REMOTE_ADDR'] = $previous;
+        }
+
+        $this->assertSame('2001:db8:1:2::/64', $first);
+        $this->assertSame($first, $second);
+        $this->assertSame('203.0.113.7', $ipv4);
+    }
 }

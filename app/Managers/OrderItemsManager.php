@@ -60,6 +60,10 @@ class OrderItemsManager
 
     public function addProductToOrder(int $orderId, int $peonyId, int $quantity): void
     {
+        if ($quantity < 1) {
+            throw new \Exception("Nieprawidłowa ilość produktu");
+        }
+
         if ($this->orderItemsRepository->exists($orderId, $peonyId)) {
             throw new \Exception("Produkt już istnieje w zamówieniu, zmień mu ilość Gruby!");
         }
@@ -72,7 +76,7 @@ class OrderItemsManager
             throw new \Exception("Produkt nie istnieje");
         }
 
-        if ($product['quantity'] < $quantity) {
+        if (!$this->storageRepository->decreasePeonyQuantityById($peonyId, $quantity)) {
             throw new \Exception("Brak wystarczającej ilości w magazynie");
         }
 
@@ -93,8 +97,6 @@ class OrderItemsManager
         ]);
 
         $this->orderItemsRepository->insertItem($item);
-
-        $this->storageRepository->decreasePeonyQuantityById($peonyId, $quantity);
     }
 
     public function updateQuantities(int $orderId, array $newQuantities): void {
@@ -102,23 +104,36 @@ class OrderItemsManager
 
         $oldMap = [];
         foreach ($oldItems as $item) {
-            $oldMap[$item['peonyId']] = $item['quantity'];
+            $oldMap[(int) $item['peonyId']] = $item;
         }
 
-        $this->db->begin_transaction();
-
-
         foreach ($newQuantities as $peonyId => $data) {
-            $peonyId = (int)$peonyId;
-            $newQuantity = (int)$data['newQuantity'];
-            $unitPrice = (float)$data['unitPrice'];
-            $totalPrice = $newQuantity * $unitPrice;
+            $peonyId = (int) $peonyId;
 
-            $oldQuantity = $oldMap[$peonyId] ?? 0;
-            $diff = $oldQuantity - $newQuantity;
+            if (!isset($oldMap[$peonyId])) {
+                continue;
+            }
 
-            $this->storageRepository->increasePeonyQuantityById($peonyId, $diff);
-            $this->orderItemsRepository->updateItem($orderId, $peonyId, $newQuantity, $totalPrice);
+            $rawQuantity = is_array($data) ? ($data['newQuantity'] ?? null) : null;
+
+            if (!is_scalar($rawQuantity) || filter_var($rawQuantity, FILTER_VALIDATE_INT) === false || (int) $rawQuantity < 1) {
+                throw new \Exception("Nieprawidłowa ilość produktu");
+            }
+
+            $newQuantity = (int) $rawQuantity;
+            $oldQuantity = (int) $oldMap[$peonyId]['quantity'];
+            $unitPrice = (float) $oldMap[$peonyId]['unitPrice'];
+            $diff = $newQuantity - $oldQuantity;
+
+            if ($diff > 0 && !$this->storageRepository->decreasePeonyQuantityById($peonyId, $diff)) {
+                throw new \Exception("Brak wystarczającej ilości w magazynie");
+            }
+
+            if ($diff < 0) {
+                $this->storageRepository->increasePeonyQuantityById($peonyId, -$diff);
+            }
+
+            $this->orderItemsRepository->updateItem($orderId, $peonyId, $newQuantity, $newQuantity * $unitPrice);
         }
     }
 

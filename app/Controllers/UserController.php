@@ -229,7 +229,7 @@ class UserController extends BaseController
 
     private function showPdf() {
         ob_start();
-        if (!isset($_SESSION['user']['userId'])) redirect('logowanie');
+        if (!isset($_SESSION['user']['userId']) || ($_SESSION['user']['userStatus'] ?? 0) < 1) redirect('logowanie');
 
         $order = $this->findOwnOrder();
 

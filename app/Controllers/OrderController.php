@@ -14,6 +14,7 @@ use App\Validator\DeliveryFormValidator;
 
 class OrderController extends BaseController
 {
+    public const MAX_CART_QUANTITY = 999;
     protected OrderMenuManager $orderMenuManager;
     private ShoppingCartManager $shoppingCartManager;
     private ClientManager $clientManager;
@@ -257,7 +258,7 @@ class OrderController extends BaseController
         $peonyId = (int)($_POST['peonyId'] ?? 0);
         $quantity = (int)($_POST['quantity'] ?? 0);
 
-        if ($peonyId < 1 || $quantity < 1) {
+        if ($peonyId < 1 || $quantity < 1 || $quantity > self::MAX_CART_QUANTITY) {
             echo json_encode(['success' => false]);
             exit;
         }
@@ -324,7 +325,7 @@ class OrderController extends BaseController
         }
 
         $peonyId = $_POST['peonyId'] ?? null;
-        $quantity = (int)($_POST['quantity'] ?? 1);
+        $quantity = min((int)($_POST['quantity'] ?? 1), self::MAX_CART_QUANTITY);
 
         if ($peonyId === null) {
             echo json_encode(['success' => false]);

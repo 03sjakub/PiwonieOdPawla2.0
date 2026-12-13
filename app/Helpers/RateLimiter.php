@@ -60,7 +60,17 @@ class RateLimiter
 
     public static function clientIp(): string
     {
-        return $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+        $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+            $packed = inet_pton($ip);
+
+            if ($packed !== false && strlen($packed) === 16 && !str_starts_with($packed, str_repeat("\0", 10) . "\xff\xff")) {
+                return inet_ntop(substr($packed, 0, 8) . str_repeat("\0", 8)) . '/64';
+            }
+        }
+
+        return $ip;
     }
 
     private function filterRecent(array $hits, int $decaySeconds): array

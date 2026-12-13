@@ -86,7 +86,7 @@ class AssetManager
         }
 
         return '<script nonce="' . csp_nonce() . '">window.AppData = ' .
-            json_encode($this->jsData, JSON_UNESCAPED_UNICODE) .
+            json_encode($this->jsData, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) .
             ';</script>';
     }
 }

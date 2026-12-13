@@ -194,13 +194,13 @@ class AuthController extends BaseController
     }
 
     private function resetPassword(): void {
-        $token = $_GET['token'] ?? '';
+        $token = is_string($_GET['token'] ?? null) ? $_GET['token'] : '';
 
-        if (!$token) redirect('logowanie', ['emptytoken' => 1]);
+        if ($token === '') redirect('logowanie', ['emptytoken' => 1]);
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['forgotpassword'])) {
-            $newPassword = $_POST['newpassword'] ?? '';
-            $confirmPassword = $_POST['confirmpassword'] ?? '';
+            $newPassword = is_string($_POST['newpassword'] ?? null) ? $_POST['newpassword'] : '';
+            $confirmPassword = is_string($_POST['confirmpassword'] ?? null) ? $_POST['confirmpassword'] : '';
 
             $result = $this->clientManager->resetPasswordByToken($token, $newPassword, $confirmPassword);
             if ($result['success']) {
@@ -210,6 +210,8 @@ class AuthController extends BaseController
                 switch ($result['error']) {
                     case 'wrongLink':
                         redirect('logowanie', ['wrongLink' => 1]);
+                    case 'googleAccount':
+                        redirect('logowanie', ['googleaccount' => 1]);
                     case 'passwordMismatch':
                         $this->page->assets()->addJsInline('window.diffrentpassword = true;');
                         break;

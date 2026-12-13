@@ -90,6 +90,10 @@ class ClientValidatorTest extends TestCase
             'apartment number special chars' => ['apartmentNumber', '!!'],
             'house number longer than 8 characters' => ['houseNumber', '123456789'],
             'apartment number longer than 8 characters' => ['apartmentNumber', '123456789'],
+            'zip code with markup' => ['zipCode', '<b>00-001'],
+            'phone with letters' => ['phoneNumber', '600abc700'],
+            'country code with letters' => ['countryCode', '+4a'],
+            'country not a code' => ['country', 'Polska'],
         ];
     }
 

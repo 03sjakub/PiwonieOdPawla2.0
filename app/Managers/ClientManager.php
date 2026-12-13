@@ -48,6 +48,8 @@ class ClientManager
             session_regenerate_id(true);
         }
 
+        unset($_SESSION['csrf_token']);
+
         $sessionId = session_id();
         $loggedClient = new LoggedClients();
         $loggedClient->setSessionId($sessionId);
@@ -117,6 +119,8 @@ class ClientManager
         if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) {
             session_regenerate_id(true);
         }
+
+        unset($_SESSION['csrf_token']);
     }
 
     public function getLoggedClient(int $userId): ?Client {
@@ -250,6 +254,13 @@ class ClientManager
             ];
         }
 
+        if (!empty($client->getGoogleId())) {
+            return [
+                'success' => false,
+                'error' => 'googleAccount'
+            ];
+        }
+
         if ($newPassword !== $confirmPassword) {
             return [
                 'success' => false,
@@ -270,6 +281,7 @@ class ClientManager
 
         $this->clientRepository->updatePasswordFromTokenById($client);
         $this->loggedClientsRepository->deleteSessionByUserId($client->getId());
+        $this->rateLimiter->clear('login-account:' . $client->getId());
 
         return [
             'success' => true,

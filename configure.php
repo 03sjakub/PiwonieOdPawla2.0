@@ -58,7 +58,7 @@ if (PHP_SAPI !== 'cli' && !headers_sent()) {
     header('Permissions-Policy: camera=(), microphone=(), usb=(), payment=()');
     header('Content-Security-Policy: ' . implode('; ', [
             "default-src 'self'",
-            "script-src 'nonce-" . CSP_NONCE . "' 'strict-dynamic' https: 'unsafe-inline'",
+            "script-src 'nonce-" . CSP_NONCE . "' 'strict-dynamic'",
             "style-src 'self' 'unsafe-inline' https://furgonetka.pl https://*.furgonetka.pl",
             "img-src 'self' data: blob: https:",
             "font-src 'self' data: https://furgonetka.pl https://*.furgonetka.pl",

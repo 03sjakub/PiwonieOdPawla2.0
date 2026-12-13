@@ -23,8 +23,6 @@ foreach ($orderItems as $item) {
                     data-available="' . ($item['availableQuantity'] + $item['quantity']) . '"
                     class="existing-qty"
                 >
-                <input type="hidden" name="newQuantities[' . $item['peonyId'] . '][unitPrice]" value="' . $item['unitPrice'] . '">
-                <input type="hidden" name="newQuantities[' . $item['peonyId'] . '][totalPrice]" value="' . $item['totalPrice'] . '">
             </div>
             <div>
                 <label><input type="checkbox" name="delete[]" value="' . $item['peonyId'] . '"> Usuń</label>

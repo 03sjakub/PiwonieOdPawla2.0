@@ -80,7 +80,7 @@ $payload = '
 
         <div class="form-group">
             <label for="editorPL">Opis po Polsku:</label>
-            <div id="editorPL">' . $product['descriptionPL'] . '</div>
+            <div id="editorPL">' . \App\Helpers\HtmlSanitizer::clean($product['descriptionPL']) . '</div>
             <input
                 type="hidden"
                 name="descriptionPL"
@@ -91,7 +91,7 @@ $payload = '
 
         <div class="form-group">
             <label for="editorEN">Opis po Angielsku:</label>
-            <div id="editorEN">' . $product['descriptionEN'] . '</div>
+            <div id="editorEN">' . \App\Helpers\HtmlSanitizer::clean($product['descriptionEN']) . '</div>
             <input
                 type="hidden"
                 name="descriptionEN"

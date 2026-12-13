@@ -23,15 +23,15 @@
     
     <div class="product-description">';
     $productPrice = ($_SESSION['user']['currency'] === 'PLN') ? $product['peonyPricePLN'] : $product['peonyPriceEUR'];
-    $productDescription = ($lang === 'pl') ? $product["descriptionPL"] : $product["descriptionEN"];
+$productDescription = \App\Helpers\HtmlSanitizer::clean(($lang === 'pl') ? $product["descriptionPL"] : $product["descriptionEN"]);
     $availableStock = (int) $product['quantity'];
 
     $variant = $product["peonyVariant"];
 
 $payload .= '   <h1>' . htmlspecialchars($product["peonyName"], ENT_QUOTES, 'UTF-8') . '</h1>
         <p><strong>'.$translations['product']['price_per_piece'].':</strong> ' . $productPrice . ' ' . $_SESSION['user']['currency'] . '</p>      
-        <p><strong>'.$translations['product']['estimated_length'].':</strong> ' . $product["peonyHeight"] . ' cm</p>
-        <p><strong>'.$translations['product']['variety_type'].':</strong> ' . $translations['product'][$variant] . '</p>
+         <p><strong>'.$translations['product']['estimated_length'].':</strong> ' . htmlspecialchars((string) $product["peonyHeight"], ENT_QUOTES, 'UTF-8') . ' cm</p>
+        <p><strong>'.$translations['product']['variety_type'].':</strong> ' . htmlspecialchars((string) ($translations['product'][$variant] ?? $variant), ENT_QUOTES, 'UTF-8') . '</p>
         <p><strong>'.$translations['product']['quantity'].':</strong> ' . $product["quantity"] . '</p>
         <p> ' . $productDescription . '</p>';
     if ($availableStock > 0) {

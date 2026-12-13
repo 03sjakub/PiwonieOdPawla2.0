@@ -5,6 +5,7 @@ namespace App\Services;
 class ImageService
 {
     public const MAX_PHOTO_SIZE = 1600;
+    public const MAX_PIXELS = 50000000;
 
     public function createThumbnail(
         string $sourcePath,
@@ -13,7 +14,7 @@ class ImageService
     ): void {
 
         if (!is_dir($miniDir)) {
-            mkdir($miniDir, 0777, true);
+            mkdir($miniDir, 0755, true);
         }
 
         $miniPath = $miniDir . "/" . $fileName;
@@ -45,6 +46,10 @@ class ImageService
 
         if ($info === false) {
             throw new \Exception("Invalid image file");
+        }
+
+        if ($info[0] < 1 || $info[1] < 1 || $info[0] * $info[1] > self::MAX_PIXELS) {
+            throw new \Exception("Zdjęcie ma zbyt dużą rozdzielczość");
         }
 
         $mime = $info['mime'];

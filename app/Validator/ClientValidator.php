@@ -11,6 +11,10 @@ class ClientValidator
     public const HOUSE_NUMBER_REGEX = '/^[\p{L}\d][\p{L}\d .\/,#-]{0,7}$/u';
     public const LOGIN_REGEX = '/^[0-9A-Za-z_-]{4,24}$/u';
     public const PASSWORD_REGEX = '/^(?=.*\p{Lu}).{8,}$/u';
+    public const ZIP_CODE_REGEX = '/^[\p{L}\d][\p{L}\d -]{1,8}$/u';
+    public const PHONE_REGEX = '/^[\d\s-]{4,15}$/';
+    public const COUNTRY_CODE_REGEX = '/^\+?\d{1,4}$/';
+    public const COUNTRY_REGEX = '/^[A-Z]{2,3}$/';
 
     protected array $errors = [];
     protected array $rules = [];
@@ -79,13 +83,33 @@ class ClientValidator
                 }
             ],
 
-            'zipCode' => FILTER_DEFAULT,
+            'zipCode' => [
+                'filter' => FILTER_VALIDATE_REGEXP,
+                'options' => [
+                    'regexp' => self::ZIP_CODE_REGEX
+                ]
+            ],
 
-            'phoneNumber' => FILTER_DEFAULT,
+            'phoneNumber' => [
+                'filter' => FILTER_VALIDATE_REGEXP,
+                'options' => [
+                    'regexp' => self::PHONE_REGEX
+                ]
+            ],
 
-            'countryCode' => FILTER_DEFAULT,
+            'countryCode' => [
+                'filter' => FILTER_VALIDATE_REGEXP,
+                'options' => [
+                    'regexp' => self::COUNTRY_CODE_REGEX
+                ]
+            ],
 
-            'country' => FILTER_DEFAULT
+            'country' => [
+                'filter' => FILTER_VALIDATE_REGEXP,
+                'options' => [
+                    'regexp' => self::COUNTRY_REGEX
+                ]
+            ]
         ];
         if ($mode === 'register') {
             $this->rules = $customRules + [

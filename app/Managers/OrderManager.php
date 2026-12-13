@@ -24,13 +24,13 @@ class OrderManager
         OrderingCustomerRepository $orderingCustomerRepository,
         OrderItemsRepository $orderItemsRepository,
         StorageRepository $storageRepository)
-        {
-            $this->orderRepository = $orderRepository;
-            $this->orderingCustomerRepository = $orderingCustomerRepository;
-            $this->orderItemsRepository = $orderItemsRepository;
-            $this->storageRepository = $storageRepository;
-            $this->db = $storageRepository->getConnection();
-        }
+    {
+        $this->orderRepository = $orderRepository;
+        $this->orderingCustomerRepository = $orderingCustomerRepository;
+        $this->orderItemsRepository = $orderItemsRepository;
+        $this->storageRepository = $storageRepository;
+        $this->db = $storageRepository->getConnection();
+    }
 
     public function getAllUserOrders(int $userId): array {
         return $this->orderRepository->getAllOrdersByUserId($userId);
@@ -40,132 +40,136 @@ class OrderManager
         return $this->orderRepository->findOneOrderById($id);
     }
 
-public function createOrder(array $session): array
-{
-    $this->db->begin_transaction();
+    public function createOrder(array $session): array
+    {
+        $this->db->begin_transaction();
 
-    try {
+        try {
 
-        $clientId = $session['user']['userId'] ?? null;
-        $guestId = $clientId ? null : uniqid('guest_');
+            if (empty($session['app']['koszyk']['items']) || !is_array($session['app']['koszyk']['items'])) {
+                throw new \Exception('Pusty koszyk');
+            }
 
-        $year = (new DateTime())->format('y');
-        $nextNumber = $this->orderRepository->getNextOrderNumber($year);
+            $clientId = $session['user']['userId'] ?? null;
+            $guestId = $clientId ? null : uniqid('guest_');
 
-        $currency = $session['user']['currency'] ?? 'PLN';
+            $year = (new DateTime())->format('y');
+            $nextNumber = $this->orderRepository->getNextOrderNumber($year);
 
-        if ($currency === 'PLN') {
-            $fullPrice = $session['app']['fullPricePLN'] ?? 0;
-        } else {
-            $fullPrice = $session['app']['fullPriceEUR'] ?? 0;
-        }
+            $currency = $session['user']['currency'] ?? 'PLN';
 
-        $totalPrice = $session['app']['totalProductsPrice'] ?? 0;
-        $deliveryCost = $session['app']['deliveryCost'] ?? 0;
+            if ($currency === 'PLN') {
+                $fullPrice = $session['app']['fullPricePLN'] ?? 0;
+            } else {
+                $fullPrice = $session['app']['fullPriceEUR'] ?? 0;
+            }
 
-        $order = new Order([
-            'orderId' => $nextNumber,
-            'clientId' => $clientId,
-            'guestId' => $guestId,
-            'orderYear' => $year,
-            'deliveryCost' => $deliveryCost,
-            'fullPrice' => $fullPrice,
-            'totalPrice' => $totalPrice,
-            'currency' => $currency,
-            'orderStatus' => 'preparation',
-            'paymentStatus' => 'unpaid',
-            'paymentMethod' => $session['app']['paymentMethod'],
-            'deliveryMethod' => $session['app']['deliveryMethod'],
-            'orderDate' => date('Y-m-d H:i:s'),
-            'deposit' => 0,
-            'discount' => 0,
-            'endPrice' => $fullPrice,
-            'printed' => 0
-        ]);
+            $totalPrice = $session['app']['totalProductsPrice'] ?? 0;
+            $deliveryCost = $session['app']['deliveryCost'] ?? 0;
 
-        $orderId = $this->orderRepository->insertOrder($order);
-
-        if (!$orderId) {
-            throw new \Exception('Błąd zapisu zamówienia');
-        }
-
-        $userData = $session['app']['dostawa'];
-
-        $orderingCustomer = new OrderingCustomer([
-            'clientId' => $clientId,
-            'orderId' => $orderId,
-            'name' => $userData['name'],
-            'surname' => $userData['surname'],
-            'email' => $userData['email'],
-            'country' => $userData['country'],
-            'city' => $userData['city'],
-            'street' => $userData['street'],
-            'houseNumber' => $userData['houseNumber'],
-            'apartmentNumber' => $userData['apartmentNumber'],
-            'zipCode' => $userData['zipCode'],
-            'countryCode' => $userData['countryCode'],
-            'phoneNumber' => $userData['phoneNumber'],
-            'date' => date('Y-m-d H:i:s'),
-            'guestId' => $guestId
-        ]);
-
-        $this->orderingCustomerRepository
-            ->insertOrderingCustomer($orderingCustomer);
-
-        foreach ($_SESSION['app']['koszyk']['items'] as $product) {
-
-            $quantity = $product['quantity'];
-
-            $unitPrice =
-                ($currency === 'EUR')
-                    ? $product['priceEUR']
-                    : $product['pricePLN'];
-
-            $totalItemPrice = $quantity * $unitPrice;
-
-            $item = new OrderItems([
-                'orderId' => $orderId,
-                'peonyId' => $product['peonyId'],
-                'quantity' => $quantity,
+            $order = new Order([
+                'orderId' => $nextNumber,
+                'clientId' => $clientId,
+                'guestId' => $guestId,
+                'orderYear' => $year,
+                'deliveryCost' => $deliveryCost,
+                'fullPrice' => $fullPrice,
+                'totalPrice' => $totalPrice,
                 'currency' => $currency,
-                'unitPrice' => $unitPrice,
-                'totalPrice' => $totalItemPrice,
-                'peonyName' => $product['title']
+                'orderStatus' => 'preparation',
+                'paymentStatus' => 'unpaid',
+                'paymentMethod' => $session['app']['paymentMethod'],
+                'deliveryMethod' => $session['app']['deliveryMethod'],
+                'orderDate' => date('Y-m-d H:i:s'),
+                'deposit' => 0,
+                'discount' => 0,
+                'endPrice' => $fullPrice,
+                'printed' => 0
             ]);
 
-            $this->orderItemsRepository->insertItem($item);
+            $orderId = $this->orderRepository->insertOrder($order);
 
-            $success = $this->storageRepository
-                ->decreasePeonyQuantityById(
-                    $product['peonyId'],
-                    $quantity
-                );
-
-            if (!$success) {
-                throw new \Exception(
-                    'Brak produktu na stanie: ' . $product['title']
-                );
+            if (!$orderId) {
+                throw new \Exception('Błąd zapisu zamówienia');
             }
+
+            $userData = $session['app']['dostawa'];
+
+            $orderingCustomer = new OrderingCustomer([
+                'clientId' => $clientId,
+                'orderId' => $orderId,
+                'name' => $userData['name'],
+                'surname' => $userData['surname'],
+                'email' => $userData['email'],
+                'country' => $userData['country'],
+                'city' => $userData['city'],
+                'street' => $userData['street'],
+                'houseNumber' => $userData['houseNumber'],
+                'apartmentNumber' => $userData['apartmentNumber'],
+                'zipCode' => $userData['zipCode'],
+                'countryCode' => $userData['countryCode'],
+                'phoneNumber' => $userData['phoneNumber'],
+                'date' => date('Y-m-d H:i:s'),
+                'guestId' => $guestId
+            ]);
+
+            $this->orderingCustomerRepository
+                ->insertOrderingCustomer($orderingCustomer);
+
+            foreach ($session['app']['koszyk']['items'] ?? [] as $product) {
+
+                $quantity = $product['quantity'];
+
+                $unitPrice =
+                    ($currency === 'EUR')
+                        ? $product['priceEUR']
+                        : $product['pricePLN'];
+
+                $totalItemPrice = $quantity * $unitPrice;
+
+                $item = new OrderItems([
+                    'orderId' => $orderId,
+                    'peonyId' => $product['peonyId'],
+                    'quantity' => $quantity,
+                    'currency' => $currency,
+                    'unitPrice' => $unitPrice,
+                    'totalPrice' => $totalItemPrice,
+                    'peonyName' => $product['title']
+                ]);
+
+                $this->orderItemsRepository->insertItem($item);
+
+                $success = $this->storageRepository
+                    ->decreasePeonyQuantityById(
+                        $product['peonyId'],
+                        $quantity
+                    );
+
+                if (!$success) {
+                    throw new \Exception(
+                        'Brak produktu na stanie: ' . $product['title']
+                    );
+                }
+            }
+
+            $this->db->commit();
+
+            return [
+                'success' => true,
+                'orderId' => $orderId,
+                'orderNumber' => $nextNumber . '/' . $year,
+            ];
+
+        } catch (\Throwable $e) {
+
+            $this->db->rollBack();
+
+            return [
+                'success' => false,
+                'error' => $e->getMessage()
+            ];
         }
-
-        $this->db->commit();
-
-        return [
-            'success' => true,
-            'orderId' => $orderId,
-            'orderNumber' => $nextNumber . '/' . $year,
-        ];
-
-    } catch (\Exception $e) {
-
-        $this->db->rollBack();
-
-        return [
-            'success' => false,
-            'error' => $e->getMessage()
-        ];
     }
-}
 
     public function deleteOrder(int $id): array {
         $order = $this->orderItemsRepository->getQuantityForEachPeonyByOrderId($id);
@@ -177,11 +181,20 @@ public function createOrder(array $session): array
             ];
         }
 
-        foreach ($order as $orderItem) {
-            $this->storageRepository->increasePeonyQuantityById($orderItem['peonyId'], $orderItem['quantity']);
-        }
+        $this->db->begin_transaction();
 
-        $this->orderRepository->deleteOrderById($id);
+        try {
+            foreach ($order as $orderItem) {
+                $this->storageRepository->increasePeonyQuantityById($orderItem['peonyId'], $orderItem['quantity']);
+            }
+
+            $this->orderRepository->deleteOrderById($id);
+
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollback();
+            throw $e;
+        }
 
         return [
             'success' => true
@@ -189,7 +202,7 @@ public function createOrder(array $session): array
     }
 
     public function getAllOrders(array $filters): array {
-       return $this->orderRepository->getAllOrders($filters);
+        return $this->orderRepository->getAllOrders($filters);
     }
 
     public function updateAmounts(int $orderId, float $discount, float $deposit, float $fullPrice): bool {

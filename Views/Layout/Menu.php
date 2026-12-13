@@ -46,7 +46,7 @@ foreach ($buttons as $btn) {
         '">';
 
     if ($link && !$disabled && !empty($btn['post'])) {
-        echo '<form method="post" action="' . htmlspecialchars($link, ENT_QUOTES, 'UTF-8') . '" class="nav-post-form">';
+        echo '<form method="post" action="' . htmlspecialchars($link, ENT_QUOTES, 'UTF-8') . '" class="nav-post-form" data-clear-storage>';
         echo '<input type="hidden" name="csrf_token" value="' . htmlspecialchars(\App\Helpers\Csrf::token(), ENT_QUOTES, 'UTF-8') . '">';
         echo '<button type="submit" class="nav-post-button">' . $label . '</button>';
         echo '</form>';

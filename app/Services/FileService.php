@@ -20,7 +20,7 @@ class FileService
         $uploadDir = "Public/img/photos/" . $slug;
 
         if (!is_dir($uploadDir)) {
-            mkdir($uploadDir, 0775, true);
+            mkdir($uploadDir, 0755, true);
         }
 
         $images = [];

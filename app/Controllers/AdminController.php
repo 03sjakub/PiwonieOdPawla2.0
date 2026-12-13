@@ -14,6 +14,7 @@ use App\Managers\OrderingCustomerManager;
 use App\Managers\OrderItemsManager;
 use App\Managers\PdfManager;
 use App\Managers\StorageManager;
+use App\Helpers\HtmlSanitizer;
 
 class AdminController extends BaseController
 {
@@ -344,8 +345,8 @@ class AdminController extends BaseController
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['edytujZamowienie'])) {
             try {
-                $toDelete = array_map('intval', $_POST['delete'] ?? []);
-                $toUpdate = $_POST['newQuantities'] ?? [];
+                $toDelete = is_array($_POST['delete'] ?? null) ? array_map('intval', $_POST['delete']) : [];
+                $toUpdate = is_array($_POST['newQuantities'] ?? null) ? $_POST['newQuantities'] : [];
 
                 foreach ($toDelete as $peonyId) {
                     unset($toUpdate[$peonyId]);
@@ -522,8 +523,8 @@ class AdminController extends BaseController
                     'quantity' => (int)($_POST['quantity'] ?? 0),
                     'peonyVariant' => $_POST['peonyVariant'] ?? '',
                     'color' => $_POST['color'] ?? '',
-                    'descriptionPL' => $_POST['descriptionPL'] ?? '',
-                    'descriptionEN' => $_POST['descriptionEN'] ?? '',
+                    'descriptionPL' => is_string($_POST['descriptionPL'] ?? null) ? $_POST['descriptionPL'] : '',
+                    'descriptionEN' => is_string($_POST['descriptionEN'] ?? null) ? $_POST['descriptionEN'] : '',
                     'visibility' => 0
             ];
 
@@ -574,8 +575,8 @@ class AdminController extends BaseController
                     'quantity' => (int)($_POST['quantity'] ?? 0),
                     'peonyVariant' => $_POST['peonyVariant'] ?? '',
                     'color' => $_POST['color'] ?? '',
-                    'descriptionPL' => $_POST['descriptionPL'] ?? '',
-                    'descriptionEN' => $_POST['descriptionEN'] ?? '',
+                    'descriptionPL' => is_string($_POST['descriptionPL'] ?? null) ? $_POST['descriptionPL'] : '',
+                    'descriptionEN' => is_string($_POST['descriptionEN'] ?? null) ? $_POST['descriptionEN'] : '',
             ];
 
             $deleteImages = $_POST['deleteImages'] ?? [];
@@ -601,7 +602,7 @@ class AdminController extends BaseController
         $this->render("Pages/Owner/editProduct.php", compact("product", "images", "message"));
     }
 
-    private function validateDescriptions(array $data): void {
+    private function validateDescriptions(array &$data): void {
         $name = trim((string) $data['name']);
 
         if ($name === '' || mb_strlen($name) > self::PRODUCT_NAME_MAX_LENGTH) {
@@ -616,6 +617,8 @@ class AdminController extends BaseController
                 throw new \RuntimeException("Opis ($label) jest za długi. Skróć go i spróbuj ponownie.");
             }
         }
+
+        $data[$key] = HtmlSanitizer::clean($data[$key]);
     }
 
 
@@ -795,13 +798,19 @@ class AdminController extends BaseController
 
         $subject = $this->getTranslationByKey($translations, $subjectKey);
 
-        $this->mailManager->send(
-                $template,
-                $mailData,
-                $orderingCustomer->getEmail(),
-                $subject,
-                $pdfPath
-        );
+        try {
+            $this->mailManager->send(
+                    $template,
+                    $mailData,
+                    $orderingCustomer->getEmail(),
+                    $subject,
+                    $pdfPath
+            );
+        } finally {
+            if ($pdfPath && is_file($pdfPath)) {
+                @unlink($pdfPath);
+            }
+        }
     }
 
     private function sendStatusMail(string $status, Order $order, OrderingCustomer $orderingCustomer): void {

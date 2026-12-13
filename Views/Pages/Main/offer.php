@@ -18,9 +18,9 @@ foreach ($products as $product) {
     $productsHTML .= "<p class='product-title'>{$productName}</p>";
     $productsHTML .= "</a>";
     $productsHTML .= "<p class='price-per-piece'>{$translations['product']['price_per_piece']}: {$productPriceFormatted} {$currency}</p>";
-    $productsHTML .= "<p class='estimated-length'>{$translations['product']['estimated_length']}: {$product['peonyHeight']} cm</p>";
+    $productsHTML .= "<p class='estimated-length'>{$translations['product']['estimated_length']}: " . htmlspecialchars((string) $product['peonyHeight'], ENT_QUOTES, 'UTF-8') . " cm</p>";
     $variantKey = $product['peonyVariant'];
-    $variantTranslated = $translations['product'][$variantKey] ?? $variantKey;
+    $variantTranslated = htmlspecialchars((string) ($translations['product'][$variantKey] ?? $variantKey), ENT_QUOTES, 'UTF-8');
     $productsHTML .= "<p class='variety-type'>{$translations['product']['variety_type']}: {$variantTranslated}</p>";
     $productsHTML .= "<p class='quantity'>{$translations['product']['quantity']}: {$product['quantity']}</p>";
 

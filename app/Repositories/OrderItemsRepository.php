@@ -18,7 +18,7 @@ class OrderItemsRepository extends BaseRepository
     }
 
     public function getQuantityForEachPeonyByOrderId(int $orderId): array {
-        return $this->select("SELECT peonyId, quantity FROM orderitems WHERE orderId = ?", [$orderId]);
+        return $this->select("SELECT peonyId, quantity, unitPrice FROM orderitems WHERE orderId = ?", [$orderId]);
     }
 
     public function insertItem(OrderItems $item): int {
