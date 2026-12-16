@@ -200,31 +200,31 @@ class AdminController extends BaseController
             foreach ($result as $order) {
 
                 $orderId =
-                        $order['orderId'] .
+                        $order->getOrderId() .
                         "/" .
-                        $order['orderYear'];
+                        $order->getOrderYear();
 
                 $paymentStatus =
-                        $order['paymentStatus'] ?? '';
+                        $order->getPaymentStatus();
 
                 $paymentMethod =
-                        $order['paymentMethod'] ?? '';
+                        $order->getPaymentMethod();
 
                 $orderStatus =
-                        $order['orderStatus'] ?? '';
+                        $order->getOrderStatus();
 
                 ?>
 
                 <div class="order-item">
                     <div class="bulk-checkbox">
-                        <input type="checkbox" name="selected_orders[]" value="<?= (int)$order['id'] ?>">
+                        <input type="checkbox" name="selected_orders[]" value="<?= (int)$order->getId() ?>">
                     </div>
                     <h3>Numer zamówienia: <?= htmlspecialchars($orderId) ?></h3>
                     <p><strong>Data zamówienia:</strong>
-                        <?= htmlspecialchars($order['orderDate'] ?? '') ?>
+                        <?= htmlspecialchars($order->getOrderDate()?->format('Y-m-d H:i:s') ?? '') ?>
                     </p>
                     <p><strong>Łączna cena:</strong>
-                        <?= htmlspecialchars($order['totalPrice'] ?? '') ?> <?= htmlspecialchars($order['currency'] ?? '') ?>
+                        <?= htmlspecialchars(number_format($order->getTotalPrice(), 2, '.', '')) ?> <?= htmlspecialchars($order->getCurrency()) ?>
                     </p>
                     <p><strong>Metoda płatności:</strong>
                         <?= htmlspecialchars($this->getHistoryTranslation($paymentMethod)) ?>
@@ -236,11 +236,11 @@ class AdminController extends BaseController
                         <?= htmlspecialchars($this->getHistoryTranslation($orderStatus)) ?></p>
 
                     <?php if (
-                            !empty($order['name']) &&
-                            !empty($order['surname'])
+                            !empty($order->getCustomerName()) &&
+                            !empty($order->getCustomerSurname())
                     ): ?>
                         <p><strong>Klient:</strong>
-                            <?= htmlspecialchars($order['name']) ?> <?= htmlspecialchars($order['surname']) ?>
+                            <?= htmlspecialchars($order->getCustomerName()) ?> <?= htmlspecialchars($order->getCustomerSurname()) ?>
                         </p>
 
                     <?php else: ?>
@@ -248,11 +248,11 @@ class AdminController extends BaseController
                     <?php endif; ?>
                     <div class="order-actions">
                         <a href="<?= url_with_params('szczegolyZamowieniaOwner',
-                                ['id' => $order['id']]) ?>" class="order-details-button">Szczegóły</a>
+                                ['id' => $order->getId()]) ?>" class="order-details-button">Szczegóły</a>
                         <button
                                 type="submit"
                                 name="delete_order"
-                                value="<?= (int)$order['id'] ?>"
+                                value="<?= (int)$order->getId() ?>"
                                 class="order-delete-button"
                                 data-confirm="Czy na pewno chcesz usunąć to zamówienie?"
                         >
