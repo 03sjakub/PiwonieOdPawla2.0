@@ -7,11 +7,7 @@ SET time_zone = "+00:00";
 /*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
 /*!40101 SET NAMES utf8mb4 */;
 
--- --------------------------------------------------------
 
---
--- Table structure for table `clients`
---
 
 CREATE TABLE `clients` (
                            `id` int(11) NOT NULL,
@@ -39,11 +35,21 @@ CREATE TABLE `clients` (
                            `emailCancelToken` varchar(64) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- --------------------------------------------------------
 
---
--- Table structure for table `loggedclients`
---
+
+CREATE TABLE `diggingentries` (
+                                  `id` int(11) NOT NULL,
+                                  `peonyId` int(11) NOT NULL,
+                                  `diggingYear` int(11) NOT NULL,
+                                  `size` enum('1_2','2_3','3_5') NOT NULL,
+                                  `quantity` int(11) NOT NULL,
+                                  `purpose` enum('sale','planting') NOT NULL,
+                                  `createdAt` datetime NOT NULL DEFAULT current_timestamp(),
+                                  `updatedAt` datetime DEFAULT NULL ON UPDATE current_timestamp(),
+                                  CONSTRAINT `chk_diggingentries_quantity` CHECK (`quantity` > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+
 
 CREATE TABLE `loggedclients` (
                                  `sessionId` varchar(100) NOT NULL,
@@ -51,11 +57,7 @@ CREATE TABLE `loggedclients` (
                                  `lastUpdate` datetime NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- --------------------------------------------------------
 
---
--- Table structure for table `orderingcustomers`
---
 
 CREATE TABLE `orderingcustomers` (
                                      `id` int(11) NOT NULL,
@@ -76,11 +78,7 @@ CREATE TABLE `orderingcustomers` (
                                      `guestId` varchar(255) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- --------------------------------------------------------
 
---
--- Table structure for table `orderitems`
---
 
 CREATE TABLE `orderitems` (
                               `id` int(11) NOT NULL,
@@ -93,11 +91,7 @@ CREATE TABLE `orderitems` (
                               `peonyName` varchar(255) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- --------------------------------------------------------
 
---
--- Table structure for table `orders`
---
 
 CREATE TABLE `orders` (
                           `id` int(11) NOT NULL,
@@ -120,11 +114,7 @@ CREATE TABLE `orders` (
                           `printed` tinyint(1) NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- --------------------------------------------------------
 
---
--- Table structure for table `storage`
---
 
 CREATE TABLE `storage` (
                            `peonyId` int(11) NOT NULL,
@@ -141,11 +131,7 @@ CREATE TABLE `storage` (
                            `visibility` tinyint(1) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- --------------------------------------------------------
 
---
--- Table structure for table `storageimages`
---
 
 CREATE TABLE `storageimages` (
                                  `id` int(11) NOT NULL,
@@ -155,122 +141,76 @@ CREATE TABLE `storageimages` (
                                  `isMain` tinyint(1) NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Indexes for dumped tables
---
 
---
--- Indexes for table `clients`
---
 ALTER TABLE `clients`
     ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `unique_email` (`email`),
   ADD UNIQUE KEY `unique_login` (`login`),
   ADD UNIQUE KEY `unique_googleId` (`googleId`);
 
---
--- Indexes for table `loggedclients`
---
+ALTER TABLE `diggingentries`
+    ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_digging_year_peony` (`diggingYear`,`peonyId`),
+  ADD KEY `idx_digging_peony` (`peonyId`);
+
 ALTER TABLE `loggedclients`
     ADD PRIMARY KEY (`sessionId`);
 
---
--- Indexes for table `orderingcustomers`
---
 ALTER TABLE `orderingcustomers`
     ADD PRIMARY KEY (`id`),
   ADD KEY `idx_clientId` (`clientId`),
   ADD KEY `fk_orderingcustomers_order` (`orderId`);
 
---
--- Indexes for table `orderitems`
---
 ALTER TABLE `orderitems`
     ADD PRIMARY KEY (`id`),
   ADD KEY `fk_order` (`orderId`);
 
---
--- Indexes for table `orders`
---
 ALTER TABLE `orders`
     ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `unique_order` (`orderYear`,`orderId`);
 
---
--- Indexes for table `storage`
---
 ALTER TABLE `storage`
     ADD PRIMARY KEY (`peonyId`),
     ADD UNIQUE KEY `unique_slug` (`slug`);
 
---
--- Indexes for table `storageimages`
---
 ALTER TABLE `storageimages`
     ADD PRIMARY KEY (`id`),
   ADD KEY `idx_peony` (`peonyId`);
 
---
--- AUTO_INCREMENT for dumped tables
---
 
---
--- AUTO_INCREMENT for table `clients`
---
 ALTER TABLE `clients`
     MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT for table `orderingcustomers`
---
+ALTER TABLE `diggingentries`
+    MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
 ALTER TABLE `orderingcustomers`
     MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT for table `orderitems`
---
 ALTER TABLE `orderitems`
     MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT for table `orders`
---
 ALTER TABLE `orders`
     MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT for table `storage`
---
 ALTER TABLE `storage`
     MODIFY `peonyId` int(11) NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT for table `storageimages`
---
 ALTER TABLE `storageimages`
     MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
---
--- Constraints for dumped tables
---
 
---
--- Constraints for table `orderingcustomers`
---
 ALTER TABLE `orderingcustomers`
     ADD CONSTRAINT `fk_orderingCustomers_client` FOREIGN KEY (`clientId`) REFERENCES `clients` (`id`),
   ADD CONSTRAINT `fk_orderingcustomers_clientId_clients` FOREIGN KEY (`clientId`) REFERENCES `clients` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   ADD CONSTRAINT `fk_orderingcustomers_order` FOREIGN KEY (`orderId`) REFERENCES `orders` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
---
--- Constraints for table `orderitems`
---
 ALTER TABLE `orderitems`
     ADD CONSTRAINT `fk_order` FOREIGN KEY (`orderId`) REFERENCES `orders` (`id`) ON DELETE CASCADE;
 
---
--- Constraints for table `storageimages`
---
+ALTER TABLE `diggingentries`
+    ADD CONSTRAINT `fk_diggingentries_peony` FOREIGN KEY (`peonyId`) REFERENCES `storage` (`peonyId`) ON DELETE CASCADE;
+
 ALTER TABLE `storageimages`
     ADD CONSTRAINT `storageimages_ibfk_1` FOREIGN KEY (`peonyId`) REFERENCES `storage` (`peonyId`) ON DELETE CASCADE;
 COMMIT;

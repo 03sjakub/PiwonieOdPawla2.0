@@ -102,7 +102,7 @@
 
         if (form.hasAttribute('data-clear-storage')) {
             try {
-                ['cartItems', 'totalPricePLN', 'totalPriceEUR', 'ordersOwnerFilters'].forEach(function (key) {
+                ['cartItems', 'totalPricePLN', 'totalPriceEUR', 'ordersOwnerFilters', 'diggingFilters'].forEach(function (key) {
                     localStorage.removeItem(key);
                 });
                 sessionStorage.clear();

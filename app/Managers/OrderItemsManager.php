@@ -182,14 +182,4 @@ class OrderItemsManager
         $totalPrice = $this->orderItemsRepository->getTotalPrice($orderId);
         $this->orderRepository->updateOrderPrices($orderId, $totalPrice);
     }
-
-    public function getAllOrderedPeonies(): array {
-        $peoniesToDig = $this->orderItemsRepository->getAllPeoniesOrderedPeoniesInYear(OrderManager::seasonYear());
-        $peoniesPSD = $this->orderItemsRepository->getAllPeoniesPSDInYear(OrderManager::seasonYear());
-
-        return [
-            'peoniesToDig' => $peoniesToDig,
-            'peoniesPSD' => $peoniesPSD
-        ];
-    }
 }
