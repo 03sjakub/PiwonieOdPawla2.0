@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "9be75189925087dc3a0a0283b48aec17",
+    "content-hash": "8e65ac76bc181fb3ef2cc5f756f0ec44",
     "packages": [
         {
             "name": "firebase/php-jwt",
@@ -1518,16 +1518,16 @@
         },
         {
             "name": "tecnickcom/tc-lib-pdf",
-            "version": "8.92.1",
+            "version": "8.88.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/tc-lib-pdf.git",
-                "reference": "0ea2128476149086755d16ab396d53e1e86e7323"
+                "reference": "f848c70379c24e746573729398d182e1435f5c2d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf/zipball/0ea2128476149086755d16ab396d53e1e86e7323",
-                "reference": "0ea2128476149086755d16ab396d53e1e86e7323",
+                "url": "https://api.github.com/repos/tecnickcom/tc-lib-pdf/zipball/f848c70379c24e746573729398d182e1435f5c2d",
+                "reference": "f848c70379c24e746573729398d182e1435f5c2d",
                 "shasum": ""
             },
             "require": {
@@ -1542,11 +1542,11 @@
                 "ext-zlib": "*",
                 "php": "^8.2",
                 "tecnickcom/tc-lib-barcode": "^2.17",
-                "tecnickcom/tc-lib-color": "^3.2",
+                "tecnickcom/tc-lib-color": "^3.1",
                 "tecnickcom/tc-lib-file": "^3.9",
                 "tecnickcom/tc-lib-pdf-encrypt": "^2.12",
-                "tecnickcom/tc-lib-pdf-font": "^4.12",
-                "tecnickcom/tc-lib-pdf-graph": "^2.19",
+                "tecnickcom/tc-lib-pdf-font": "^4.9",
+                "tecnickcom/tc-lib-pdf-graph": "^2.18",
                 "tecnickcom/tc-lib-pdf-image": "^3.15",
                 "tecnickcom/tc-lib-pdf-page": "^4.19",
                 "tecnickcom/tc-lib-pdf-parser": "^3.16",
@@ -1555,7 +1555,7 @@
                 "tecnickcom/tc-lib-unicode-data": "^3.1"
             },
             "require-dev": {
-                "carthage-software/mago": "1.65.1",
+                "carthage-software/mago": "1.60.2",
                 "ext-gd": "*",
                 "pdepend/pdepend": "^3.1",
                 "phpunit/phpunit": "^11.5 || ^12.5 || ^13.4"
@@ -1600,8 +1600,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-12T11:09:19+00:00",
-            "published-time": "2026-12-12T11:13:12+00:00"
+            "time": "2026-11-29T18:52:53+00:00",
+            "published-time": "2026-11-29T18:57:17+00:00"
         },
         {
             "name": "tecnickcom/tc-lib-pdf-encrypt",
@@ -2262,77 +2262,6 @@
             ],
             "time": "2026-12-12T10:55:48+00:00",
             "published-time": "2026-12-12T10:55:54+00:00"
-        },
-        {
-            "name": "tecnickcom/tcpdf",
-            "version": "7.0.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/tecnickcom/TCPDF.git",
-                "reference": "4fc5a31959906041a62a6b0ccb47c73bb99a0379"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/TCPDF/zipball/4fc5a31959906041a62a6b0ccb47c73bb99a0379",
-                "reference": "4fc5a31959906041a62a6b0ccb47c73bb99a0379",
-                "shasum": ""
-            },
-            "require": {
-                "ext-curl": "*",
-                "php": ">=8.2",
-                "tecnickcom/tc-lib-pdf": "^8.61"
-            },
-            "require-dev": {
-                "pdepend/pdepend": "^2.16",
-                "phpunit/phpunit": "^11.5 || ^12.5 || ^13.2"
-            },
-            "suggest": {
-                "ext-gd": "Enables additional image handling in some workflows.",
-                "ext-imagick": "Enables additional image format support when available.",
-                "ext-zlib": "Recommended for compressed streams and related features.",
-                "tecnickcom/tc-lib-pdf": "Modern replacement for TCPDF for new projects."
-            },
-            "type": "library",
-            "autoload": {
-                "classmap": [
-                    "config",
-                    "tcpdf.php"
-                ]
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "LGPL-3.0-or-later"
-            ],
-            "authors": [
-                {
-                    "name": "Nicola Asuni",
-                    "email": "info@tecnick.com",
-                    "role": "lead"
-                }
-            ],
-            "description": "Deprecated legacy PDF engine for PHP. Use instead tecnickcom/tc-lib-pdf.",
-            "homepage": "https://tcpdf.org",
-            "keywords": [
-                "PDFD32000-2008",
-                "TCPDF",
-                "barcodes",
-                "datamatrix",
-                "pdf",
-                "pdf417",
-                "qrcode"
-            ],
-            "support": {
-                "issues": "https://github.com/tecnickcom/TCPDF/issues",
-                "source": "https://github.com/tecnickcom/TCPDF"
-            },
-            "funding": [
-                {
-                    "url": "https://github.com/sponsors/tecnickcom",
-                    "type": "github"
-                }
-            ],
-            "time": "2026-06-18T18:49:05+00:00",
-            "published-time": "2026-06-18T18:57:24+00:00"
         }
     ],
     "packages-dev": [

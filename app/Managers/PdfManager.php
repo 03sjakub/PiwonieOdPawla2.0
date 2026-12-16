@@ -95,25 +95,41 @@ class PdfManager
         return [$order, $customer, $this->orderItemsRepository->getOrderItemsByOrderId($order->getId())];
     }
 
-    private function orderHtml(Order $order, OrderingCustomer $customer, array $items, array $translations, string $countryName): string
+    private const LINE_HEIGHT = 5.5;
+
+    private function text(Tcpdf $pdf, string $text, float $x, float $y, float $width, string $halign = 'L'): void
     {
-        $e = self::e(...);
+        $pdf->addTextCell(
+            txt: $text,
+            posx: $x,
+            posy: $y,
+            width: $width,
+            halign: $halign,
+            drawcell: false,
+        );
+    }
+
+    private function orderDetails(Order $order, OrderingCustomer $customer, array $translations, string $countryName): array
+    {
         $currency = $order->getCurrency();
-        $orderNumber = self::formatOrderNumber($order);
 
         $address = ($customer->getStreet() ? $customer->getStreet() . ' ' : '')
             . $customer->getHouseNumber()
             . ($customer->getApartmentNumber() ? '/' . $customer->getApartmentNumber() : '');
 
-        $lines = [
+        $client = [
             $translations['pdf']['client'] . ': ' . $customer->getName() . ' ' . $customer->getSurname(),
             $translations['form_address_data_labels']['email_label'] . ': ' . $customer->getEmail(),
             $translations['form_address_data_labels']['phone_number_label'] . ': ' . $customer->getPhoneNumber(),
-            $translations['form_address_data_labels']['address'] . ': ' . $address . ', ' . $customer->getZipCode() . ' ' . $customer->getCity() . ', ' . $countryName,
+        ];
+
+        $addressLines = [
+            $address,
+            $customer->getZipCode() . ' ' . $customer->getCity() . ', ' . $countryName,
         ];
 
         $details = [
-            $translations['order_details_labels']['order_number'] . ': ' . $orderNumber,
+            $translations['order_details_labels']['order_number'] . ': ' . self::formatOrderNumber($order),
             $translations['order_details_labels']['delivery_method'] . ': ' . self::translate($translations, 'delivery_method', strtolower($order->getDeliveryMethod())),
             $translations['order_details_labels']['payment_method'] . ': ' . self::translate($translations, 'payment_method', strtolower($order->getPaymentMethod())),
             $translations['order_details_labels']['to_pay'] . ': ' . self::money($order->getFullPrice(), $currency),
@@ -135,25 +151,14 @@ class PdfManager
         $details[] = $translations['payment_status']['status'] . ': ' . self::translate($translations, 'payment_status', strtolower($order->getPaymentStatus()));
         $details[] = $translations['pdf']['bank_account_number'] . ': ' . bank_account($currency);
 
-        $html = '<h3 style="text-align:center;">' . $e($translations['pdf']['title']) . '</h3>';
+        return [$client, $addressLines, $details];
+    }
 
-        foreach ($lines as $line) {
-            $html .= '<p>' . $e($line) . '</p>';
-        }
+    private function itemsTableHtml(array $items, array $translations): string
+    {
+        $e = self::e(...);
 
-        $html .= '<br>';
-
-        foreach ($details as $line) {
-            $html .= '<p>' . $e($line) . '</p>';
-        }
-
-        $html .= '<br><p>' . $e($translations['pdf']['products']) . '</p>';
-
-        if (!$items) {
-            return $html . '<p>' . $e($translations['main']['no_products_in_order']) . '</p>';
-        }
-
-        $html .= '<table border="1" cellpadding="3" style="width:100%;">'
+        $html = '<table border="1" cellpadding="3" style="width:100%;">'
             . '<tr>'
             . '<th style="width:40%;text-align:center;">' . $e($translations['main']['product']) . '</th>'
             . '<th style="width:20%;text-align:center;">' . $e($translations['main']['quantity']) . '</th>'
@@ -171,23 +176,68 @@ class PdfManager
         return $html . '</table>';
     }
 
+    private function writeOrder(Tcpdf $pdf, Order $order, OrderingCustomer $customer, array $items, array $translations, string $countryName): void
+    {
+        [$client, $addressLines, $details] = $this->orderDetails($order, $customer, $translations, $countryName);
+
+        $left = 10.0;
+        $labelWidth = 24.0;
+        $textWidth = 128.0;
+        $lineHeight = self::LINE_HEIGHT;
+
+        $this->useFont($pdf, 12, 'B');
+        $this->text($pdf, $translations['pdf']['title'], $left, 12, 190, 'C');
+
+        $this->useFont($pdf, 8);
+        $y = 24.0;
+
+        foreach ($client as $line) {
+            $this->text($pdf, $line, $left, $y, $textWidth);
+            $y += $lineHeight;
+        }
+
+        $this->text($pdf, $translations['form_address_data_labels']['address'] . ':', $left, $y, $labelWidth);
+
+        foreach ($addressLines as $line) {
+            $this->text($pdf, $line, $left + $labelWidth, $y, $textWidth - $labelWidth);
+            $y += $lineHeight;
+        }
+
+        $y += $lineHeight;
+
+        foreach ($details as $line) {
+            $this->text($pdf, $line, $left, $y, 190);
+            $y += $lineHeight;
+        }
+
+        $y += $lineHeight;
+        $this->text($pdf, $translations['pdf']['products'], $left, $y, 190);
+        $y += $lineHeight + 1;
+
+        if (!$items) {
+            $this->text($pdf, $translations['main']['no_products_in_order'], $left, $y, 190);
+            return;
+        }
+
+        $pdf->addHTMLCell(html: $this->itemsTableHtml($items, $translations), posx: $left, posy: $y, width: 190);
+    }
+
     private function addOrderPage(Tcpdf $pdf, int $id, ?array $translations = null): Order
     {
         [$order, $customer, $items] = $this->loadOrder($id);
 
-        $lang = $this->countryManager->getDocumentLanguage($customer->getCountry());
-        $translations ??= $this->languageManager->getTranslationsForLanguage($lang);
+        if ($translations === null) {
+            $lang = $this->countryManager->getDocumentLanguage($customer->getCountry());
+            $translations = $this->languageManager->getTranslationsForLanguage($lang);
+        } else {
+            $lang = $this->languageManager->getLanguage();
+        }
+
         $countryName = $this->countryManager->getCountryName($customer->getCountry(), $lang);
 
         $page = $pdf->addPage();
 
-        $this->useFont($pdf, 8);
-        $pdf->addHTMLCell(
-            html: $this->orderHtml($order, $customer, $items, $translations, $countryName),
-            posx: 10,
-            posy: 10,
-            width: 190,
-        );
+        $this->writeOrder($pdf, $order, $customer, $items, $translations, $countryName);
 
         $imagePath = self::projectRoot() . self::PASSPORT_IMAGE;
         $size = @getimagesize($imagePath);
@@ -198,12 +248,13 @@ class PdfManager
             $imageId = $pdf->image->add($imagePath);
             $pdf->page->addContent($pdf->image->getSetImage($imageId, 140, 12, $width, $height, $page['height']));
 
-            $this->useFont($pdf, 5.5, '', 'helvetica');
+            $this->useFont($pdf, 6, '', 'helvetica');
             $pdf->addTextCell(
                 txt: self::formatOrderNumber($order),
-                posx: 152.9,
-                posy: 40.5,
+                posx: 153.7,
+                posy: 40.63,
                 width: 40,
+                drawcell: false,
             );
         }
 
@@ -231,9 +282,13 @@ class PdfManager
                 throw new \RuntimeException('Cannot create directory ' . $dir);
             }
 
-            $pdf->savePDF($dir, $rawPdf);
+            $path = realpath($dir) . DIRECTORY_SEPARATOR . $fileName;
 
-            return $dir . '/' . $fileName;
+            if (file_put_contents($path, $rawPdf, LOCK_EX) === false) {
+                throw new \RuntimeException('Cannot write PDF ' . $path);
+            }
+
+            return $path;
         }
 
         $pdf->renderPDF($rawPdf);
