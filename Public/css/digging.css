@@ -437,11 +437,65 @@
     font-weight: 400;
 }
 
-.digging-split {
-    display: block;
-    color: #888;
-    font-size: 12px;
+.peonies-header > div,
+.peonies-row > div {
+    flex: 1 1 0%;
 }
+
+.peonies-header > div:first-child,
+.peonies-row > .name {
+    flex: 1.6 1 0%;
+}
+
+.peonies-row > .digging-row-actions,
+.peonies-header > div:last-child {
+    flex: 1.3 1 0%;
+}
+
+.peonies-header > .digging-dug-head,
+.peonies-row > .digging-dug {
+    flex: 2.2 1 0%;
+}
+
+.peonies-row > .digging-dug {
+    display: flex;
+    align-items: flex-start;
+}
+
+.digging-dug-col {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: 13px;
+    line-height: 1.35;
+}
+
+.digging-dug-col + .digging-dug-col {
+    border-left: 1px solid #eee;
+}
+
+.digging-dug-col::before {
+    content: attr(data-sub);
+    margin-bottom: 2px;
+    color: #740000;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+}
+
+.digging-lines {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: 13px;
+    line-height: 1.35;
+}
+
+
 
 .digging-form-slot:empty {
     display: none;
@@ -580,8 +634,11 @@
 }
 
 .digging-entries-table th:nth-child(3),
-.digging-entries-table td:nth-child(3),
-.digging-entries-table th:last-child{
+.digging-entries-table td:nth-child(3) {
+    text-align: right;
+}
+
+.digging-entries-table th:last-child {
     text-align: right;
 }
 
@@ -633,6 +690,28 @@
     font-size: 13px;
 }
 
+@media screen and (min-width: 993px) {
+
+.digging-filters {
+    position: sticky;
+    top: 70px;
+    z-index: 40;
+    box-shadow:
+            0 -10px 0 10px #fff,
+            0 8px 20px rgba(0, 0, 0, .05),
+            0 3px 10px rgba(0, 0, 0, .02);
+}
+
+.digging-page .peonies-header {
+    position: sticky;
+    top: calc(82px + var(--digging-filters-height, 101px));
+    z-index: 30;
+    box-shadow:
+            0 -10px 0 6px #fff,
+            0 8px 18px rgba(116, 0, 0, .16);
+}
+}
+
 @media screen and (max-width: 992px) {
 
     .digging-filters {
@@ -667,10 +746,20 @@
         flex-wrap: wrap;
     }
 
-    .peonies-row .digging-split {
-        width: 100%;
-        text-align: right;
+    .peonies-row .digging-lines {
+        align-items: flex-end;
     }
+
+    .peonies-row > .digging-dug {
+        align-items: flex-start;
+    }
+
+    .peonies-row .digging-dug-col {
+        align-items: flex-end;
+        border-left: none;
+    }
+
+
 
     .peonies-row .digging-row-actions {
         justify-content: stretch;

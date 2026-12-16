@@ -20,6 +20,17 @@ document.addEventListener("DOMContentLoaded", function () {
 
     filterForm.classList.add("is-live");
 
+    const page = filterForm.closest(".digging-page");
+
+    function updateStickyOffset() {
+        if (page) {
+            page.style.setProperty("--digging-filters-height", filterForm.offsetHeight + "px");
+        }
+    }
+
+    updateStickyOffset();
+    window.addEventListener("resize", updateStickyOffset);
+
     function toast(text, type) {
         if (typeof window.showToast === "function") {
             window.showToast(text, type);

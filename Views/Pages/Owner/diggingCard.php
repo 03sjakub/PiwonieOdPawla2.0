@@ -18,10 +18,31 @@ use App\Managers\DiggingManager;
 
         <div class="todo" data-label="Do wykopania"><?= (int) $row['toDig'] ?></div>
 
-        <div data-label="Wykopane">
-            <strong><?= (int) $row['dugTotal'] ?></strong>
-            <?php if ($row['dugTotal'] > 0): ?>
-                <span class="digging-split">sprzedaż <?= (int) $row['dugSale'] ?> · sadzenie <?= (int) $row['dugPlanting'] ?></span>
+        <div class="digging-dug" data-label="Wykopane">
+            <?php foreach (DiggingManager::PURPOSES as $purpose => $purposeLabel): ?>
+            <?php $purposeLines = DiggingManager::sizeLines($row['dugByPurposeSize'][$purpose] ?? []); ?>
+            <span class="digging-dug-col" data-sub="<?= htmlspecialchars($purposeLabel) ?>">
+                    <?php if ($purposeLines): ?>
+                        <?php foreach ($purposeLines as $line): ?>
+                            <span><?= htmlspecialchars($line) ?></span>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <span>0</span>
+                    <?php endif; ?>
+                </span>
+            <?php endforeach; ?>
+        </div>
+
+        <div data-label="Nadwyżka">
+            <?php $surplusLines = DiggingManager::sizeLines($row['surplusBySize'], '+', $row['surplusWithoutSize']); ?>
+            <?php if ($surplusLines): ?>
+                <span class="digging-lines">
+                    <?php foreach ($surplusLines as $line): ?>
+                        <span><?= htmlspecialchars($line) ?></span>
+                    <?php endforeach; ?>
+                </span>
+            <?php else: ?>
+                0
             <?php endif; ?>
         </div>
 
@@ -49,11 +70,11 @@ use App\Managers\DiggingManager;
                 <tbody>
                 <?php foreach ($row['entries'] as $entry): ?>
                     <tr
-                        data-entry-id="<?= $entry->getId() ?>"
-                        data-year="<?= $entry->getDiggingYear() ?>"
-                        data-size="<?= htmlspecialchars($entry->getSize()) ?>"
-                        data-quantity="<?= $entry->getQuantity() ?>"
-                        data-purpose="<?= htmlspecialchars($entry->getPurpose()) ?>"
+                            data-entry-id="<?= $entry->getId() ?>"
+                            data-year="<?= $entry->getDiggingYear() ?>"
+                            data-size="<?= htmlspecialchars($entry->getSize()) ?>"
+                            data-quantity="<?= $entry->getQuantity() ?>"
+                            data-purpose="<?= htmlspecialchars($entry->getPurpose()) ?>"
                     >
                         <td data-label="Rok"><?= DiggingManager::fullYear($entry->getDiggingYear()) ?></td>
                         <td data-label="Rozmiar"><?= htmlspecialchars(DiggingManager::SIZES[$entry->getSize()] ?? $entry->getSize()) ?></td>

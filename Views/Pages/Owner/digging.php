@@ -62,7 +62,7 @@ $formYear = $filters['year'] ?? OrderManager::seasonYear();
     </form>
 
     <p class="digging-hint">
-        „Do wykopania” = zamówione − większa z liczb: spakowane/wysłane/dostarczone albo wykopane na sprzedaż w wybranym roku. Wybór rozmiaru lub przeznaczenia pokazuje tylko piwonie z pasującymi wpisami.
+        „Do wykopania” = zamówione − większa z liczb: spakowane/wysłane/dostarczone albo wykopane 3/5 na sprzedaż w wybranym roku. „Nadwyżka” to 3/5 ponad zamówienia oraz wszystkie 2/3 i 1/2 na sprzedaż. Wybór rozmiaru lub przeznaczenia pokazuje tylko piwonie z pasującymi wpisami.
     </p>
 
     <div class="peonies-list">
@@ -71,7 +71,8 @@ $formYear = $filters['year'] ?? OrderManager::seasonYear();
             <div>Zamówione</div>
             <div>Spakowane, Wysłane, Dostarczone</div>
             <div>Do wykopania</div>
-            <div>Wykopane</div>
+            <div class="digging-dug-head">Wykopane</div>
+            <div>Nadwyżka</div>
             <div></div>
         </div>
 

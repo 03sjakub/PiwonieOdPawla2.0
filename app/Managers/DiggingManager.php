@@ -26,6 +26,8 @@ class DiggingManager
         'sale' => 'Sprzedaż',
         'planting' => 'Sadzenie',
     ];
+    public const ORDER_SIZES = ['3_5'];
+    public const DISPLAY_SIZE_ORDER = ['3_5', '2_3', '1_2'];
     public const DEFAULT_TYPE = 'ordered';
     public const MAX_QUANTITY = 100000;
     private const TOKEN_SESSION_KEY = 'diggingTokens';
@@ -80,6 +82,54 @@ class DiggingManager
             'Rozmiar' => $filters['size'] === null ? 'wszystkie' : self::SIZES[$filters['size']],
             'Przeznaczenie' => $filters['purpose'] === null ? 'wszystkie' : self::PURPOSES[$filters['purpose']],
         ];
+    }
+
+    public static function dugForOrders(array $dugForSaleBySize): int
+    {
+        $total = 0;
+
+        foreach (self::ORDER_SIZES as $size) {
+            $total += (int) ($dugForSaleBySize[$size] ?? 0);
+        }
+
+        return $total;
+    }
+
+    public static function surplusBySize(int $ordered, array $dugForSaleBySize): array
+    {
+        $surplus = [];
+        $forOrders = self::dugForOrders($dugForSaleBySize);
+
+        foreach (self::DISPLAY_SIZE_ORDER as $size) {
+            $dug = (int) ($dugForSaleBySize[$size] ?? 0);
+            $surplus[$size] = in_array($size, self::ORDER_SIZES, true) ? 0 : $dug;
+        }
+
+        $remaining = max(0, $forOrders - $ordered);
+
+        foreach (self::ORDER_SIZES as $size) {
+            $surplus[$size] = min((int) ($dugForSaleBySize[$size] ?? 0), $remaining);
+            $remaining -= $surplus[$size];
+        }
+
+        return $surplus;
+    }
+
+    public static function sizeLines(array $quantities, string $prefix = '', int $withoutSize = 0): array
+    {
+        $lines = [];
+
+        foreach (self::DISPLAY_SIZE_ORDER as $size) {
+            if (($quantities[$size] ?? 0) > 0) {
+                $lines[] = self::SIZES[$size] . ': ' . $prefix . (int) $quantities[$size];
+            }
+        }
+
+        if ($withoutSize > 0) {
+            $lines[] = 'bez rozmiaru: ' . $prefix . $withoutSize;
+        }
+
+        return $lines;
     }
 
     public static function fullYear(int $year): int
@@ -141,11 +191,11 @@ class DiggingManager
         }
 
         $entries = [];
-        $dugForSale = [];
+        $dugForSaleBySize = [];
 
         foreach ($this->diggingEntryRepository->findForReport($filters['year'], null, null) as $entry) {
             if ($entry->getPurpose() === 'sale') {
-                $dugForSale[$entry->getPeonyId()] = ($dugForSale[$entry->getPeonyId()] ?? 0) + $entry->getQuantity();
+                $dugForSaleBySize[$entry->getPeonyId()][$entry->getSize()] = ($dugForSaleBySize[$entry->getPeonyId()][$entry->getSize()] ?? 0) + $entry->getQuantity();
             }
 
             if (($filters['size'] === null || $entry->getSize() === $filters['size'])
@@ -172,7 +222,7 @@ class DiggingManager
                 $products[$peonyId] ?? null,
                 $totals[$peonyId] ?? null,
                 $entries[$peonyId] ?? [],
-                $dugForSale[$peonyId] ?? 0
+                $dugForSaleBySize[$peonyId] ?? []
             );
         }
 
@@ -200,15 +250,23 @@ class DiggingManager
         return null;
     }
 
-    private function buildRow(int $peonyId, ?Storage $product, ?array $totals, array $entries, int $dugForSale): array
+    private function buildRow(int $peonyId, ?Storage $product, ?array $totals, array $entries, array $dugForSaleBySize): array
     {
         $ordered = (int) ($totals['ordered'] ?? 0);
         $packed = (int) ($totals['packed'] ?? 0);
         $dug = ['sale' => 0, 'planting' => 0];
+        $dugBySize = array_fill_keys(array_keys(self::SIZES), 0);
+        $dugByPurposeSize = array_fill_keys(array_keys(self::PURPOSES), array_fill_keys(array_keys(self::SIZES), 0));
 
         foreach ($entries as $entry) {
             $dug[$entry->getPurpose()] = ($dug[$entry->getPurpose()] ?? 0) + $entry->getQuantity();
+            $dugBySize[$entry->getSize()] = ($dugBySize[$entry->getSize()] ?? 0) + $entry->getQuantity();
+            $dugByPurposeSize[$entry->getPurpose()][$entry->getSize()] = ($dugByPurposeSize[$entry->getPurpose()][$entry->getSize()] ?? 0) + $entry->getQuantity();
         }
+
+        $dugForOrders = self::dugForOrders($dugForSaleBySize);
+        $surplusBySize = self::surplusBySize($ordered, $dugForSaleBySize);
+        $surplusWithoutSize = max(0, $packed - max($ordered, $dugForOrders));
 
         return [
             'peonyId' => $peonyId,
@@ -217,10 +275,15 @@ class DiggingManager
             'hasOrders' => $totals !== null,
             'ordered' => $ordered,
             'packed' => $packed,
-            'toDig' => max(0, $ordered - max($packed, $dugForSale)),
+            'toDig' => max(0, $ordered - max($packed, $dugForOrders)),
+            'surplus' => array_sum($surplusBySize) + $surplusWithoutSize,
+            'surplusBySize' => $surplusBySize,
+            'surplusWithoutSize' => $surplusWithoutSize,
             'dugSale' => $dug['sale'],
             'dugPlanting' => $dug['planting'],
             'dugTotal' => $dug['sale'] + $dug['planting'],
+            'dugBySize' => $dugBySize,
+            'dugByPurposeSize' => $dugByPurposeSize,
             'entries' => $entries,
         ];
     }

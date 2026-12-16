@@ -322,23 +322,36 @@ class PdfManager
         $center = 'text-align:center;';
 
         $summaryHeader = '<tr>'
-            . '<th style="width:36%;' . $center . '">Nazwa</th>'
-            . '<th style="width:13%;' . $center . '">Zamówione</th>'
-            . '<th style="width:13%;' . $center . '">SWD</th>'
-            . '<th style="width:13%;' . $center . '">Do wykopania</th>'
-            . '<th style="width:25%;' . $center . '">Wykopane (sprzedaż / sadzenie)</th>'
-            . '</tr>';
+            . '<th style="width:25%;' . $center . '">Nazwa</th>'
+            . '<th style="width:10%;' . $center . '">Zamówione</th>'
+            . '<th style="width:8%;' . $center . '">SWD</th>'
+            . '<th style="width:10%;' . $center . '">Do wykopania</th>'
+            . '<th style="width:15%;' . $center . '">Nadwyżka</th>';
+
+        foreach (DiggingManager::PURPOSES as $purposeLabel) {
+            $summaryHeader .= '<th style="width:16%;' . $center . '">Wykopane – ' . $e(mb_strtolower($purposeLabel)) . '</th>';
+        }
+
+        $summaryHeader .= '</tr>';
 
         $summaryRows = [];
 
         foreach ($rows as $row) {
-            $summaryRows[] = '<tr>'
+            $surplusLines = DiggingManager::sizeLines($row['surplusBySize'], '+', $row['surplusWithoutSize']);
+
+            $html = '<tr>'
                 . '<td>' . $e($row['peonyName']) . '</td>'
                 . '<td style="' . $center . '">' . (int) $row['ordered'] . '</td>'
                 . '<td style="' . $center . '">' . (int) $row['packed'] . '</td>'
                 . '<td style="' . $center . '">' . (int) $row['toDig'] . '</td>'
-                . '<td style="' . $center . '">' . (int) $row['dugTotal'] . ' (' . (int) $row['dugSale'] . ' / ' . (int) $row['dugPlanting'] . ')</td>'
-                . '</tr>';
+                . '<td style="' . $center . '">' . ($surplusLines ? implode('<br>', array_map($e, $surplusLines)) : '0') . '</td>';
+
+            foreach (array_keys(DiggingManager::PURPOSES) as $purpose) {
+                $lines = DiggingManager::sizeLines($row['dugByPurposeSize'][$purpose] ?? []);
+                $html .= '<td style="' . $center . '">' . ($lines ? implode('<br>', array_map($e, $lines)) : '0') . '</td>';
+            }
+
+            $summaryRows[] = $html . '</tr>';
         }
 
         $entriesHeader = '<tr>'

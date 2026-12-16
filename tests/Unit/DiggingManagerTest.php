@@ -186,7 +186,7 @@ class DiggingManagerTest extends TestCase
         $this->assertSame([0, 0, 0, false], [$byId[2]['ordered'], $byId[2]['packed'], $byId[2]['toDig'], $byId[2]['hasOrders']]);
 
         $ordered = array_column($this->manager()->getReport(DiggingManager::normalizeFilters(['type' => 'ordered', 'year' => '26'])), null, 'peonyId');
-        $this->assertSame(0, $ordered[9]['toDig']);
+        $this->assertSame([0, 2], [$ordered[9]['toDig'], $ordered[9]['surplus']]);
         $this->assertFalse($ordered[9]['inStorage']);
     }
 
@@ -200,6 +200,10 @@ class DiggingManagerTest extends TestCase
         $row = $this->manager()->getRow(1, DiggingManager::normalizeFilters(['type' => 'all', 'year' => '26']));
         $this->assertCount(2, $row['entries']);
         $this->assertSame([120, 80, 200], [$row['dugSale'], $row['dugPlanting'], $row['dugTotal']]);
+        $this->assertSame(['1_2' => 120, '2_3' => 80, '3_5' => 0], $row['dugBySize']);
+        $this->assertSame(['2/3: 80', '1/2: 120'], DiggingManager::sizeLines($row['dugBySize']));
+        $this->assertSame(['1/2: 120'], DiggingManager::sizeLines($row['dugByPurposeSize']['sale']));
+        $this->assertSame(['2/3: 80'], DiggingManager::sizeLines($row['dugByPurposeSize']['planting']));
 
         $row = $this->manager()->getRow(1, DiggingManager::normalizeFilters(['type' => 'all', 'year' => '']));
         $this->assertSame(250, $row['dugTotal']);
@@ -220,24 +224,29 @@ class DiggingManagerTest extends TestCase
         $this->assertSame(['Hidden One', 'Sarah Bernhardt'], $kept);
     }
 
-    public function testToDigSubtractsTheLargerOfPackedAndDugForSale(): void
+    public function testToDigSubtractsTheLargerOfPackedAndDug35ForSale(): void
     {
         $filters = DiggingManager::normalizeFilters(['type' => 'all', 'year' => '26']);
 
+        $this->save(['quantity' => '3', 'purpose' => 'sale', 'size' => '3_5']);
         $this->save(['quantity' => '3', 'purpose' => 'sale', 'size' => '1_2']);
         $this->save(['quantity' => '2', 'purpose' => 'planting', 'size' => '2_3']);
-        $this->save(['quantity' => '50', 'purpose' => 'sale', 'year' => '25']);
+        $this->save(['quantity' => '50', 'purpose' => 'sale', 'size' => '3_5', 'year' => '25']);
         $this->assertSame(6, $this->manager()->getRow(1, $filters)['toDig']);
 
-        $this->save(['quantity' => '4', 'purpose' => 'sale', 'size' => '2_3']);
+        $this->save(['quantity' => '4', 'purpose' => 'sale', 'size' => '3_5']);
+        $this->assertSame(3, $this->manager()->getRow(1, $filters)['toDig']);
+
+        $this->save(['quantity' => '100', 'purpose' => 'sale', 'size' => '2_3']);
         $this->assertSame(3, $this->manager()->getRow(1, $filters)['toDig']);
 
         $filtered = $this->manager()->getRow(1, DiggingManager::normalizeFilters(['type' => 'all', 'year' => '26', 'purpose' => 'planting', 'size' => '2_3']));
         $this->assertSame(3, $filtered['toDig']);
         $this->assertSame(2, $filtered['dugTotal']);
 
-        $this->save(['quantity' => '100', 'purpose' => 'sale']);
-        $this->assertSame(0, $this->manager()->getRow(1, DiggingManager::normalizeFilters(['type' => 'all', 'year' => '26']))['toDig']);
+        $this->save(['quantity' => '14', 'purpose' => 'sale', 'size' => '3_5']);
+        $row = $this->manager()->getRow(1, $filters);
+        $this->assertSame([0, 114], [$row['toDig'], $row['surplus']]);
     }
 
     public function testSizeAndPurposeShowOnlyPeoniesWithMatchingEntries(): void
@@ -252,6 +261,25 @@ class DiggingManagerTest extends TestCase
         $this->assertSame(['Coral Charm'], $names(['size' => '2_3']));
         $this->assertSame([], $names(['size' => '2_3', 'purpose' => 'sale']));
         $this->assertSame([], $names(['purpose' => 'sale', 'year' => '25']));
+    }
+
+    public function testOnly35CoversOrdersAndOtherSizesAreSurplus(): void
+    {
+        $this->assertSame(['3_5' => 2, '2_3' => 10, '1_2' => 30], DiggingManager::surplusBySize(19, ['3_5' => 21, '2_3' => 10, '1_2' => 30]));
+        $this->assertSame(['3_5' => 0, '2_3' => 0, '1_2' => 0], DiggingManager::surplusBySize(25, ['3_5' => 21]));
+        $this->assertSame(['3_5' => 0, '2_3' => 8, '1_2' => 0], DiggingManager::surplusBySize(0, ['2_3' => 8]));
+
+        $this->save(['quantity' => '12', 'size' => '3_5', 'purpose' => 'sale']);
+        $this->save(['quantity' => '4', 'size' => '1_2', 'purpose' => 'sale']);
+        $this->save(['quantity' => '30', 'size' => '2_3', 'purpose' => 'planting']);
+
+        $row = $this->manager()->getRow(1, DiggingManager::normalizeFilters(['type' => 'all', 'year' => '26']));
+        $this->assertSame([6, ['3_5' => 2, '2_3' => 0, '1_2' => 4], 0], [$row['surplus'], $row['surplusBySize'], $row['surplusWithoutSize']]);
+        $this->assertSame(['3/5: +2', '1/2: +4'], DiggingManager::sizeLines($row['surplusBySize'], '+', $row['surplusWithoutSize']));
+
+        $old = array_column($this->manager()->getReport(DiggingManager::normalizeFilters(['type' => 'ordered', 'year' => '26'])), null, 'peonyId')[9];
+        $this->assertSame([2, 2], [$old['surplus'], $old['surplusWithoutSize']]);
+        $this->assertSame(['bez rozmiaru: +2'], DiggingManager::sizeLines($old['surplusBySize'], '+', $old['surplusWithoutSize']));
     }
 
     public function testInvalidEntriesAreRejected(): void
