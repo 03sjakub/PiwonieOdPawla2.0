@@ -3,11 +3,19 @@
 namespace App\Managers;
 
 use App\Core\LanguageManager;
+use App\Entities\Order;
+use App\Entities\OrderingCustomer;
+use App\Entities\OrderItems;
 use App\Repositories\OrderingCustomerRepository;
 use App\Repositories\OrderItemsRepository;
 use App\Repositories\OrderRepository;
+use Com\Tecnick\Pdf\Tcpdf;
+
 class PdfManager
 {
+    private const FONT = 'dejavusans';
+    private const PASSPORT_IMAGE = '/Public/img/plant-passport.png';
+
     private OrderRepository $orderRepository;
     private OrderItemsRepository $orderItemsRepository;
     private OrderingCustomerRepository $orderingCustomerRepository;
@@ -23,360 +31,279 @@ class PdfManager
         $this->countryManager = $countryManager;
     }
 
-    private function createPdf(int $fontSize = 8): \TCPDF
+    private static function projectRoot(): string
     {
-        $pdf = new \TCPDF();
+        return dirname(__DIR__, 2);
+    }
 
-        $pdf->AddPage();
+    private function createPdf(string $title): Tcpdf
+    {
+        $imageDir = realpath(self::projectRoot() . '/Public/img') ?: self::projectRoot() . '/Public/img';
 
-        $pdf->SetFont('dejavusans', '', $fontSize);
+        $pdf = new Tcpdf(
+            unit: 'mm',
+            isunicode: true,
+            subsetfont: true,
+            compress: true,
+            fileOptions: [
+                'allowedPaths' => [$imageDir, sys_get_temp_dir()],
+            ],
+        );
 
-        $pdf->setPrintHeader(false);
-        $pdf->setPrintFooter(false);
+        $pdf->setCreator('Piwonie od Pawła');
+        $pdf->setAuthor('Piwonie od Pawła');
+        $pdf->setTitle($title);
 
         return $pdf;
     }
 
-    public function generate(int $id, bool $save = false): string {
+    private function useFont(Tcpdf $pdf, float $size, string $style = '', string $family = self::FONT): void
+    {
+        $font = $pdf->font->insert($pdf->pon, $family, $style, $size);
+        $pdf->page->addContent($font['out']);
+    }
+
+    private static function e(mixed $value): string
+    {
+        return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+    }
+
+    private static function money(float $amount, string $currency): string
+    {
+        return number_format($amount, 2, '.', '') . ' ' . $currency;
+    }
+
+    private static function formatOrderNumber(Order $order): string
+    {
+        return sprintf('%02d/%d', $order->getOrderId(), $order->getOrderYear());
+    }
+
+    private static function translate(array $translations, string $section, string $key): string
+    {
+        return (string) ($translations[$section][$key] ?? $key);
+    }
+
+    private function loadOrder(int $id): array
+    {
         $order = $this->orderRepository->findOneOrderById($id);
-        $orderId = $order->getId();
-        $user = $this->orderingCustomerRepository->findByOrderId($orderId);
-        $productsResult = $this->orderItemsRepository->getOrderItemsByOrderId($orderId);
+        $customer = $order ? $this->orderingCustomerRepository->findByOrderId($order->getId()) : null;
 
-        $lang = $this->countryManager->getDocumentLanguage($user->getCountry());
-
-        $translations = $this->languageManager->getTranslationsForLanguage($lang);
-
-        $countryName = $this->countryManager->getCountryName(
-            $user->getCountry(),
-            $lang
-        );
-
-        $bankAccount = bank_account($order->getCurrency());
-
-        $orderNumber = $order->getOrderId();
-        if($orderNumber < 10) {
-            $orderId= "0" . $order->getOrderId() . "/" . $order->getOrderYear();
-        } else {
-            $orderId= $order->getOrderId() . "/" . $order->getOrderYear();
+        if (!$order || !$customer) {
+            throw new \RuntimeException('Order ' . $id . ' not found');
         }
 
-        $saveFileOrderId = $order->getOrderId() . "-" . $order->getOrderYear();
-        $orderStatus = strtolower($order->getOrderStatus());
-        $paymentStatus = strtolower($order->getPaymentStatus());
-        $paymentMethod = strtolower($order->getPaymentMethod());
-        $deliveryMethod = strtolower($order->getDeliveryMethod());
+        return [$order, $customer, $this->orderItemsRepository->getOrderItemsByOrderId($order->getId())];
+    }
 
-        $spaceBetweenRows = 6;
+    private function orderHtml(Order $order, OrderingCustomer $customer, array $items, array $translations, string $countryName): string
+    {
+        $e = self::e(...);
+        $currency = $order->getCurrency();
+        $orderNumber = self::formatOrderNumber($order);
 
-        $pdf = $this->createPdf();
+        $address = ($customer->getStreet() ? $customer->getStreet() . ' ' : '')
+            . $customer->getHouseNumber()
+            . ($customer->getApartmentNumber() ? '/' . $customer->getApartmentNumber() : '');
 
-        $pdf->Cell(0, $spaceBetweenRows, $translations['pdf']['title'], 0, 1, 'C');
-        $pdf->Ln(5);
-
-        $pdf->Cell(0, $spaceBetweenRows, $translations['pdf']['client'] . ': ' . $user->getName() . ' ' . $user->getSurname(), 0, 1);
-
-        $currentX = $pdf->GetX();
-        $currentY = $pdf->GetY();
-
-        $pdf->Image(dirname(__DIR__, 2) . '/Public/img/plant-passport.png', 140, 12, 60);
-
-        $pdf->SetXY(152.9, 39);
-        $pdf->SetFont('helvetica', '', 5.5);
-        $pdf->Cell(0, $spaceBetweenRows,  $orderId, 0, 1);
-
-        $pdf->SetXY($currentX, $currentY);
-        $pdf->SetFont('dejavusans', '', 8);
-
-        $pdf->Cell(0, $spaceBetweenRows, $translations['form_address_data_labels']['email_label'] . ': ' . $user->getEmail(), 0, 1);
-        $pdf->Cell(0, $spaceBetweenRows, $translations['form_address_data_labels']['phone_number_label'] . ': ' . $user->getPhoneNumber(), 0, 1);
-
-        $label = $translations['form_address_data_labels']['address'] . ': ';
-        $pdf->Cell(
-            0,
-            $spaceBetweenRows,
-        $label .
-            ($user->getStreet() ? $user->getStreet() . ' ' : '') .
-            $user->getHouseNumber() .
-            ($user->getApartmentNumber() ? '/' . $user->getApartmentNumber() : '') .
-            ', ',
-            0,
-            1
-        );
-
-        $indent = $pdf->GetStringWidth($label);
-
-        $pdf->SetX($indent + 10);
-        $pdf->Cell(0, $spaceBetweenRows, $user->getZipCode() . ' ' . $user->getCity() . ', ' . $countryName, 0, 1);
-        $pdf->Ln(2);
-
-        $pdf->Cell(0, $spaceBetweenRows, $translations['order_details_labels']['order_number'] . ': ' . $orderId, 0, 1);
-        $pdf->Cell(0, $spaceBetweenRows, $translations['order_details_labels']['delivery_method'] . ': ' . $translations['delivery_method'][$deliveryMethod], 0, 1);
-        $pdf->Cell(0, $spaceBetweenRows, $translations['order_details_labels']['payment_method'] . ': ' . $translations['payment_method'][$paymentMethod], 0, 1);
-        $pdf->Cell(0, $spaceBetweenRows, $translations['order_details_labels']['to_pay'] . ': ' . $order->getFullPrice() . ' ' . $order->getCurrency(), 0, 1);
-
-        if (!empty($order->getDeposit()) && $order->getDeposit() > 0) {
-            $pdf->Cell(0, $spaceBetweenRows, $translations['order_details_labels']['deposit'] . ': ' . number_format($order->getDeposit(), 2) . ' ' . $order->getCurrency(), 0, 1);
-        }
-
-        if (!empty($order->getDiscount()) && $order->getDiscount() > 0) {
-            $pdf->Cell(0, $spaceBetweenRows, $translations['order_details_labels']['discount'] . ': ' . number_format($order->getDiscount(), 2) . ' ' . $order->getCurrency(), 0, 1);
-        }
-
-        if ((!empty($order->getDiscount()) && $order->getDiscount() > 0) || (!empty($order->getDeposit()) && $order->getDeposit() > 0)) {
-
-            $pdf->Cell(0, $spaceBetweenRows, $translations['order_details_labels']['final_price'] . ': ' . number_format($order->getEndPrice(), 2) . ' ' . $order->getCurrency(), 0, 1);
-        }
-
-        $pdf->Cell(0, $spaceBetweenRows, $translations['order_status']['status'] . ': ' . $translations['order_status'][$orderStatus], 0, 1);
-        $pdf->Cell(0, $spaceBetweenRows, $translations['payment_status']['status'] . ': ' . $translations['payment_status'][$paymentStatus], 0, 1);
-        $pdf->Cell(0, $spaceBetweenRows, $translations['pdf']['bank_account_number'] . ': ' . $bankAccount, 0, 1);
-
-        $pdf->Ln(5);
-        $pdf->Cell(0, $spaceBetweenRows, $translations['pdf']['products'], 0, 1, 'L');
-
-        $widths = [0.4, 0.2, 0.4];
-        $totalWidth = 190;
-        $cellWidth = [
-            $widths[0] * $totalWidth,
-            $widths[1] * $totalWidth,
-            $widths[2] * $totalWidth
+        $lines = [
+            $translations['pdf']['client'] . ': ' . $customer->getName() . ' ' . $customer->getSurname(),
+            $translations['form_address_data_labels']['email_label'] . ': ' . $customer->getEmail(),
+            $translations['form_address_data_labels']['phone_number_label'] . ': ' . $customer->getPhoneNumber(),
+            $translations['form_address_data_labels']['address'] . ': ' . $address . ', ' . $customer->getZipCode() . ' ' . $customer->getCity() . ', ' . $countryName,
         ];
 
-        $pdf->Cell($cellWidth[0], $spaceBetweenRows, $translations['main']['product'], 1, 0, 'C');
-        $pdf->Cell($cellWidth[1], $spaceBetweenRows, $translations['main']['quantity'], 1, 0, 'C');
-        $pdf->Cell($cellWidth[2], $spaceBetweenRows, $translations['main']['price'], 1, 1, 'C');
+        $details = [
+            $translations['order_details_labels']['order_number'] . ': ' . $orderNumber,
+            $translations['order_details_labels']['delivery_method'] . ': ' . self::translate($translations, 'delivery_method', strtolower($order->getDeliveryMethod())),
+            $translations['order_details_labels']['payment_method'] . ': ' . self::translate($translations, 'payment_method', strtolower($order->getPaymentMethod())),
+            $translations['order_details_labels']['to_pay'] . ': ' . self::money($order->getFullPrice(), $currency),
+        ];
 
-        if ($productsResult) {
-            foreach ($productsResult as $product) {
-                $pdf->Cell($cellWidth[0], $spaceBetweenRows, $product->getPeonyName(), 1, 0, 'C');
-                $pdf->Cell($cellWidth[1], $spaceBetweenRows, $product->getQuantity(), 1, 0, 'C');
-                $pdf->Cell($cellWidth[2], $spaceBetweenRows, $product->getTotalPrice() . ' ' . $product->getCurrency(), 1, 1, 'C');
-            }
-        } else {
-            $pdf->Cell(0, $spaceBetweenRows, $translations['main']['no_products_in_order'], 0, 1);
+        if ($order->getDeposit() > 0) {
+            $details[] = $translations['order_details_labels']['deposit'] . ': ' . self::money($order->getDeposit(), $currency);
         }
 
-        if($save) {
+        if ($order->getDiscount() > 0) {
+            $details[] = $translations['order_details_labels']['discount'] . ': ' . self::money($order->getDiscount(), $currency);
+        }
+
+        if ($order->getDeposit() > 0 || $order->getDiscount() > 0) {
+            $details[] = $translations['order_details_labels']['final_price'] . ': ' . self::money($order->getEndPrice(), $currency);
+        }
+
+        $details[] = $translations['order_status']['status'] . ': ' . self::translate($translations, 'order_status', strtolower($order->getOrderStatus()));
+        $details[] = $translations['payment_status']['status'] . ': ' . self::translate($translations, 'payment_status', strtolower($order->getPaymentStatus()));
+        $details[] = $translations['pdf']['bank_account_number'] . ': ' . bank_account($currency);
+
+        $html = '<h3 style="text-align:center;">' . $e($translations['pdf']['title']) . '</h3>';
+
+        foreach ($lines as $line) {
+            $html .= '<p>' . $e($line) . '</p>';
+        }
+
+        $html .= '<br>';
+
+        foreach ($details as $line) {
+            $html .= '<p>' . $e($line) . '</p>';
+        }
+
+        $html .= '<br><p>' . $e($translations['pdf']['products']) . '</p>';
+
+        if (!$items) {
+            return $html . '<p>' . $e($translations['main']['no_products_in_order']) . '</p>';
+        }
+
+        $html .= '<table border="1" cellpadding="3" style="width:100%;">'
+            . '<tr>'
+            . '<th style="width:40%;text-align:center;">' . $e($translations['main']['product']) . '</th>'
+            . '<th style="width:20%;text-align:center;">' . $e($translations['main']['quantity']) . '</th>'
+            . '<th style="width:40%;text-align:center;">' . $e($translations['main']['price']) . '</th>'
+            . '</tr>';
+
+        foreach ($items as $item) {
+            $html .= '<tr>'
+                . '<td style="text-align:center;">' . $e($item->getPeonyName()) . '</td>'
+                . '<td style="text-align:center;">' . $e($item->getQuantity()) . '</td>'
+                . '<td style="text-align:center;">' . $e(self::money($item->getTotalPrice(), $item->getCurrency())) . '</td>'
+                . '</tr>';
+        }
+
+        return $html . '</table>';
+    }
+
+    private function addOrderPage(Tcpdf $pdf, int $id, ?array $translations = null): Order
+    {
+        [$order, $customer, $items] = $this->loadOrder($id);
+
+        $lang = $this->countryManager->getDocumentLanguage($customer->getCountry());
+        $translations ??= $this->languageManager->getTranslationsForLanguage($lang);
+        $countryName = $this->countryManager->getCountryName($customer->getCountry(), $lang);
+
+        $page = $pdf->addPage();
+
+        $this->useFont($pdf, 8);
+        $pdf->addHTMLCell(
+            html: $this->orderHtml($order, $customer, $items, $translations, $countryName),
+            posx: 10,
+            posy: 10,
+            width: 190,
+        );
+
+        $imagePath = self::projectRoot() . self::PASSPORT_IMAGE;
+        $size = @getimagesize($imagePath);
+
+        if ($size) {
+            $width = 60;
+            $height = $width * $size[1] / $size[0];
+            $imageId = $pdf->image->add($imagePath);
+            $pdf->page->addContent($pdf->image->getSetImage($imageId, 140, 12, $width, $height, $page['height']));
+
+            $this->useFont($pdf, 5.5, '', 'helvetica');
+            $pdf->addTextCell(
+                txt: self::formatOrderNumber($order),
+                posx: 152.9,
+                posy: 40.5,
+                width: 40,
+            );
+        }
+
+        return $order;
+    }
+
+    private static function fileName(Order $order): string
+    {
+        return 'Szczegoly_Zamowienia_' . $order->getOrderId() . '-' . $order->getOrderYear() . '.pdf';
+    }
+
+    public function generate(int $id, bool $save = false): string
+    {
+        $pdf = $this->createPdf('Szczegóły zamówienia');
+        $order = $this->addOrderPage($pdf, $id);
+
+        $fileName = self::fileName($order);
+        $pdf->setPDFFilename($fileName);
+        $rawPdf = $pdf->getOutPDFString();
+
+        if ($save) {
             $dir = __DIR__ . '/../AutoPdf';
 
             if (!is_dir($dir) && !mkdir($dir, 0750, true) && !is_dir($dir)) {
                 throw new \RuntimeException('Cannot create directory ' . $dir);
             }
 
-            $filePath = $dir . '/Szczegoly_Zamowienia_' . $saveFileOrderId . '.pdf';
+            $pdf->savePDF($dir, $rawPdf);
 
-            $pdf->Output($filePath, 'F');
-            return $filePath;
-        } else {
-            $pdf->Output('Szczegoly_Zamowienia_' . $saveFileOrderId . '.pdf', 'I');
-            exit;
+            return $dir . '/' . $fileName;
         }
 
+        $pdf->renderPDF($rawPdf);
+        exit;
     }
 
     public function generateBatch(array $orderIds, array $translations): string
     {
-        $pdf = new \TCPDF();
-        $pdf->setPrintFooter(false);
+        $pdf = $this->createPdf('Zamówienia');
 
         foreach ($orderIds as $id) {
-            $this->renderOrderToPdf($pdf, $id, $translations);
+            $this->addOrderPage($pdf, (int) $id, $translations);
         }
 
-        return $pdf->Output("zamowienia_batch.pdf", 'I');
-    }
-
-    private function renderOrderToPdf(\TCPDF $pdf, $orderId, $translations)
-    {
-        $order = $this->orderRepository->findOneOrderById($orderId);
-        $user = $this->orderingCustomerRepository->findByOrderId($orderId);
-        $productsResult = $this->orderItemsRepository->getOrderItemsByOrderId($orderId);
-
-        $countryName = $this->countryManager->getCountryName($user->getCountry(), $this->languageManager->getLanguage());
-
-
-        $orderNumber = $order->getOrderId();
-
-        $orderId = $orderNumber < 10
-            ? "0{$orderNumber}/{$order->getOrderYear()}"
-            : "{$orderNumber}/{$order->getOrderYear()}";
-
-        $orderStatus = strtolower($order->getOrderStatus());
-        $paymentStatus = strtolower($order->getPaymentStatus());
-        $paymentMethod = strtolower($order->getPaymentMethod());
-        $deliveryMethod = strtolower($order->getDeliveryMethod());
-
-        $spaceBetweenRows = 6;
-
-        $pdf->AddPage();
-
-        $pdf->SetFont('dejavusans', '', 8);
-
-        $pdf->Cell(0, $spaceBetweenRows, $translations['pdf']['title'], 0, 1, 'C');
-        $pdf->Ln(5);
-
-        $pdf->Cell(0, $spaceBetweenRows, $translations['pdf']['client'] . ': ' . $user->getName() . ' ' . $user->getSurname(), 0, 1);
-
-        $currentX = $pdf->GetX();
-        $currentY = $pdf->GetY();
-
-        $pdf->Image(dirname(__DIR__, 2) . '/Public/img/plant-passport.png', 140, 12, 60);
-
-        $pdf->SetXY(152.9, 39);
-        $pdf->SetFont('helvetica', '', 5.5);
-        $pdf->Cell(0, $spaceBetweenRows,  $orderId, 0, 1);
-
-        $pdf->SetXY($currentX, $currentY);
-        $pdf->SetFont('dejavusans', '', 8);
-
-        $pdf->Cell(0, $spaceBetweenRows, $translations['form_address_data_labels']['email_label'] . ': ' . $user->getEmail(), 0, 1);
-        $pdf->Cell(0, $spaceBetweenRows, $translations['form_address_data_labels']['phone_number_label'] . ': ' . $user->getPhoneNumber(), 0, 1);
-
-        $label = $translations['form_address_data_labels']['address'] . ': ';
-        $pdf->Cell(
-            0,
-            $spaceBetweenRows,
-            $label .
-            ($user->getStreet() ? $user->getStreet() . ' ' : '') .
-            $user->getHouseNumber() .
-            ($user->getApartmentNumber() ? '/' . $user->getApartmentNumber() : '') .
-            ', ',
-            0,
-            1
-        );
-
-        $indent = $pdf->GetStringWidth($label);
-
-        $pdf->SetX($indent + 10);
-        $pdf->Cell(0, $spaceBetweenRows, $user->getZipCode() . ' ' . $user->getCity() . ', ' . $countryName, 0, 1);
-        $pdf->Ln(2);
-
-        $pdf->Cell(0, $spaceBetweenRows, $translations['order_details_labels']['order_number'] . ': ' . $orderId, 0, 1);
-        $pdf->Cell(0, $spaceBetweenRows, $translations['order_details_labels']['delivery_method'] . ': ' . $translations['delivery_method'][$deliveryMethod], 0, 1);
-        $pdf->Cell(0, $spaceBetweenRows, $translations['order_details_labels']['payment_method'] . ': ' . $translations['payment_method'][$paymentMethod], 0, 1);
-        $pdf->Cell(0, $spaceBetweenRows, $translations['order_details_labels']['to_pay'] . ': ' . $order->getFullPrice() . ' ' . $order->getCurrency(), 0, 1);
-
-        if (!empty($order->getDeposit()) && $order->getDeposit() > 0) {
-            $pdf->Cell(0, $spaceBetweenRows, $translations['order_details_labels']['deposit'] . ': ' . number_format($order->getDeposit(), 2) . ' ' . $order->getCurrency(), 0, 1);
+        if (!$orderIds) {
+            $pdf->addPage();
+            $this->useFont($pdf, 10);
+            $pdf->addTextCell(txt: 'Brak zamówień do wydruku.', posx: 10, posy: 10, width: 190);
         }
 
-        if (!empty($order->getDiscount()) && $order->getDiscount() > 0) {
-            $pdf->Cell(0, $spaceBetweenRows, $translations['order_details_labels']['discount'] . ': ' . number_format($order->getDiscount(), 2) . ' ' . $order->getCurrency(), 0, 1);
-        }
+        $pdf->setPDFFilename('zamowienia_batch.pdf');
+        $pdf->renderPDF($pdf->getOutPDFString());
 
-        if ((!empty($order->getDiscount()) && $order->getDiscount() > 0) || (!empty($order->getDeposit()) && $order->getDeposit() > 0)) {
-
-            $pdf->Cell(0, $spaceBetweenRows, $translations['order_details_labels']['final_price'] . ': ' . number_format($order->getEndPrice(), 2) . ' ' . $order->getCurrency(), 0, 1);
-        }
-
-        $pdf->Cell(0, $spaceBetweenRows, $translations['order_status']['status'] . ': ' . $translations['order_status'][$orderStatus], 0, 1);
-        $pdf->Cell(0, $spaceBetweenRows, $translations['payment_status']['status'] . ': ' . $translations['payment_status'][$paymentStatus], 0, 1);
-        $pdf->Cell(0, $spaceBetweenRows, $translations['pdf']['bank_account_number'] . ': ' . bank_account($order->getCurrency()), 0, 1);
-
-        $pdf->Ln(5);
-        $pdf->Cell(0, $spaceBetweenRows, $translations['main']['no_products_in_order'], 0, 1, 'L');
-
-        $widths = [0.4, 0.2, 0.4];
-        $totalWidth = 190;
-        $cellWidth = [
-            $widths[0] * $totalWidth,
-            $widths[1] * $totalWidth,
-            $widths[2] * $totalWidth
-        ];
-
-        $pdf->Cell($cellWidth[0], $spaceBetweenRows, $translations['main']['product'], 1, 0, 'C');
-        $pdf->Cell($cellWidth[1], $spaceBetweenRows, $translations['main']['quantity'], 1, 0, 'C');
-        $pdf->Cell($cellWidth[2], $spaceBetweenRows, $translations['main']['price'], 1, 1, 'C');
-
-        foreach ($productsResult as $product) {
-            $pdf->Cell($cellWidth[0], $spaceBetweenRows, $product->getPeonyName(), 1, 0, 'C');
-            $pdf->Cell($cellWidth[1], $spaceBetweenRows, $product->getQuantity(), 1, 0, 'C');
-            $pdf->Cell($cellWidth[2], $spaceBetweenRows, $product->getTotalPrice() . ' ' . $product->getCurrency(), 1, 1, 'C');
-        }
+        return '';
     }
 
     public function generateDiggingPdf(): void
     {
-        $peoniesToDig = $this->orderItemsRepository->getAllPeoniesOrderedPeoniesInYear(OrderManager::seasonYear());
-        $peoniesPSD = $this->orderItemsRepository->getAllPeoniesPSDInYear(OrderManager::seasonYear());
+        $seasonYear = OrderManager::seasonYear();
+        $peoniesToDig = $this->orderItemsRepository->getAllPeoniesOrderedPeoniesInYear($seasonYear);
+        $peoniesPSD = $this->orderItemsRepository->getAllPeoniesPSDInYear($seasonYear);
 
         $packedMap = [];
 
         foreach ($peoniesPSD as $psd) {
-            $packedMap[$psd['peonyName']] = (int)$psd['packed_quantity'];
+            $packedMap[$psd['peonyName']] = (int) $psd['packed_quantity'];
         }
 
-        $pdf = $this->createPdf(10);
+        $e = self::e(...);
 
-        $pdf->Cell(0, 10, 'Piwonie - stan realizacji', 0, 1, 'C');
-
-        $pdf->Ln(5);
-
-        $widths = [
-            80,
-            30,
-            35,
-            35
-        ];
-
-        $pdf->SetFont('dejavusans', 'B', 9);
-
-        $pdf->Cell($widths[0], 8, 'Nazwa', 1, 0, 'C');
-        $pdf->Cell($widths[1], 8, 'Zamówione', 1, 0, 'C');
-        $pdf->Cell($widths[2], 8, 'SWD', 1, 0, 'C');
-        $pdf->Cell($widths[3], 8, 'Do wykopania', 1, 1, 'C');
-
-        $pdf->SetFont('dejavusans', '', 9);
+        $html = '<h3 style="text-align:center;">Piwonie - stan realizacji</h3>'
+            . '<table border="1" cellpadding="3" style="width:100%;">'
+            . '<tr>'
+            . '<th style="width:44%;text-align:center;">Nazwa</th>'
+            . '<th style="width:18%;text-align:center;">Zamówione</th>'
+            . '<th style="width:19%;text-align:center;">SWD</th>'
+            . '<th style="width:19%;text-align:center;">Do wykopania</th>'
+            . '</tr>';
 
         foreach ($peoniesToDig as $peony) {
-
-            $ordered = (int)$peony['total_quantity'];
-
+            $ordered = (int) $peony['total_quantity'];
             $packed = $packedMap[$peony['peonyName']] ?? 0;
 
-            $toDig = max(0, $ordered - $packed);
-
-            $pdf->Cell(
-                $widths[0],
-                8,
-                $peony['peonyName'],
-                1
-            );
-
-            $pdf->Cell(
-                $widths[1],
-                8,
-                (string)$ordered,
-                1,
-                0,
-                'C'
-            );
-
-            $pdf->Cell(
-                $widths[2],
-                8,
-                (string)$packed,
-                1,
-                0,
-                'C'
-            );
-
-            $pdf->Cell(
-                $widths[3],
-                8,
-                (string)$toDig,
-                1,
-                1,
-                'C'
-            );
+            $html .= '<tr>'
+                . '<td>' . $e($peony['peonyName']) . '</td>'
+                . '<td style="text-align:center;">' . $ordered . '</td>'
+                . '<td style="text-align:center;">' . $packed . '</td>'
+                . '<td style="text-align:center;">' . max(0, $ordered - $packed) . '</td>'
+                . '</tr>';
         }
 
-        $pdf->Output(
-            'kopanie-piwonie.pdf',
-            'I'
-        );
+        $html .= '</table>';
 
+        $pdf = $this->createPdf('Kopanie');
+        $pdf->addPage();
+        $this->useFont($pdf, 9);
+        $pdf->addHTMLCell(html: $html, posx: 10, posy: 10, width: 190);
+
+        $pdf->setPDFFilename('kopanie-piwonie.pdf');
+        $pdf->renderPDF($pdf->getOutPDFString());
         exit;
     }
 }

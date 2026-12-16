@@ -66,7 +66,7 @@ if ($productsResult) {
 
 $payload .= '</div>
         <a href="'.url("historiaZamowien").'" class="back-btn">'. $translations['order_details']['back_to_order_history'] .'</a>
-        <<a href="'.htmlspecialchars(url_with_params('generujPdf', ['id' => (int) $order->getId()]), ENT_QUOTES, 'UTF-8').'" target="_blank" class="pdf-btn">'  . $translations['order_details']['generate_PDF'] . '</a>
+        <a href="'.htmlspecialchars(url_with_params('generujPdf', ['id' => (int) $order->getId()]), ENT_QUOTES, 'UTF-8').'" target="_blank" class="pdf-btn">'  . $translations['order_details']['generate_PDF'] . '</a>
         </div>';
 
 echo $payload;
