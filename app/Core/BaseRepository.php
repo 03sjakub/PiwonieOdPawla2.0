@@ -49,7 +49,9 @@ class BaseRepository
         $reference = bin2hex(random_bytes(4));
         $compactSql = trim((string) preg_replace('/\s+/', ' ', $sql));
 
-        error_log("Database {$stage} failed [{$reference}]: {$error} | SQL: {$compactSql}");
+        $safeError = str_replace(["\r", "\n"], ' ', $error);
+
+        error_log("Database {$stage} failed [{$reference}]: {$safeError} | SQL: {$compactSql}");
 
         throw new Exception("Błąd bazy danych (kod {$reference}).");
     }

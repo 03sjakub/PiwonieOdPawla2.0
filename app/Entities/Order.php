@@ -6,24 +6,28 @@ use App\Core\BaseEntity;
 use Entities\DateTime;
 
 class Order extends BaseEntity{
-    private int $id;
-    private int $orderId;
-    private ?int $clientId;
-    private ?string $guestId;
-    private int $orderYear;
-    private float $deliveryCost;
-    private float $fullPrice;
-    private float $totalPrice;
-    private string $currency;
-    private string $orderStatus;
-    private string $paymentStatus;
-    private string $paymentMethod;
-    private string $deliveryMethod;
-    private \DateTime $orderDate;
-    private float $deposit;
-    private float $discount;
-    private float $endPrice;
-	private bool $printed = false;
+    public const JOINED_FIELDS = ['customerName', 'customerSurname'];
+
+    private int $id = 0;
+    private int $orderId = 0;
+    private ?int $clientId = null;
+    private ?string $guestId = null;
+    private int $orderYear = 0;
+    private float $deliveryCost = 0.0;
+    private float $fullPrice = 0.0;
+    private float $totalPrice = 0.0;
+    private string $currency = '';
+    private string $orderStatus = '';
+    private string $paymentStatus = '';
+    private string $paymentMethod = '';
+    private string $deliveryMethod = '';
+    private ?\DateTime $orderDate = null;
+    private float $deposit = 0.0;
+    private float $discount = 0.0;
+    private float $endPrice = 0.0;
+    private bool $printed = false;
+    private ?string $customerName = null;
+    private ?string $customerSurname = null;
 
     public function getId(): int { return $this->id; }
     public function getOrderId(): int { return $this->orderId; }
@@ -38,7 +42,10 @@ class Order extends BaseEntity{
     public function getPaymentStatus(): string { return $this->paymentStatus; }
     public function getPaymentMethod(): string { return $this->paymentMethod; }
     public function getDeliveryMethod(): string { return $this->deliveryMethod; }
-    public function getOrderDate(): \DateTime { return $this->orderDate; }
+    public function getOrderDate(): ?\DateTime { return $this->orderDate; }
+    public function getOrderNumber(): string { return $this->orderId . '/' . $this->orderYear; }
+    public function getCustomerName(): ?string { return $this->customerName; }
+    public function getCustomerSurname(): ?string { return $this->customerSurname; }
     public function getDeposit(): float { return $this->deposit; }
     public function getDiscount(): float { return $this->discount; }
     public function getEndPrice(): float { return $this->endPrice; }

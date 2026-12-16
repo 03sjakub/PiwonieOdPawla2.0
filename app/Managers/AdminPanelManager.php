@@ -13,6 +13,15 @@ class AdminPanelManager
         $this->pdfManager = $pdfManager;
     }
 
+    public function getOrderYears(): array {
+        $years = $this->orderRepository->getOrderYears();
+        $years[] = OrderManager::seasonYear();
+        $years = array_values(array_unique($years));
+        rsort($years);
+
+        return $years;
+    }
+
 	public function printOrders(string $action, array $translations): void
 	{
 	    if ($action === 'paid') {

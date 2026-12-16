@@ -106,8 +106,8 @@ class OrderRepository extends BaseRepository {
             "SELECT DISTINCT orders.id, orders.orderId, orders.orderYear, orders.orderDate, 
                 orders.totalPrice, orders.orderStatus, orders.clientId, orders.guestId, 
                 orders.paymentStatus, orders.paymentMethod, orders.currency,
-                COALESCE(oc1.name, oc2.name) AS name,
-                COALESCE(oc1.surname, oc2.surname) AS surname
+                COALESCE(oc1.name, oc2.name) AS customerName,
+                COALESCE(oc1.surname, oc2.surname) AS customerSurname
             FROM orders  
             LEFT JOIN orderingcustomers AS oc1 ON orders.id = oc1.orderId
 			LEFT JOIN orderingcustomers AS oc2 ON orders.guestId = oc2.guestId
@@ -160,9 +160,20 @@ class OrderRepository extends BaseRepository {
 
     $query .= " ORDER BY orders.orderDate ASC";
 
-    return $this->select($query, $params);
+        return array_map(fn (array $row) => new Order($row), $this->select($query, $params));
 }
-	
+
+    public function getOrderYears(): array {
+        return array_map(
+            fn (array $row) => (int) $row['orderYear'],
+            $this->select("SELECT DISTINCT orderYear FROM orders ORDER BY orderYear DESC")
+        );
+    }
+
+    public function lockOrder(int $orderId): ?array {
+        return $this->selectOne("SELECT id, currency FROM orders WHERE id = ? FOR UPDATE", [$orderId]);
+    }
+
     public function getCurrencyByOrderId(int $orderId): string {
         $row = $this->selectOne("SELECT currency FROM orders WHERE id = ?", [$orderId]);
 

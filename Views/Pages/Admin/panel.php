@@ -70,8 +70,9 @@
                         <div class="form-group">
                             <label for="orderYear">Rok</label>
                             <select name="orderYear" id="orderYear">
-                                <option value="26">2026</option>
-                                <option value="25">2025</option>
+                                <?php foreach ($orderYears as $year): ?>
+                                    <option value="<?= (int) $year ?>"><?= 2000 + (int) $year ?></option>
+                                <?php endforeach; ?>
                             </select>
                         </div>
                     </div>

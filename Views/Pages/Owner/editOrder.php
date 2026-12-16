@@ -11,23 +11,21 @@ $payload = '
 foreach ($orderItems as $item) {
     $payload .= '
         <div class="table-row">
-            <div>' . htmlspecialchars($item['peonyName']) . '</div>
+            <div>' . htmlspecialchars($item->getPeonyName()) . '</div>
             <div>
-                <input type="hidden" name="newQuantities[' . $item['peonyId'] . '][peonyId]" value="' . $item['peonyId'] . '">
+                <input type="hidden" name="newQuantities[' . $item->getPeonyId() . '][peonyId]" value="' . $item->getPeonyId() . '">
                 <input 
                     type="number" 
-                    name="newQuantities[' . $item['peonyId'] . '][newQuantity]" 
-                    value="' . $item['quantity'] . '" 
+                    name="newQuantities[' . $item->getPeonyId() . '][newQuantity]" 
+                    value="' . $item->getQuantity() . '" 
                     min="1" 
-                    max="' . ($item['availableQuantity'] + $item['quantity']) . '" 
-                    data-available="' . ($item['availableQuantity'] + $item['quantity']) . '"
+                    max="' . ($item->getAvailableQuantity() + $item->getQuantity()) . '" 
+                    data-available="' . ($item->getAvailableQuantity() + $item->getQuantity()) . '"
                     class="existing-qty"
                 >
-                <input type="hidden" name="newQuantities[' . $item['peonyId'] . '][unitPrice]" value="' . $item['unitPrice'] . '">
-                <input type="hidden" name="newQuantities[' . $item['peonyId'] . '][totalPrice]" value="' . $item['totalPrice'] . '">
             </div>
             <div>
-                <label><input type="checkbox" name="delete[]" value="' . $item['peonyId'] . '"> Usuń</label>
+                <label><input type="checkbox" name="delete[]" value="' . $item->getPeonyId() . '"> Usuń</label>
             </div>
         </div>';
 }
@@ -39,8 +37,8 @@ $payload .= '
             <option value="">-- wybierz --</option>';
 foreach ($products as $p) {
     $payload .= '
-                    <option value="' . $p['peonyId'] . '" data-available="' . $p['quantity'] . '">' .
-        htmlspecialchars($p['peonyName']) . ' (dostępne: ' . $p['quantity'] . ')</option>';
+                    <option value="' . $p->getPeonyId() . '" data-available="' . $p->getQuantity() . '">' .
+        htmlspecialchars($p->getPeonyName()) . ' (dostępne: ' . $p->getQuantity() . ')</option>';
 }
 $payload .= '
         </select>

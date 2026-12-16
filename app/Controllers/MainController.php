@@ -173,7 +173,7 @@ class MainController extends BaseController
         $mainImage = null;
 
         foreach ($images as $img) {
-            if ((int)$img['isMain'] === 1) {
+            if ($img->isMain()) {
                 $mainImage = $img;
                 break;
             }
@@ -183,11 +183,11 @@ class MainController extends BaseController
             $mainImage = $images[0];
         }
 
-        $this->page->setTitle($product['peonyName']);
+        $this->page->setTitle($product->getPeonyName());
 
-        $productDescription = $lang === 'pl' ? $product['descriptionPL'] : $product['descriptionEN'];
-        if (trim(strip_tags($productDescription ?? '')) !== '') {
-            $this->page->setDescription($product['peonyName'] . ' – ' . $productDescription);
+        $productDescription = $product->getDescription($lang);
+        if (trim(strip_tags($productDescription)) !== '') {
+            $this->page->setDescription($product->getPeonyName() . ' – ' . $productDescription);
         }
 
         $this->render('Pages/Main/product.php', compact('product', 'images', 'mainImage','lang'));
@@ -247,7 +247,16 @@ class MainController extends BaseController
         $isAdmin = ($_SESSION['user']['userStatus'] ?? 0) >= 2;
         $orderKey = 'order-ip:' . RateLimiter::clientIp();
 
-        if (!$isAdmin && $this->rateLimiter->tooManyAttempts($orderKey, self::ORDER_MAX_PER_HOUR, 3600)) {
+        $recipient = mb_strtolower(trim((string) ($_SESSION['app']['dostawa']['email'] ?? '')));
+        $recipientKey = 'order-email:' . hash('sha256', $recipient);
+
+        if (!$isAdmin && !$this->rateLimiter->reserve($orderKey, self::ORDER_MAX_PER_HOUR, 3600)) {
+            $_SESSION['app']['orderLimit'] = true;
+            redirect('podsumowanie');
+        }
+
+        if (!$isAdmin && !$this->rateLimiter->reserve($recipientKey, self::ORDER_MAX_PER_HOUR, 3600)) {
+            $this->rateLimiter->release($orderKey);
             $_SESSION['app']['orderLimit'] = true;
             redirect('podsumowanie');
         }
@@ -255,11 +264,12 @@ class MainController extends BaseController
         $result = $this->orderManager->createOrder($_SESSION);
 
         if (!$result['success']) {
-            redirect('glowna');
-        }
+            if (!$isAdmin) {
+                $this->rateLimiter->release($orderKey);
+                $this->rateLimiter->release($recipientKey);
+            }
 
-        if (!$isAdmin) {
-            $this->rateLimiter->hit($orderKey, 3600);
+            redirect('glowna');
         }
 
         $app = $_SESSION['app'];
@@ -276,29 +286,20 @@ class MainController extends BaseController
         }
 
         try {
-            $data = [
-                'orderingCustomer' => $app['dostawa'],
-                'order' => [
-                    'orderNumber' => $orderNumber,
-                    'currency' => $_SESSION['user']['currency'],
-                    'totalPrice' => $app['totalProductsPrice'],
-                    'deliveryCost' => $app['deliveryCost'],
-                    'fullPrice' => $app['totalProductsPrice'] + $app['deliveryCost'],
-                    'orderDate' => date('Y-m-d H:i:s'),
-                    'endPrice' => $app['totalProductsPrice'] + $app['deliveryCost'],
-                    'paymentMethod' => $app['paymentMethod'],
-                    'paymentStatus' => 'unpaid',
-                    'deliveryMethod' => $app['deliveryMethod'],
-                ]
-            ];
+            $order = $this->orderManager->getOrder($result['orderId']);
+            $orderingCustomer = $this->orderManager->getOrderingCustomer($result['orderId']);
+
+            if (!$order || !$orderingCustomer) {
+                throw new \RuntimeException('Order ' . $orderNumber . ' not found after creation');
+            }
 
             $documentLanguage =
-                $this->countryManager->getDocumentLanguage($app['dostawa']['country']);
+                $this->countryManager->getDocumentLanguage($orderingCustomer->getCountry());
 
             $translations =
                 $this->langManager->getTranslationsForLanguage($documentLanguage);
 
-            $mailData = $this->mailDataManager->buildComplexVariables($data);
+            $mailData = $this->mailDataManager->buildComplexVariables($order, $orderingCustomer);
             $mailData['translations'] = $translations;
 
             $this->mailManager->send(

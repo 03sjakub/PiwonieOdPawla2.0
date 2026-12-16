@@ -14,20 +14,27 @@ class StorageImagesRepository extends BaseRepository
 
     public function insertImage(int $peonyId, string $filename, int $position = 0, int $isMain = 0): void {
         $this->insertQuery(
-        "INSERT INTO storageimages (peonyId, filename, position, isMain)
+            "INSERT INTO storageimages (peonyId, filename, position, isMain)
             VALUES (?, ?, ?, ?)", [$peonyId, $filename, $position, $isMain]);
     }
 
     public function getImagesByPeonyId(int $peonyId): array {
-        return $this->select("SELECT * FROM storageimages WHERE peonyId = ? ORDER BY position ASC", [$peonyId]);
+        return array_map(
+            fn (array $row) => new StorageImages($row),
+            $this->select("SELECT * FROM storageimages WHERE peonyId = ? ORDER BY position ASC", [$peonyId])
+        );
     }
 
-    public function getImageById(int $id, int $peonyId): ?array {
-        return $this->selectOne("SELECT * FROM storageimages WHERE id = ? AND peonyId = ?", [$id, $peonyId]);
+    public function getImageById(int $id, int $peonyId): ?StorageImages {
+        $row = $this->selectOne("SELECT * FROM storageimages WHERE id = ? AND peonyId = ?", [$id, $peonyId]);
+
+        return $row ? new StorageImages($row) : null;
     }
 
-    public function getFirstImage(int $peonyId): ?array {
-        return $this->selectOne("SELECT * FROM storageimages WHERE peonyId = ? AND position = 0", [$peonyId]);
+    public function getFirstImage(int $peonyId): ?StorageImages {
+        $row = $this->selectOne("SELECT * FROM storageimages WHERE peonyId = ? AND position = 0", [$peonyId]);
+
+        return $row ? new StorageImages($row) : null;
     }
 
     public function setMain(int $imageId, int $peonyId): void {

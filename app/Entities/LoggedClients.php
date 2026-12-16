@@ -6,8 +6,8 @@ use App\Core\BaseEntity;
 use DateTime;
 class LoggedClients extends BaseEntity
 {
-    private string $sessionId;
-    private int $userId;
+    private string $sessionId = '';
+    private int $userId = 0;
     private \DateTime $lastUpdate;
 
     public function getSessionId(): string { return $this->sessionId; }

@@ -2,6 +2,7 @@
 
 namespace App\Managers;
 
+use App\Entities\Storage;
 use App\Entities\StorageImages;
 use App\Repositories\StorageImagesRepository;
 use App\Repositories\StorageRepository;
@@ -67,13 +68,28 @@ class StorageManager
             return null;
         }
 
-        $peonyId = $product['peonyId'];
-        $images = $this->storageImagesRepository->getImagesByPeonyId($peonyId);
+        $images = $this->storageImagesRepository->getImagesByPeonyId($product->getPeonyId());
 
         return [
             'product' => $product,
             'images' => $images
         ];
+    }
+
+    private static function productFromForm(array $data): Storage {
+        return new Storage([
+            'peonyName' => (string) $data['name'],
+            'peonyPricePLN' => (float) $data['pricePLN'],
+            'peonyPriceEUR' => (float) $data['priceEUR'],
+            'peonyHeight' => (string) $data['height'],
+            'peonyVariant' => (string) $data['peonyVariant'],
+            'quantity' => (int) $data['quantity'],
+            'slug' => (string) ($data['slug'] ?? ''),
+            'descriptionPL' => (string) $data['descriptionPL'],
+            'descriptionEN' => (string) $data['descriptionEN'],
+            'color' => (string) $data['color'],
+            'visibility' => (bool) ($data['visibility'] ?? false),
+        ]);
     }
 
     public function addNewProduct(array $data, array $files): void {
@@ -87,7 +103,7 @@ class StorageManager
             $slug = $this->uniqueSlug($this->fileService->slugify($data['name']));
             $data['slug'] = $slug;
 
-            $productId = $this->storageRepository->insertProduct($data);
+            $productId = $this->storageRepository->insertProduct(self::productFromForm($data));
             $images = $this->fileService->uploadGallery($files, $slug);
 
             foreach ($images as $index => $img) {
@@ -127,9 +143,12 @@ class StorageManager
         $this->db->begin_transaction();
 
         $images = [];
+        $filesToDelete = [];
 
         try {
-            $this->storageRepository->updateProduct($productId, $data);
+            $product = self::productFromForm($data);
+            $product->setPeonyId($productId);
+            $this->storageRepository->updateProduct($product);
             $this->storageImagesRepository->unSetMain($productId);
 
             $mainImage = !empty($_POST['main_image_id'])
@@ -137,12 +156,12 @@ class StorageManager
                 : null;
 
             if ($mainImage) {
-                $this->storageImagesRepository->setMain((int) $mainImage['id'], $productId);
+                $this->storageImagesRepository->setMain($mainImage->getId(), $productId);
             } else {
                 $firstImage = $this->storageImagesRepository->getFirstImage($productId);
 
                 if ($firstImage) {
-                    $this->storageImagesRepository->setMain((int) $firstImage['id'], $productId);
+                    $this->storageImagesRepository->setMain($firstImage->getId(), $productId);
                 }
             }
 
@@ -152,7 +171,7 @@ class StorageManager
                 $image = $this->storageImagesRepository->getImageById((int) $imageId, $productId);
 
                 if ($image) {
-                    $filesToDelete[] = $image['filename'];
+                    $filesToDelete[] = $image->getFilename();
                     $this->storageImagesRepository->deleteOneImage((int) $imageId, $productId);
                 }
             }
@@ -175,11 +194,6 @@ class StorageManager
 
             $this->db->commit();
 
-            // Files go only after the database change is saved; on an error above they stay.
-            if ($filesToDelete) {
-                $this->fileService->deleteProductFiles($slug, $filesToDelete);
-            }
-
         } catch (\Throwable $e) {
 
             $this->db->rollback();
@@ -193,10 +207,17 @@ class StorageManager
 
             throw $e;
         }
+
+        if ($filesToDelete) {
+            try {
+                $this->fileService->deleteProductFiles($slug, $filesToDelete);
+            } catch (\Throwable $e) {
+                error_log('Product ' . $productId . ': removing old photo files failed: ' . $e->getMessage());
+            }
+        }
     }
 
     private function uniqueSlug(string $base): string {
-        // Keep folder names short (the product name itself is limited to 40 characters).
         $base = rtrim(substr($base, 0, 60), '_') ?: 'produkt';
         $slug = $base;
         $suffix = 2;
@@ -218,23 +239,24 @@ class StorageManager
                 throw new \Exception(("Produkt nie istnieje!"));
             }
 
-            $slug = (string) $product['slug'];
+            $slug = $product->getSlug();
             $images = $this->storageImagesRepository->getImagesByPeonyId($productId);
 
             $this->storageRepository->deleteProdcutById($productId);
 
             $this->db->commit();
-
-            if (FileService::isSafeSlug($slug)) {
-                $this->fileService->deleteProductFiles($slug, array_column($images, 'filename'));
-
-                if (!$this->storageRepository->slugExists($slug)) {
-                    $this->fileService->deleteProductFolder($slug);
-                }
-            }
         } catch (\Throwable $e) {
             $this->db->rollback();
             throw $e;
+        }
+
+        if (FileService::isSafeSlug($slug)) {
+            try {
+                $this->fileService->deleteProductFiles($slug, array_map(fn (StorageImages $image) => $image->getFilename(), $images));
+                $this->fileService->deleteProductFolder($slug);
+            } catch (\Throwable $e) {
+                error_log('Product ' . $productId . ': removing photo files failed: ' . $e->getMessage());
+            }
         }
     }
 }

@@ -13,23 +13,23 @@ $productsHTML .= "<div class='cart-products-header'>
 
 foreach ($peonies as $product) {
     $currency = $_SESSION['user']['currency'] ?? 'PLN';
-    $productPrice = ($currency == 'EUR') ? $product['peonyPriceEUR'] : $product['peonyPricePLN'];
+    $productPrice = ($currency == 'EUR') ? $product->getPeonyPriceEUR() : $product->getPeonyPricePLN();
     $productPriceFormatted = number_format($productPrice, 2, '.', '');
-    $productName = htmlspecialchars($product['peonyName'], ENT_QUOTES, 'UTF-8');
+    $productName = htmlspecialchars($product->getPeonyName(), ENT_QUOTES, 'UTF-8');
 
     $productsHTML .= "<div class='cart-product-item'>
                         <div class='cart-product-column product-name'>{$productName}</div>
                         <div class='cart-product-column product-price'>
-                            <input type='number' name='priceEur[{$product['peonyId']}]' 
-                                   value='{$product['peonyPriceEUR']}' class='price-input' step='0.01'>
+                            <input type='number' name='priceEur[{$product->getPeonyId()}]' 
+                                   value='{$product->getPeonyPriceEUR()}' class='price-input' step='0.01'>
                         </div>
                         <div class='cart-product-column product-price'>
-                            <input type='number' name='pricePln[{$product['peonyId']}]' 
-                                   value='{$product['peonyPricePLN']}' class='price-input' step='0.01'>
+                            <input type='number' name='pricePln[{$product->getPeonyId()}]' 
+                                   value='{$product->getPeonyPricePLN()}' class='price-input' step='0.01'>
                         </div>
                         <div class='cart-product-column product-quantity'>
-                            <input type='number' name='quantity[{$product['peonyId']}]' 
-                                   value='{$product['quantity']}' class='quantity-input' min='0'>
+                            <input type='number' name='quantity[{$product->getPeonyId()}]' 
+                                   value='{$product->getQuantity()}' class='quantity-input' min='0'>
                         </div>
                       </div>";
 }

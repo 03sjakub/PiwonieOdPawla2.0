@@ -1,19 +1,19 @@
 <?php
 
 $selectedStatusOrder =
-    $filters['statusOrder'] ?? '';
+        $filters['statusOrder'] ?? '';
 
 $selectedPaymentMethod =
-    $filters['paymentMethod'] ?? '';
+        $filters['paymentMethod'] ?? '';
 
 $selectedStatusPayment =
-    $filters['statusPayment'] ?? '';
+        $filters['statusPayment'] ?? '';
 
 $selectedYear =
-    $filters['orderYear'] ?? '26';
+        (string) ($filters['orderYear'] ?? '');
 
 $search =
-    $filters['search'] ?? '';
+        $filters['search'] ?? '';
 
 ?>
 
@@ -55,10 +55,11 @@ $search =
             <label for="orderYear">
                 Filtruj po roku:
             </label>
-            <select name="orderYear" id="orderYear">
+            <select name="orderYear" id="orderYear" data-default="<?= \App\Managers\OrderManager::seasonYear() ?>">
                 <option value="">Wszystkie</option>
-                <option value="25"<?= $selectedYear === '25' ? 'selected' : '' ?>>2025</option>
-                <option value="26"<?= $selectedYear === '26' ? 'selected' : '' ?>>2026</option>
+                <?php foreach ($orderYears as $year): ?>
+                    <option value="<?= (int) $year ?>"<?= $selectedYear === (string) $year ? ' selected' : '' ?>><?= 2000 + (int) $year ?></option>
+                <?php endforeach; ?>
             </select>
         </div>
         <div class="filter-group">
@@ -66,10 +67,10 @@ $search =
                 Szukaj:
             </label>
             <input
-                type="text"
-                name="search"
-                id="search"
-                value="<?= htmlspecialchars($search) ?>"
+                    type="text"
+                    name="search"
+                    id="search"
+                    value="<?= htmlspecialchars($search) ?>"
             >
         </div>
         <button type="button" id="reset-order-filters" class="order-filter-reset">
@@ -108,57 +109,57 @@ $search =
         </button>
     </div>
     <div class="orders-list" id="ordersList">
-    <?php
+        <?php
         if ($result) {
             foreach ($result as $order) {
                 $orderId =
-                    $order['orderId'] .
-                    "/" .
-                    $order['orderYear'];
+                        $order->getOrderId() .
+                        "/" .
+                        $order->getOrderYear();
 
                 $paymentStatus =
-                    $order['paymentStatus'] ?? '';
+                        $order->getPaymentStatus();
 
                 $paymentMethod =
-                    $order['paymentMethod'] ?? '';
+                        $order->getPaymentMethod();
 
                 $orderStatus =
-                    $order['orderStatus'] ?? '';
+                        $order->getOrderStatus();
 
                 ?>
 
-        <div class="order-item">
-            <div class="bulk-checkbox">
-                <input
-                    type="checkbox"
-                    name="selected_orders[]"
-                    value="<?= (int)$order['id'] ?>"
-                >
-            </div>
-            <h3>Numer zamówienia:<?= htmlspecialchars($orderId) ?></h3>
-            <p><strong>Data zamówienia:</strong><?= htmlspecialchars($order['orderDate'] ?? '') ?></p>
-            <p><strong>Łączna cena:</strong><?= htmlspecialchars($order['totalPrice'] ?? '') ?><?= htmlspecialchars($order['currency'] ?? '') ?></p>
-            <p><strong>Metoda płatności:</strong><?= htmlspecialchars($translations['payment_method'][$paymentMethod] ?? $paymentMethod) ?></p>
-            <p><strong>Status płatności:</strong><?= htmlspecialchars($translations['payment_status'][$paymentStatus] ?? $paymentStatus) ?></p>
-            <p><strong>Status zamówienia:</strong><?= htmlspecialchars($translations['order_status'][$orderStatus] ?? $orderStatus) ?></p>
+                <div class="order-item">
+                    <div class="bulk-checkbox">
+                        <input
+                                type="checkbox"
+                                name="selected_orders[]"
+                                value="<?= (int)$order->getId() ?>"
+                        >
+                    </div>
+                    <h3>Numer zamówienia:<?= htmlspecialchars($orderId) ?></h3>
+                    <p><strong>Data zamówienia:</strong><?= htmlspecialchars($order->getOrderDate()?->format('Y-m-d H:i:s') ?? '') ?></p>
+                    <p><strong>Łączna cena:</strong><?= htmlspecialchars(number_format($order->getTotalPrice(), 2, '.', '')) ?><?= htmlspecialchars($order->getCurrency()) ?></p>
+                    <p><strong>Metoda płatności:</strong><?= htmlspecialchars($translations['payment_method'][$paymentMethod] ?? $paymentMethod) ?></p>
+                    <p><strong>Status płatności:</strong><?= htmlspecialchars($translations['payment_status'][$paymentStatus] ?? $paymentStatus) ?></p>
+                    <p><strong>Status zamówienia:</strong><?= htmlspecialchars($translations['order_status'][$orderStatus] ?? $orderStatus) ?></p>
 
-            <?php if (
-                !empty($order['name']) &&
-                !empty($order['surname'])
-            ): ?>
+                    <?php if (
+                            !empty($order->getCustomerName()) &&
+                            !empty($order->getCustomerSurname())
+                    ): ?>
 
-            <p><strong>Klient:</strong><?= htmlspecialchars($order['name'])?> <?= htmlspecialchars($order['surname']) ?></p>
-            <?php else: ?><p><strong>Brak danych klienta lub gościa</strong></p><?php endif; ?>
-                <div class="order-actions">
-                    <a href="<?= url_with_params('szczegolyZamowieniaOwner', ['id' => $order['id']]) ?>" class="order-details-button">Szczegóły</a>
-                    <button type="submit" name="delete_order" value="<?= (int)$order['id'] ?>" class="order-delete-button"
-                            data-confirm="Czy na pewno chcesz usunąć to zamówienie?">
-                        Usuń
-                    </button>
+                        <p><strong>Klient:</strong><?= htmlspecialchars($order->getCustomerName())?> <?= htmlspecialchars($order->getCustomerSurname()) ?></p>
+                    <?php else: ?><p><strong>Brak danych klienta lub gościa</strong></p><?php endif; ?>
+                    <div class="order-actions">
+                        <a href="<?= url_with_params('szczegolyZamowieniaOwner', ['id' => $order->getId()]) ?>" class="order-details-button">Szczegóły</a>
+                        <button type="submit" name="delete_order" value="<?= (int)$order->getId() ?>" class="order-delete-button"
+                                data-confirm="Czy na pewno chcesz usunąć to zamówienie?">
+                            Usuń
+                        </button>
+                    </div>
                 </div>
-            </div>
 
-        <?php
+                <?php
             }
         } else {
             ?>

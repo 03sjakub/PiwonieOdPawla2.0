@@ -34,8 +34,8 @@ class ShoppingCartManager
             }
 
             $dane = $this->storageRepository->getCartProduct($id, $includeHidden);
-            $nazwa = $dane['peonyName'] ?? ($produkt['title'] ?? '');
-            $iloscDostepna = (int)($dane['quantity'] ?? 0);
+            $nazwa = $dane?->getPeonyName() ?? (string) ($produkt['title'] ?? '');
+            $iloscDostepna = $dane?->getQuantity() ?? 0;
 
             if (!$dane || $iloscDostepna < 1) {
                 $komunikaty[] = [
@@ -62,12 +62,12 @@ class ShoppingCartManager
             $produkt = [
                 'peonyId' => $id,
                 'title' => $nazwa,
-                'pricePLN' => (float)$dane['peonyPricePLN'],
-                'priceEUR' => (float)$dane['peonyPriceEUR'],
+                'pricePLN' => $dane->getPeonyPricePLN(),
+                'priceEUR' => $dane->getPeonyPriceEUR(),
                 'quantity' => $iloscZamawiana,
                 'availableStock' => $iloscDostepna,
-                'imagePath' => $dane['filename']
-                    ? 'Public/img/thumbnails/' . $dane['slug'] . '/' . $dane['filename']
+                'imagePath' => $dane->getMainImage()
+                    ? 'Public/img/thumbnails/' . $dane->getSlug() . '/' . $dane->getMainImage()
                     : '',
             ];
 

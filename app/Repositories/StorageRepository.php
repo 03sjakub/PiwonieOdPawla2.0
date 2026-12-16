@@ -23,39 +23,33 @@ class StorageRepository extends BaseRepository
         return $row !== null;
     }
 
-    public function getProductById(int $peonyId): ?array {
-        return $this->selectOne("SELECT * FROM storage WHERE peonyId = ?", [$peonyId]);
+    private static function toEntity(?array $row): ?Storage {
+        return $row ? new Storage($row) : null;
+    }
+
+    private static function toEntities(array $rows): array {
+        return array_map(fn (array $row) => new Storage($row), $rows);
+    }
+
+    public function getProductById(int $peonyId): ?Storage {
+        return self::toEntity($this->selectOne("SELECT * FROM storage WHERE peonyId = ?", [$peonyId]));
     }
 
     public function getAllPeonies(): array {
-        $sql = "SELECT * FROM storage ORDER BY peonyName ASC";
-
-        return $this->select($sql);
+        return self::toEntities($this->select("SELECT * FROM storage ORDER BY peonyName ASC"));
     }
 
-    public function insertProduct(array $data): int {
+    public function insertProduct(Storage $product): int {
         return $this->insertQuery(
             "INSERT INTO storage
                     (peonyName, peonyPricePLN, peonyPriceEUR, peonyHeight, peonyVariant,
                     quantity, slug, descriptionPL, descriptionEN, color, visibility)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            [
-                $data['name'],
-                $data['pricePLN'],
-                $data['priceEUR'],
-                $data['height'],
-                $data['peonyVariant'],
-                $data['quantity'],
-                $data['slug'],
-                $data['descriptionPL'],
-                $data['descriptionEN'],
-                $data['color'],
-                $data['visibility']
-            ]
+            $product->toInsertArray()
         );
     }
 
-    public function updateProduct(int $id, array $data): void {
+    public function updateProduct(Storage $product): void {
         $this->updateQuery(
             "UPDATE storage SET
             peonyName = ?,
@@ -68,18 +62,7 @@ class StorageRepository extends BaseRepository
             descriptionEN = ?,
             color = ?
         WHERE peonyId = ?",
-            [
-                $data['name'],
-                $data['pricePLN'],
-                $data['priceEUR'],
-                $data['height'],
-                $data['peonyVariant'],
-                $data['quantity'],
-                $data['descriptionPL'],
-                $data['descriptionEN'],
-                $data['color'],
-                $id
-            ]
+            $product->toUpdateArray()
         );
     }
     public function deleteProdcutById(int $id): void {
@@ -90,7 +73,7 @@ class StorageRepository extends BaseRepository
         $query = "
             SELECT 
                 s.*,
-                si.filename
+                si.filename AS mainImage
             FROM storage s
             LEFT JOIN storageimages si 
                 ON si.peonyId = s.peonyId AND si.isMain = 1
@@ -127,25 +110,20 @@ class StorageRepository extends BaseRepository
 
         $query .= " ORDER BY s.peonyName ASC";
 
-        return $this->select($query, $params);
+        return self::toEntities($this->select($query, $params));
     }
 
-    public function getCartProduct(int $peonyId, bool $includeHidden = false): ?array {
-        return $this->selectOne("
+    public function getCartProduct(int $peonyId, bool $includeHidden = false): ?Storage {
+        return self::toEntity($this->selectOne("
             SELECT
-                s.peonyId,
-                s.peonyName,
-                s.peonyPricePLN,
-                s.peonyPriceEUR,
-                s.quantity,
-                s.slug,
-                si.filename
+                s.*,
+                si.filename AS mainImage
             FROM storage s
             LEFT JOIN storageimages si
                 ON si.peonyId = s.peonyId AND si.isMain = 1
             WHERE s.peonyId = ?" . ($includeHidden ? '' : ' AND s.visibility = 1') . "
             LIMIT 1
-        ", [$peonyId]);
+        ", [$peonyId]));
     }
 
     public function peonyStockById(int $id): ?int {
@@ -207,13 +185,9 @@ class StorageRepository extends BaseRepository
         return $this->updateQuery($query, $values, $types);
     }
 
-    public function getById(int $peonyId): ?array {
-        return $this->selectOne("SELECT * FROM storage WHERE peonyId = ?", [$peonyId]);
-    }
-
-    public function getProductBySlug(string $slug, bool $includeHidden = false): ?array {
+    public function getProductBySlug(string $slug, bool $includeHidden = false): ?Storage {
         $sql = "SELECT * FROM storage WHERE slug = ?" . ($includeHidden ? '' : ' AND visibility = 1');
-        return $this->selectOne($sql, [$slug]);
+        return self::toEntity($this->selectOne($sql, [$slug]));
     }
 
 }

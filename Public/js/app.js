@@ -56,9 +56,22 @@
         return originalFetch(input, init);
     };
 
+    const allowedHandlers = [
+        'currentSlide',
+        'decreaseQuantity',
+        'goBack',
+        'increaseQuantity',
+        'limitCartQuantity',
+        'plusSlides',
+        'removeFromCart',
+        'removeFromOrderCart',
+        'toggleSlideshow',
+        'validateCartQuantity'
+    ];
+
     function callHandler(element, event, attribute) {
         const name = element.getAttribute(attribute);
-        const handler = name ? window[name] : null;
+        const handler = name && allowedHandlers.includes(name) ? window[name] : null;
 
         if (typeof handler !== 'function') {
             return;
@@ -87,6 +100,16 @@
             return;
         }
 
+        if (form.hasAttribute('data-clear-storage')) {
+            try {
+                ['cartItems', 'totalPricePLN', 'totalPriceEUR', 'ordersOwnerFilters'].forEach(function (key) {
+                    localStorage.removeItem(key);
+                });
+                sessionStorage.clear();
+            } catch (error) {
+            }
+        }
+
         addTokenToForm(form);
     }, true);
 
@@ -104,7 +127,11 @@
 
         if (target.hasAttribute('data-href')) {
             event.preventDefault();
-            window.location.href = target.getAttribute('data-href');
+            const destination = new URL(target.getAttribute('data-href'), window.location.href);
+
+            if (destination.origin === window.location.origin) {
+                window.location.href = destination.href;
+            }
         } else if (target.hasAttribute('data-back')) {
             event.preventDefault();
             window.history.back();

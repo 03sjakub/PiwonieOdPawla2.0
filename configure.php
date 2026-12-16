@@ -58,7 +58,7 @@ if (PHP_SAPI !== 'cli' && !headers_sent()) {
     header('Permissions-Policy: camera=(), microphone=(), usb=(), payment=()');
     header('Content-Security-Policy: ' . implode('; ', [
             "default-src 'self'",
-            "script-src 'nonce-" . CSP_NONCE . "' 'strict-dynamic' https: 'unsafe-inline'",
+            "script-src 'nonce-" . CSP_NONCE . "' 'strict-dynamic'",
             "style-src 'self' 'unsafe-inline' https://furgonetka.pl https://*.furgonetka.pl",
             "img-src 'self' data: blob: https:",
             "font-src 'self' data: https://furgonetka.pl https://*.furgonetka.pl",
@@ -70,8 +70,7 @@ if (PHP_SAPI !== 'cli' && !headers_sent()) {
             "frame-ancestors 'self'",
         ]));
 
-    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-        || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+    $isHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
 
     if ($isHttps) {
         header('Strict-Transport-Security: max-age=31536000');
@@ -136,4 +135,11 @@ function bank_account(string $currency): string {
     return $currency === 'EUR'
         ? 'PL08 1020 3176 0000 5102 0335 3695'
         : '82 1020 3176 0000 5902 0209 0777';
+}
+
+function post_string(string $key): string
+{
+    $value = $_POST[$key] ?? '';
+
+    return is_string($value) ? $value : '';
 }

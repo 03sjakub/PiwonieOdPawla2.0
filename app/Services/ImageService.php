@@ -5,6 +5,7 @@ namespace App\Services;
 class ImageService
 {
     public const MAX_PHOTO_SIZE = 1600;
+    public const MAX_PIXELS = 50000000;
 
     public function createThumbnail(
         string $sourcePath,
@@ -13,7 +14,7 @@ class ImageService
     ): void {
 
         if (!is_dir($miniDir)) {
-            mkdir($miniDir, 0777, true);
+            mkdir($miniDir, 0755, true);
         }
 
         $miniPath = $miniDir . "/" . $fileName;
@@ -29,9 +30,7 @@ class ImageService
             throw new \Exception("Invalid image file");
         }
 
-        if (max($info[0], $info[1]) > $maxSize || $this->readOrientation($path, $info['mime']) > 1) {
-            $this->resize($path, $path, $maxSize, $maxSize);
-        }
+        $this->resize($path, $path, $maxSize, $maxSize);
     }
 
     public function resize(
@@ -45,6 +44,10 @@ class ImageService
 
         if ($info === false) {
             throw new \Exception("Invalid image file");
+        }
+
+        if ($info[0] < 1 || $info[1] < 1 || $info[0] * $info[1] > self::MAX_PIXELS) {
+            throw new \Exception("Zdjęcie ma zbyt dużą rozdzielczość");
         }
 
         $mime = $info['mime'];
@@ -75,11 +78,15 @@ class ImageService
 
         imagecopyresampled($dst, $src, 0, 0, 0, 0, $newW, $newH, $width, $height);
 
-        match ($mime) {
+        $saved = match ($mime) {
             'image/jpeg' => imagejpeg($dst, $target, 85),
             'image/png'  => imagepng($dst, $target, 6),
             'image/webp' => imagewebp($dst, $target, 85),
         };
+
+        if (!$saved) {
+            throw new \Exception("Nie udało się zapisać zdjęcia");
+        }
     }
 
     private function readOrientation(string $path, string $mime): int

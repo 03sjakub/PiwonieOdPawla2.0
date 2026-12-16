@@ -20,7 +20,7 @@ class FileService
         $uploadDir = "Public/img/photos/" . $slug;
 
         if (!is_dir($uploadDir)) {
-            mkdir($uploadDir, 0775, true);
+            mkdir($uploadDir, 0755, true);
         }
 
         $images = [];
@@ -76,7 +76,6 @@ class FileService
                 }
             }
         } catch (\Throwable $e) {
-            // Do not leave the files of a half-finished upload behind.
             $this->deleteProductFiles($slug, array_column($images, 'filename'));
             throw $e;
         }
@@ -109,7 +108,6 @@ class FileService
 
         $extension = $this->getExtensionFromMime($file['tmp_name']);
 
-        // Random, not time-based: a hidden product's photo address cannot be guessed.
         $unique = bin2hex(random_bytes(12));
 
         $base = $slug ? $slug . "_" : "";
@@ -189,7 +187,7 @@ class FileService
 
     public static function isSafeSlug(string $slug): bool
     {
-        return preg_match('/^[a-z0-9_]+$/', $slug) === 1;
+        return preg_match('/\A[a-z0-9_]+\z/', $slug) === 1;
     }
 
     public function deleteProductFolder(string $slug): void
@@ -198,28 +196,10 @@ class FileService
             throw new \InvalidArgumentException('Unsafe product folder name.');
         }
 
-        $this->deleteDirectory("Public/img/photos/" . $slug);
-        $this->deleteDirectory("Public/img/thumbnails/" . $slug);
-    }
-
-    private function deleteDirectory(string $dir): void
-    {
-        if (!is_dir($dir)) {
-            return;
-        }
-
-        $files = array_diff(scandir($dir), ['.', '..']);
-
-        foreach ($files as $file) {
-            $path = $dir . '/' . $file;
-
-            if (is_dir($path)) {
-                $this->deleteDirectory($path);
-            } else {
-                unlink($path);
+        foreach (["Public/img/photos/" . $slug, "Public/img/thumbnails/" . $slug] as $dir) {
+            if (is_dir($dir) && count(array_diff(scandir($dir) ?: [], ['.', '..'])) === 0) {
+                @rmdir($dir);
             }
         }
-
-        rmdir($dir);
     }
 }

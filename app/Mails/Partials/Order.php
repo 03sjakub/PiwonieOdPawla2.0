@@ -42,9 +42,9 @@ $accountNumber = bank_account($currency);
         <?= $depositRow ?>
         <?= $discountRow ?>
         <?= $endPriceRow ?>
-        <tr><th><?=$translations['autoMail']['paymentMethod']?></th><td><?= $translations['autoMail'][$paymentMethod] ?></td></tr>
-        <tr><th><?=$translations['autoMail']['paymentStatus']?></th><td><?= $translations['autoMail'][$paymentStatus] ?></td></tr>
-        <tr><th><?=$translations['autoMail']['deliveryMethod']?></th><td><?= $translations['autoMail'][$deliveryMethod] ?></td></tr>
+        <tr><th><?=$translations['autoMail']['paymentMethod']?></th><td><?= htmlspecialchars($translations['autoMail'][$paymentMethod] ?? $translations['payment_method'][$paymentMethod] ?? $paymentMethod, ENT_QUOTES, 'UTF-8') ?></td></tr>
+        <tr><th><?=$translations['autoMail']['paymentStatus']?></th><td><?= htmlspecialchars($translations['autoMail'][$paymentStatus] ?? $translations['payment_status'][$paymentStatus] ?? $paymentStatus, ENT_QUOTES, 'UTF-8') ?></td></tr>
+        <tr><th><?=$translations['autoMail']['deliveryMethod']?></th><td><?= htmlspecialchars($translations['autoMail'][$deliveryMethod] ?? $translations['delivery_method'][$deliveryMethod] ?? $deliveryMethod, ENT_QUOTES, 'UTF-8') ?></td></tr>
         <tr><th><?=$translations['autoMail']['accountNumber']?></th><td><?= $accountNumber ?></td></tr>
 
     </table>

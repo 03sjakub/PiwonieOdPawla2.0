@@ -7,6 +7,9 @@ use App\Repositories\LoggedClientsRepository;
 
 class UserContextMiddleware implements MiddlewareInterface
 {
+    public const IDLE_SECONDS = 3600;
+    public const TOUCH_SECONDS = 300;
+
     public function __construct(
         private LoggedClientsRepository $loggedClientsRepository
     ) {}
@@ -18,11 +21,17 @@ class UserContextMiddleware implements MiddlewareInterface
         }
 
         $userId = (int) ($_SESSION['user']['userId'] ?? 0);
+        $now = new \DateTime();
         $status = $userId > 0
-            ? $this->loggedClientsRepository->findStatusForSession(session_id(), $userId)
+            ? $this->loggedClientsRepository->findStatusForSession(session_id(), $userId, (clone $now)->modify('-' . self::IDLE_SECONDS . ' seconds'))
             : null;
 
         if ($status === null) {
+            if ($userId > 0) {
+                $this->loggedClientsRepository->deleteBySessionId(session_id());
+                $_SESSION['app']['sessionExpired'] = true;
+            }
+
             unset(
                 $_SESSION['user']['userId'],
                 $_SESSION['user']['zalogowany'],
@@ -33,6 +42,7 @@ class UserContextMiddleware implements MiddlewareInterface
 
         } else {
             $_SESSION['user']['userStatus'] = $status;
+            $this->loggedClientsRepository->touchSession(session_id(), $now, (clone $now)->modify('-' . self::TOUCH_SECONDS . ' seconds'));
         }
 
         self::dropForeignDeliveryData((int) ($_SESSION['user']['userId'] ?? 0));

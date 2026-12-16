@@ -2,11 +2,10 @@
 
 $orderId= $order->getOrderId() . "/" . $order->getOrderYear();
 
-$orderStatus = strtolower($order->getOrderStatus());
+$orderStatus = htmlspecialchars(strtolower((string) $order->getOrderStatus()), ENT_QUOTES, 'UTF-8');
 $paymentStatus = strtolower($order->getPaymentStatus());
-$paymentMethod = strtolower($order->getPaymentMethod());
-$deliveryMethod = strtolower($order->getDeliveryMethod());
-
+$paymentMethod = htmlspecialchars(strtolower((string) $order->getPaymentMethod()), ENT_QUOTES, 'UTF-8');
+$deliveryMethod = htmlspecialchars(strtolower((string) $order->getDeliveryMethod()), ENT_QUOTES, 'UTF-8');
 $payload =    '
     <div class="order-details">
         <h1>' . $translations['order_details_labels']['order_details'] . '</h1>
@@ -22,19 +21,19 @@ $payload =    '
 
             <p><strong>' . $translations['order_details_labels']['payment_method'] . ':</strong> 
                 <span class="paymentMethod ' . $paymentMethod . '">
-                    ' . ($translations['payment_method'][$paymentMethod] ?? $order->getPaymentMethod()) . '
+                                       ' . ($translations['payment_method'][$paymentMethod] ?? htmlspecialchars((string) $order->getPaymentMethod(), ENT_QUOTES, 'UTF-8')) . '
                 </span>
             </p>
 
             <p><strong>' . $translations['order_details_labels']['delivery_method'] . ':</strong> 
                 <span class="deliveryMethod ' . $deliveryMethod . '">
-                    ' . ($translations['delivery_method'][$deliveryMethod] ?? $order->getDeliveryMethod()) . '
+                     ' . ($translations['delivery_method'][$deliveryMethod] ?? htmlspecialchars((string) $order->getDeliveryMethod(), ENT_QUOTES, 'UTF-8')) . '
                 </span>
             </p>
 
             <p><strong>' . $translations['order_details_labels']['order_status'] . ':</strong> 
                 <span class="orderStatus ' . $orderStatus . '">
-                    ' . ($translations['order_status'][$orderStatus] ?? $order->getOrderStatus()) . '
+                   ' . ($translations['order_status'][$orderStatus] ?? htmlspecialchars((string) $order->getOrderStatus(), ENT_QUOTES, 'UTF-8')) . '
                 </span>
             </p>
 
@@ -56,10 +55,10 @@ $payload =    '
 if ($productsResult) {
     foreach ($productsResult as $product) {
         $payload .= '<div class="product-item">
-                    <div class="product-column product-name">' . htmlspecialchars($product['peonyName']) . '</div>
-                    <div class="product-column product-quantity">' . $product['quantity'] . '</div>
-                    <div class="product-column product-price">' . $product['totalPrice'] . " " .  $product['currency']. '</div>
-                  </div>';
+                        <div class="product-column product-name">' . htmlspecialchars($product->getPeonyName()) . '</div>
+                        <div class="product-column product-quantity">' . $product->getQuantity() . '</div>
+                        <div class="product-column product-price">' . $product->getTotalPrice() . " " .  $product->getCurrency(). '</div>
+                    </div>';
     }
 } else {
     $payload .= '<p>'. $translations['main']['no_products_in_order'] . '</p>';
@@ -67,7 +66,7 @@ if ($productsResult) {
 
 $payload .= '</div>
         <a href="'.url("historiaZamowien").'" class="back-btn">'. $translations['order_details']['back_to_order_history'] .'</a>
-        <a href="'.url_with_params('generujPdf', ['id' => $_GET['id']]).'" target="_blank" class="pdf-btn">'  . $translations['order_details']['generate_PDF'] . '</a>
+        <a href="'.htmlspecialchars(url_with_params('generujPdf', ['id' => (int) $order->getId()]), ENT_QUOTES, 'UTF-8').'" target="_blank" class="pdf-btn">'  . $translations['order_details']['generate_PDF'] . '</a>
         </div>';
 
 echo $payload;

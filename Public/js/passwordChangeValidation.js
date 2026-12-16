@@ -178,5 +178,17 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 function goBack() {
-    window.location.href = document.referrer;
+    let previous = null;
+
+    try {
+        previous = document.referrer ? new URL(document.referrer) : null;
+    } catch (error) {
+        previous = null;
+    }
+
+    if (previous && previous.origin === window.location.origin) {
+        window.location.href = previous.href;
+    } else {
+        window.location.href = (window.BASE_URL || '') + '/';
+    }
 }

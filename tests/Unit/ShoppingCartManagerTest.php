@@ -15,7 +15,7 @@ class ShoppingCartManagerTest extends TestCase
             {
             }
 
-            public function getCartProduct(int $peonyId, bool $includeHidden = false): ?array
+            public function getCartProduct(int $peonyId, bool $includeHidden = false): ?\App\Entities\Storage
             {
                 $product = $this->products[$peonyId] ?? null;
 
@@ -23,7 +23,7 @@ class ShoppingCartManagerTest extends TestCase
                     return null;
                 }
 
-                return $product;
+                return $product ? new \App\Entities\Storage($product) : null;
             }
         };
 
@@ -39,7 +39,7 @@ class ShoppingCartManagerTest extends TestCase
             'peonyPriceEUR' => $eur,
             'quantity' => $stock,
             'slug' => "piwonia-$id",
-            'filename' => $filename,
+            'mainImage' => $filename,
         ];
     }
 

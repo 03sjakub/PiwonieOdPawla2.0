@@ -28,7 +28,7 @@ class MailManager
             $mail->addAttachment($pdfPath);
         }
 
-        extract($data);
+        extract($data, EXTR_SKIP);
 
         ob_start();
         require __DIR__ . "/../Mails/$template.php";
@@ -41,7 +41,7 @@ class MailManager
 
         $mail->send();
 
-        if($pdfPath) {
+        if($pdfPath && is_file($pdfPath)) {
             unlink($pdfPath);
         }
     }
