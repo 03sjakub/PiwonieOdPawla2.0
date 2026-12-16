@@ -9,6 +9,7 @@ use App\Repositories\ClientRepository;
 use App\Repositories\LoggedClientsRepository;
 use App\Validator\ClientValidator;
 use App\Helpers\RateLimiter;
+use App\Helpers\TrustedDevice;
 
 class ClientManager
 {
@@ -34,12 +35,14 @@ class ClientManager
     private LoggedClientsRepository $loggedClientsRepository;
     private MailManager $mailManager;
     private RateLimiter $rateLimiter;
+    private TrustedDevice $trustedDevice;
 
-    public function __construct(ClientRepository $clientRepository, LoggedClientsRepository $loggedClientsRepository, MailManager $mailManager, RateLimiter $rateLimiter) {
+    public function __construct(ClientRepository $clientRepository, LoggedClientsRepository $loggedClientsRepository, MailManager $mailManager, RateLimiter $rateLimiter, ?TrustedDevice $trustedDevice = null) {
         $this->clientRepository = $clientRepository;
         $this->loggedClientsRepository = $loggedClientsRepository;
         $this->mailManager = $mailManager;
         $this->rateLimiter = $rateLimiter;
+        $this->trustedDevice = $trustedDevice ?? new TrustedDevice();
     }
 
     public function registerSession(int $userId): void {
@@ -98,7 +101,9 @@ class ClientManager
             return null;
         }
 
-        if (!$this->rateLimiter->reserve($accountAllKey, self::LOGIN_ACCOUNT_MAX_ATTEMPTS, self::LOGIN_DECAY_SECONDS)) {
+        $accountAllReserved = $this->rateLimiter->reserve($accountAllKey, self::LOGIN_ACCOUNT_MAX_ATTEMPTS, self::LOGIN_DECAY_SECONDS);
+
+        if (!$accountAllReserved && !$this->trustedDevice->isTrusted($client)) {
             $this->rateLimiter->release($accountKey);
             $_SESSION['app']['loginError'] = 'blocked';
             return null;
@@ -110,8 +115,13 @@ class ClientManager
         }
 
         $this->rateLimiter->clear($accountKey);
-        $this->rateLimiter->release($accountAllKey);
+
+        if ($accountAllReserved) {
+            $this->rateLimiter->release($accountAllKey);
+        }
+
         $this->rateLimiter->release($ipKey);
+        $this->trustedDevice->remember($client);
 
         unset($_SESSION['user']['isGoogle'], $_SESSION['googleRegister'], $_SESSION['after_google_login']);
 
