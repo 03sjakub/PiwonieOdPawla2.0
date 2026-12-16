@@ -13,6 +13,7 @@ use App\Repositories\StorageRepository;
 
 class OrderManager
 {
+    public const SEASON_START_MONTH = 12;
     private \mysqli $db;
     private OrderRepository $orderRepository;
     private OrderingCustomerRepository $orderingCustomerRepository;
@@ -53,7 +54,7 @@ class OrderManager
             $clientId = $session['user']['userId'] ?? null;
             $guestId = $clientId ? null : uniqid('guest_');
 
-            $year = (new DateTime())->format('y');
+            $year = self::seasonYear();
             $nextNumber = $this->orderRepository->getNextOrderNumber($year);
 
             $currency = $session['user']['currency'] ?? 'PLN';
@@ -171,9 +172,16 @@ class OrderManager
         }
     }
 
+    public static function seasonYear(?DateTime $date = null): int {
+        $date ??= new DateTime();
+        $year = (int) $date->format('y');
+
+        return (int) $date->format('n') >= self::SEASON_START_MONTH ? ($year + 1) % 100 : $year;
+    }
+
     public function getOrderYears(): array {
         $years = $this->orderRepository->getOrderYears();
-        $years[] = (int) (new DateTime())->format('y');
+        $years[] = self::seasonYear();
         $years = array_values(array_unique($years));
         rsort($years);
 
@@ -181,7 +189,7 @@ class OrderManager
     }
 
     public function getDefaultOrderYear(): string {
-        return (string) ($this->orderRepository->getOrderYears()[0] ?? (new DateTime())->format('y'));
+        return (string) ($this->orderRepository->getOrderYears()[0] ?? self::seasonYear());
     }
 
     public function deleteOrder(int $id): array {

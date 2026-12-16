@@ -83,7 +83,7 @@ class AdminPanelController extends BaseController
             'paymentMethod' => $_POST['paymentMethod'] ?? 'bank_transfer',
             'includeDeliveryCost' => ($_POST['includeDeliveryCost'] ?? '0') === '1',
             'includeDiscount' => ($_POST['includeDiscount'] ?? '1') === '1',
-            'orderYear' => (int) ($_POST['orderYear'] ?? ($this->adminPanelManager->getOrderYears()[0] ?? date('y'))),
+            'orderYear' => (int) ($_POST['orderYear'] ?? ($this->adminPanelManager->getOrderYears()[0] ?? \App\Managers\OrderManager::seasonYear())),
         ];
 
         $data = $this->adminPanelManager->getMoneyInfo($filters);

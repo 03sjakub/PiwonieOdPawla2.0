@@ -15,7 +15,7 @@ class AdminPanelManager
 
     public function getOrderYears(): array {
         $years = $this->orderRepository->getOrderYears();
-        $years[] = (int) date('y');
+        $years[] = OrderManager::seasonYear();
         $years = array_values(array_unique($years));
         rsort($years);
 

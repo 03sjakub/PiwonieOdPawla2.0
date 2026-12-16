@@ -59,7 +59,7 @@ return [
 
     'menu' => [
         'home' => 'Home',
-        'offer' => 'Offer 2026',
+        'offer' => 'Offer 2027',
         'contact' => 'Contact',
         'login' => 'Login',
         'register' => 'Register',
