@@ -68,4 +68,34 @@ class HtmlSanitizerTest extends TestCase
 
         $this->assertSame($html, HtmlSanitizer::clean($html));
     }
+
+    public function testDropsEncodedAndRelativeLinkTargets(): void
+    {
+        foreach ([
+                     '<a href="javascript&colon;alert(1)">x</a>',
+                     '<a href="jav&Tab;ascript:alert(1)">x</a>',
+                     '<a href="&#x6A;avascript:alert(1)">x</a>',
+                     '<a href="&#106;avascript:alert(1)">x</a>',
+                     '<a href="data:text/html,<script>alert(1)</script>">x</a>',
+                     '<a href="/konto">x</a>',
+                     '<a href="\\\\evil.example">x</a>',
+                     '<a href="https:evil.example">x</a>',
+                     '<a href="https://evil.example/&quot;onmouseover=&quot;alert(1)">x</a>',
+                 ] as $html) {
+            $this->assertSame('<a>x</a>', HtmlSanitizer::clean($html), $html);
+        }
+    }
+
+    public function testKeepsMailtoLinks(): void
+    {
+        $this->assertSame(
+            '<a href="mailto:sklep@example.com" target="_blank" rel="noopener noreferrer nofollow">napisz</a>',
+            HtmlSanitizer::clean('<a href="mailto:sklep@example.com">napisz</a>')
+        );
+    }
+
+    public function testStrayClosingTagDoesNotDropText(): void
+    {
+        $this->assertSame('<p>Pierwszy</p><p>Drugi</p>', HtmlSanitizer::clean('<p>Pierwszy</p></div><p>Drugi</p>'));
+    }
 }

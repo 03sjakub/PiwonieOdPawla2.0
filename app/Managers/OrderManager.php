@@ -171,19 +171,34 @@ class OrderManager
         }
     }
 
+    public function getOrderYears(): array {
+        $years = $this->orderRepository->getOrderYears();
+        $years[] = (int) (new DateTime())->format('y');
+        $years = array_values(array_unique($years));
+        rsort($years);
+
+        return $years;
+    }
+
+    public function getDefaultOrderYear(): string {
+        return (string) ($this->orderRepository->getOrderYears()[0] ?? (new DateTime())->format('y'));
+    }
+
     public function deleteOrder(int $id): array {
-        $order = $this->orderItemsRepository->getQuantityForEachPeonyByOrderId($id);
-
-        if(!$order) {
-            return [
-                'success' => false,
-                'message' => 'order does not exist'
-            ];
-        }
-
         $this->db->begin_transaction();
 
         try {
+            if (!$this->orderRepository->lockOrder($id)) {
+                $this->db->rollback();
+
+                return [
+                    'success' => false,
+                    'message' => 'order does not exist'
+                ];
+            }
+
+            $order = $this->orderItemsRepository->getQuantityForEachPeonyByOrderId($id, true);
+
             foreach ($order as $orderItem) {
                 $this->storageRepository->increasePeonyQuantityById($orderItem['peonyId'], $orderItem['quantity']);
             }

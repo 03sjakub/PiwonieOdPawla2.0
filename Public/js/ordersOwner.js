@@ -97,7 +97,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             orderYear: filterForm.querySelector(
                 '[name="orderYear"]'
-            )?.value || "26",
+            )?.value ?? "",
 
             search: filterForm.querySelector(
                 '[name="search"]'
@@ -162,7 +162,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             if (orderYear) {
                 orderYear.value =
-                    filters.orderYear || "26";
+                    filters.orderYear ?? orderYear.dataset.default ?? "";
             }
 
             if (searchInput) {
@@ -255,7 +255,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             if (orderYear) {
-                orderYear.value = "26";
+                orderYear.value = orderYear.dataset.default ?? "";
             }
 
             if (searchInput) {

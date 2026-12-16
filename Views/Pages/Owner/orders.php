@@ -1,19 +1,10 @@
 <?php
 
-$selectedStatusOrder =
-    $filters['statusOrder'] ?? '';
-
-$selectedPaymentMethod =
-    $filters['paymentMethod'] ?? '';
-
-$selectedStatusPayment =
-    $filters['statusPayment'] ?? '';
-
-$selectedYear =
-    $filters['orderYear'] ?? '26';
-
-$search =
-    $filters['search'] ?? '';
+$selectedStatusOrder = $filters['statusOrder'] ?? '';
+$selectedPaymentMethod = $filters['paymentMethod'] ?? '';
+$selectedStatusPayment = $filters['statusPayment'] ?? '';
+$selectedYear = (string) ($filters['orderYear'] ?? '');
+$search = $filters['search'] ?? '';
 
 ?>
 
@@ -55,10 +46,11 @@ $search =
             <label for="orderYear">
                 Filtruj po roku:
             </label>
-            <select name="orderYear" id="orderYear">
+            <select name="orderYear" id="orderYear" data-default="<?= htmlspecialchars($selectedYear, ENT_QUOTES, 'UTF-8') ?>">
                 <option value="">Wszystkie</option>
-                <option value="25"<?= $selectedYear === '25' ? 'selected' : '' ?>>2025</option>
-                <option value="26"<?= $selectedYear === '26' ? 'selected' : '' ?>>2026</option>
+                <?php foreach ($orderYears as $year): ?>
+                    <option value="<?= (int) $year ?>"<?= $selectedYear === (string) $year ? ' selected' : '' ?>><?= 2000 + (int) $year ?></option>
+                <?php endforeach; ?>
             </select>
         </div>
         <div class="filter-group">

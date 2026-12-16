@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Core\BaseController;
+use App\Helpers\HtmlSanitizer;
 use App\Entities\Order;
 use App\Entities\OrderingCustomer;
 use App\Managers\ClientManager;
@@ -14,7 +15,6 @@ use App\Managers\OrderingCustomerManager;
 use App\Managers\OrderItemsManager;
 use App\Managers\PdfManager;
 use App\Managers\StorageManager;
-use App\Helpers\HtmlSanitizer;
 
 class AdminController extends BaseController
 {
@@ -58,6 +58,8 @@ class AdminController extends BaseController
     }
     public function handle(string $action): void
     {
+        $this->authorize();
+
         switch ($action) {
             case 'dodajProdukt':
                 $this->addProduct();
@@ -106,13 +108,12 @@ class AdminController extends BaseController
         $this->page->assets()->loadCss("Public/css/ordersOwner.css");
         $this->page->assets()->loadJs("Public/js/ordersOwner.js");
 
-        $this->authorize();
 
         $filters = [
                 'statusOrder'  => $_POST['statusOrder'] ?? '',
                 'paymentMethod' => $_POST['paymentMethod'] ?? '',
                 'statusPayment' => $_POST['statusPayment'] ?? '',
-                'orderYear'     => $_POST['orderYear'] ?? '26',
+                'orderYear'     => is_string($_POST['orderYear'] ?? null) ? $_POST['orderYear'] : $this->orderManager->getDefaultOrderYear(),
                 'search'        => $_POST['search'] ?? ''
         ];
 
@@ -178,9 +179,11 @@ class AdminController extends BaseController
 
         $this->page->setTitle("Wszystkie zamówienia");
 
+        $orderYears = $this->orderManager->getOrderYears();
+
         $this->render(
                 "Pages/Owner/orders.php",
-                compact("filters", "result")
+                compact("filters", "result", "orderYears")
         );
     }
 
@@ -282,7 +285,6 @@ class AdminController extends BaseController
     private function showOrderDetailsOwner(): void{
         $this->page->assets()->loadCss("Public/css/orderDetails.css");
 
-        $this->authorize();
         $orderId = $this->getOrderId();
 
         [$order, $items, $orderingCustomer] = $this->loadData($orderId);
@@ -295,17 +297,16 @@ class AdminController extends BaseController
                 'order' => $order,
                 'items' => $items,
                 'orderingCustomer' => $orderingCustomer,
-                'orderStatus' => strtolower($order->getOrderStatus()),
-                'paymentStatus' => strtolower($order->getPaymentStatus()),
-                'paymentMethod' => strtolower($order->getPaymentMethod()),
-                'deliveryMethod' => strtolower($order->getDeliveryMethod())
+                'orderStatus' => htmlspecialchars(strtolower((string) $order->getOrderStatus()), ENT_QUOTES, 'UTF-8'),
+                'paymentStatus' => htmlspecialchars(strtolower((string) $order->getPaymentStatus()), ENT_QUOTES, 'UTF-8'),
+                'paymentMethod' => htmlspecialchars(strtolower((string) $order->getPaymentMethod()), ENT_QUOTES, 'UTF-8'),
+                'deliveryMethod' => htmlspecialchars(strtolower((string) $order->getDeliveryMethod()), ENT_QUOTES, 'UTF-8')
         ]);
     }
 
     private function editUser(): void{
         $this->page->assets()->loadCss("Public/css/editUser.css");
 
-        $this->authorize();
 
         $orderId = $this->getOrderId();
 
@@ -315,7 +316,7 @@ class AdminController extends BaseController
         if (isset($_POST['zapiszDane'])) {
             $customer->setName($_POST['name']);
             $customer->setSurname($_POST['surname']);
-            $customer->setEmail($_POST['email']);
+            $customer->setEmail(post_string('email'));
             $customer->setPhoneNumber($_POST['phoneNumber']);
             $customer->setCity($_POST['city']);
             $customer->setStreet($_POST['street']);
@@ -339,7 +340,6 @@ class AdminController extends BaseController
     private function editOrder(): void{
         $this->page->assets()->loadCss("Public/css/editOrder.css");
 
-        $this->authorize();
 
         $orderId = $this->getOrderId();
 
@@ -383,7 +383,6 @@ class AdminController extends BaseController
     {
         $this->page->assets()->loadCss("Public/css/orderHistory.css");
 
-        $this->authorize();
 
         $customer = null;
         $user = null;
@@ -446,7 +445,6 @@ class AdminController extends BaseController
     private function showUsers(): void{
         $this->page->assets()->loadCss("Public/css/usersOwner.css");
 
-        $this->authorize();
 
         $users = $this->clientManager->getAllUsers();
 
@@ -464,7 +462,6 @@ class AdminController extends BaseController
     private function fastCart(): void{
         $this->page->assets()->loadCss("Public/css/quickCart.css");
 
-        $this->authorize();
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $quantities = $_POST['quantity'] ?? [];
@@ -485,7 +482,6 @@ class AdminController extends BaseController
     private function digging(): void{
         $this->page->assets()->loadCss("Public/css/digging.css");
 
-        $this->authorize();
 
         $peonies = $this->orderItemsManager->getAllOrderedPeonies();
         $peoniesToDig = $peonies['peoniesToDig'];
@@ -496,7 +492,6 @@ class AdminController extends BaseController
     }
 
     private function showDiggingPdf(): void {
-        $this->authorize();
 
         ob_start();
         $this->pdfManager->generateDiggingPdf();
@@ -509,7 +504,6 @@ class AdminController extends BaseController
         $this->page->assets()->loadCss("Public/css/addProduct.css");
         $this->page->assets()->loadJs("Public/js/addProduct.js");
 
-        $this->authorize();
 
         $message = '';
 
@@ -548,7 +542,6 @@ class AdminController extends BaseController
         $this->page->assets()->loadCss("Public/css/editProduct.css");
         $this->page->assets()->loadJs("Public/js/editProduct.js");
 
-        $this->authorize();
 
         $id = (int)($_GET['id'] ?? 0);
 
@@ -608,6 +601,7 @@ class AdminController extends BaseController
         if ($name === '' || mb_strlen($name) > self::PRODUCT_NAME_MAX_LENGTH) {
             throw new \RuntimeException('Nazwa produktu jest wymagana i może mieć najwyżej ' . self::PRODUCT_NAME_MAX_LENGTH . ' znaków.');
         }
+
         foreach (['descriptionPL' => 'polski', 'descriptionEN' => 'angielski'] as $key => $label) {
             if (stripos($data[$key], 'src="data:') !== false) {
                 throw new \RuntimeException("Opis ($label) zawiera wklejone zdjęcie. Usuń je z opisu – zdjęcia produktu dodaje się w polu ze zdjęciami.");
@@ -616,14 +610,13 @@ class AdminController extends BaseController
             if (strlen($data[$key]) > self::DESCRIPTION_MAX_BYTES) {
                 throw new \RuntimeException("Opis ($label) jest za długi. Skróć go i spróbuj ponownie.");
             }
-        }
 
-        $data[$key] = HtmlSanitizer::clean($data[$key]);
+            $data[$key] = HtmlSanitizer::clean($data[$key]);
+        }
     }
 
 
     private function deleteProduct(): void {
-        $this->authorize();
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') redirect('zamow');
 
@@ -844,13 +837,12 @@ class AdminController extends BaseController
         return $translations;
     }
 
-    public function updateVisibility(): void {
+    private function updateVisibility(): void {
         if (ob_get_level() > 0) {
             ob_clean();
         }
 
         header('Content-Type: application/json');
-        $this->authorize();
 
         try {
             if (!isset($_POST['peonyId'])) {

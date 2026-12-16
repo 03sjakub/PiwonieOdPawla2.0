@@ -35,6 +35,18 @@ window.messages = {
         pl: 'Zbyt wiele błędnych haseł. Spróbuj ponownie za 15 minut.',
         en: 'Too many wrong passwords. Please try again in 15 minutes.'
     },
+    sessionExpired: {
+        pl: 'Twoja sesja wygasła (np. po godzinie bezczynności). Zaloguj się ponownie.',
+        en: 'Your session has expired (e.g. after an hour of inactivity). Please sign in again.'
+    },
+    emailChangeCancelled: {
+        pl: 'Zmiana adresu e-mail została anulowana. Sprawdź skrzynkę – wysłaliśmy link do ustawienia nowego hasła.',
+        en: 'The email address change has been cancelled. Check your inbox for a link to set a new password.'
+    },
+    googleExpired: {
+        pl: 'Rejestracja przez Google wygasła. Zaloguj się przez Google jeszcze raz.',
+        en: 'Google sign-up has expired. Please sign in with Google again.'
+    },
     googleLinked: {
         pl: 'Logowanie przez Google zostało połączone z istniejącym kontem na ten adres e-mail. Sprawdź swoje dane (imię, adres, telefon) w zakładce Konto.',
         en: 'Google sign-in has been linked to the existing account for this email address. Please check your details (name, address, phone) in the Account tab.'
@@ -121,6 +133,7 @@ window.showToast = function (text, type = 'error') {
         : 'linear-gradient(to right,rgb(100, 0, 8), rgb(175, 0, 15))';
 
     Toastify({
+        escapeMarkup: true,
         text: text,
         duration: 4000,
         close: true,
@@ -132,6 +145,7 @@ window.showToast = function (text, type = 'error') {
 document.addEventListener("DOMContentLoaded", function() {
     if (window.deleteError) {
         Toastify({
+            escapeMarkup: true,
             text: window.errorMessage,
             duration: 4000,
             gravity: "top",
@@ -144,14 +158,15 @@ document.addEventListener("DOMContentLoaded", function() {
         if (window[key]) {
             const message = window.messages[key][language] || window.messages[key].pl;
 
-            const successKeys = ['googleLinked', 'aktualizacjadanychT', 'passwordconfirm', 'emailChanged', 'emailConfirmSent',
-                                        'createAccountT', 'sendMail', 'productDeleted', "noOrdersToPrint", 'customerUpdated'];
+            const successKeys = ['emailChangeCancelled', 'googleLinked', 'aktualizacjadanychT', 'passwordconfirm', 'emailChanged', 'emailConfirmSent',
+                                            'createAccountT', 'sendMail', 'productDeleted', "noOrdersToPrint", 'customerUpdated'];
             const isSuccess = successKeys.includes(key);
             const bgColor = isSuccess
                 ? 'linear-gradient(to right,rgb(4, 122, 0), rgb(25, 202, 19))'
                 : 'linear-gradient(to right,rgb(100, 0, 8), rgb(175, 0, 15))';
 
             Toastify({
+                escapeMarkup: true,
                 text: message,
                 duration: key === 'googleLinked' ? 12000 : 5000,
                 close: true,

@@ -162,7 +162,18 @@ class OrderRepository extends BaseRepository {
 
     return $this->select($query, $params);
 }
-	
+
+    public function getOrderYears(): array {
+        return array_map(
+            fn (array $row) => (int) $row['orderYear'],
+            $this->select("SELECT DISTINCT orderYear FROM orders ORDER BY orderYear DESC")
+        );
+    }
+
+    public function lockOrder(int $orderId): ?array {
+        return $this->selectOne("SELECT id, currency FROM orders WHERE id = ? FOR UPDATE", [$orderId]);
+    }
+
     public function getCurrencyByOrderId(int $orderId): string {
         $row = $this->selectOne("SELECT currency FROM orders WHERE id = ?", [$orderId]);
 

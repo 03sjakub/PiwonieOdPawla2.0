@@ -23,6 +23,8 @@ class AdminPanelController extends BaseController
     }
 
     public function handle(string $action): void {
+        $this->authorize();
+
         switch ($action) {
             case 'panel':
                 $this->panel();
@@ -33,8 +35,7 @@ class AdminPanelController extends BaseController
         }
     }
 
-    public function panel(): void {
-        $this->authorize();
+    private function panel(): void {
         $this->page->assets()->loadCss('Public/css/panel.css');
         $this->page->assets()->loadJs('Public/js/panel.js');
 
@@ -42,7 +43,9 @@ class AdminPanelController extends BaseController
             $this->handleRequest();
         }
 
-        $this->render('Pages/Admin/panel.php');
+        $orderYears = $this->adminPanelManager->getOrderYears();
+
+        $this->render('Pages/Admin/panel.php', compact('orderYears'));
     }
 
 
@@ -50,7 +53,7 @@ class AdminPanelController extends BaseController
         if (!isset($_SESSION['user']['userStatus']) || $_SESSION['user']['userStatus'] < 2) redirect('glowna');
     }
 
-    public function handleRequest() {
+    private function handleRequest(): void {
         $action = $_POST['action'] ?? null;
 
         if (!$action) {
@@ -69,9 +72,8 @@ class AdminPanelController extends BaseController
         }
     }
 
-    public function filterCash(): void
+    private function filterCash(): void
     {
-        $this->authorize();
 
         header('Content-Type: application/json; charset=utf-8');
 
@@ -81,7 +83,7 @@ class AdminPanelController extends BaseController
             'paymentMethod' => $_POST['paymentMethod'] ?? 'bank_transfer',
             'includeDeliveryCost' => ($_POST['includeDeliveryCost'] ?? '0') === '1',
             'includeDiscount' => ($_POST['includeDiscount'] ?? '1') === '1',
-            'orderYear' => $_POST['orderYear'] ?? 26,
+            'orderYear' => (int) ($_POST['orderYear'] ?? ($this->adminPanelManager->getOrderYears()[0] ?? date('y'))),
         ];
 
         $data = $this->adminPanelManager->getMoneyInfo($filters);

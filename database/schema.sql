@@ -35,7 +35,8 @@ CREATE TABLE `clients` (
                            `tokenExpires` datetime DEFAULT NULL,
                            `pendingEmail` varchar(40) DEFAULT NULL,
                            `emailToken` varchar(64) DEFAULT NULL,
-                           `emailTokenExpires` datetime DEFAULT NULL
+                           `emailTokenExpires` datetime DEFAULT NULL,
+                           `emailCancelToken` varchar(64) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------

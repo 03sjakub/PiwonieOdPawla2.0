@@ -42,6 +42,7 @@ class Router
             'szczegolyZamowienia' => \App\Controllers\UserController::class,
             'generujPdf' => \App\Controllers\UserController::class,
             'potwierdzEmail' => \App\Controllers\UserController::class,
+            'anulujEmail' => \App\Controllers\UserController::class,
 
             // ORDER
             'zamowienie' => \App\Controllers\OrderController::class,

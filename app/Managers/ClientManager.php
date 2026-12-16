@@ -13,6 +13,7 @@ use App\Helpers\RateLimiter;
 class ClientManager
 {
     public const LOGIN_MAX_ATTEMPTS = 5;
+    public const LOGIN_ACCOUNT_MAX_ATTEMPTS = 50;
     public const LOGIN_IP_MAX_ATTEMPTS = 20;
     public const LOGIN_DECAY_SECONDS = 900;
     public const RESET_MAX_MAILS = 3;
@@ -21,6 +22,7 @@ class ClientManager
     public const REGISTER_IP_MAX = 5;
     public const REGISTER_DECAY_SECONDS = 3600;
     public const RESET_TOKEN_MINUTES = 60;
+    public const GOOGLE_REGISTER_SECONDS = 900;
     public const EMAIL_TOKEN_MINUTES = 60;
     public const EMAIL_CHANGE_MAX_MAILS = 3;
     public const EMAIL_CHANGE_DECAY_SECONDS = 3600;
@@ -42,11 +44,9 @@ class ClientManager
 
     public function registerSession(int $userId): void {
         $this->loggedClientsRepository->deleteBySessionId(session_id());
-        $this->loggedClientsRepository->deleteOlderThan(new \DateTime('-30 days'));
+        $this->loggedClientsRepository->deleteOlderThan(new \DateTime('-' . \App\Middleware\UserContextMiddleware::IDLE_SECONDS . ' seconds'));
 
-        if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) {
-            session_regenerate_id(true);
-        }
+        self::regenerateSessionId();
 
         unset($_SESSION['csrf_token']);
 
@@ -57,6 +57,23 @@ class ClientManager
         $loggedClient->setLastUpdate(new \DateTime());
 
         $this->loggedClientsRepository->insertSession($loggedClient);
+    }
+
+    private static function regenerateSessionId(): void {
+        if (session_status() !== PHP_SESSION_ACTIVE || PHP_SAPI === 'cli') {
+            return;
+        }
+
+        if (headers_sent() || !session_regenerate_id(true)) {
+            throw new \RuntimeException('Session id could not be regenerated');
+        }
+    }
+
+    public static function loginKeys(int $clientId): array {
+        return [
+            'login-account:' . $clientId . ':' . RateLimiter::clientIp(),
+            'login-account-all:' . $clientId,
+        ];
     }
 
     public function login(string $login, string $password): ?Client {
@@ -74,10 +91,15 @@ class ClientManager
             return null;
         }
 
-        $accountKey = 'login-account:' . $client->getId();
+        [$accountKey, $accountAllKey] = self::loginKeys($client->getId());
 
         if (!$this->rateLimiter->reserve($accountKey, self::LOGIN_MAX_ATTEMPTS, self::LOGIN_DECAY_SECONDS)) {
-            $this->rateLimiter->release($ipKey);
+            $_SESSION['app']['loginError'] = 'blocked';
+            return null;
+        }
+
+        if (!$this->rateLimiter->reserve($accountAllKey, self::LOGIN_ACCOUNT_MAX_ATTEMPTS, self::LOGIN_DECAY_SECONDS)) {
+            $this->rateLimiter->release($accountKey);
             $_SESSION['app']['loginError'] = 'blocked';
             return null;
         }
@@ -88,6 +110,7 @@ class ClientManager
         }
 
         $this->rateLimiter->clear($accountKey);
+        $this->rateLimiter->release($accountAllKey);
         $this->rateLimiter->release($ipKey);
 
         unset($_SESSION['user']['isGoogle'], $_SESSION['googleRegister'], $_SESSION['after_google_login']);
@@ -116,9 +139,7 @@ class ClientManager
 
         $_SESSION = ['user' => $keep];
 
-        if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) {
-            session_regenerate_id(true);
-        }
+        self::regenerateSessionId();
 
         unset($_SESSION['csrf_token']);
     }
@@ -281,7 +302,8 @@ class ClientManager
 
         $this->clientRepository->updatePasswordFromTokenById($client);
         $this->loggedClientsRepository->deleteSessionByUserId($client->getId());
-        $this->rateLimiter->clear('login-account:' . $client->getId());
+        $this->rateLimiter->clear(self::loginKeys($client->getId())[0]);
+        $this->rateLimiter->clear('login-account-all:' . $client->getId());
 
         return [
             'success' => true,
@@ -363,6 +385,15 @@ class ClientManager
     }
 
     public function registerGoogleClient(array $data, $translations): array {
+        if (time() - (int) ($_SESSION['googleRegister']['createdAt'] ?? 0) > self::GOOGLE_REGISTER_SECONDS) {
+            unset($_SESSION['googleRegister']);
+
+            return [
+                'success' => false,
+                'errors' => ['googleExpired' => true]
+            ];
+        }
+
         $googleId = (string) ($_SESSION['googleRegister']['googleId'] ?? '');
         $email = (string) ($_SESSION['googleRegister']['email'] ?? '');
 
@@ -490,7 +521,8 @@ class ClientManager
         $currentEmail = $this->clientRepository->accountDataFindById($userId)?->getEmail();
 
         $token = bin2hex(random_bytes(16));
-        $this->clientRepository->savePendingEmail($userId, $newEmail, $token, self::EMAIL_TOKEN_MINUTES);
+        $cancelToken = bin2hex(random_bytes(16));
+        $this->clientRepository->savePendingEmail($userId, $newEmail, $token, $cancelToken, self::EMAIL_TOKEN_MINUTES);
 
         $link = rtrim(env('APP_URL', ''), '/') . '/potwierdzEmail?' . http_build_query(['token' => $token]);
 
@@ -505,7 +537,11 @@ class ClientManager
             try {
                 $this->mailManager->send(
                     'EmailChangeRequestedMail',
-                    ['newEmail' => $newEmail, 'translations' => $translations],
+                    [
+                        'newEmail' => $newEmail,
+                        'cancelLink' => rtrim(env('APP_URL', ''), '/') . '/anulujEmail?' . http_build_query(['token' => $cancelToken]),
+                        'translations' => $translations
+                    ],
                     $currentEmail,
                     $translations['emailChangeMail']['request_title']
                 );
@@ -541,7 +577,10 @@ class ClientManager
             return ['success' => false, 'error' => 'emailExists'];
         }
 
-        $this->clientRepository->confirmPendingEmail($userId);
+        if (!$this->clientRepository->confirmPendingEmail($userId, $token)) {
+            return ['success' => false, 'error' => 'wrongLink'];
+        }
+
         $this->loggedClientsRepository->deleteOtherSessions($userId, session_id());
 
         if ((int) ($_SESSION['user']['userId'] ?? 0) === $userId) {
@@ -562,6 +601,48 @@ class ClientManager
         return ['success' => true, 'userId' => $userId];
     }
 
+    public function getCancelEmailRequest(string $cancelToken): ?array {
+        return $cancelToken !== '' ? $this->clientRepository->findByEmailCancelToken($cancelToken) : null;
+    }
+
+    public function cancelEmailChange(string $cancelToken, array $translations): bool {
+        $row = $this->getCancelEmailRequest($cancelToken);
+
+        if (!$row) {
+            return false;
+        }
+
+        $userId = (int) $row['id'];
+        $resetToken = bin2hex(random_bytes(16));
+
+        if (!$this->clientRepository->cancelPendingEmail($userId, $cancelToken, $resetToken, self::RESET_TOKEN_MINUTES)) {
+            return false;
+        }
+
+        $this->loggedClientsRepository->deleteSessionByUserId($userId);
+        $this->rateLimiter->clear('login-account-all:' . $userId);
+
+        if ((int) ($_SESSION['user']['userId'] ?? 0) === $userId) {
+            $this->logout();
+        }
+
+        try {
+            $this->mailManager->send(
+                'ResetPasswordMail',
+                [
+                    'resetLink' => rtrim(env('APP_URL', ''), '/') . '/resetPassword?' . http_build_query(['token' => $resetToken]),
+                    'translations' => $translations,
+                ],
+                (string) $row['email'],
+                $translations['resetPasswordMail']['title']
+            );
+        } catch (\Throwable $e) {
+            error_log('Reset mail after email change cancel failed: ' . $e->getMessage());
+        }
+
+        return true;
+    }
+
     public function loginByGoogle(string $googleId, string $email): array {
         $client = $this->clientRepository->findByGoogleId($googleId);
         $linked = false;
@@ -577,10 +658,6 @@ class ClientManager
             }
         }
 
-        if ($linked) {
-            $_SESSION['app']['googleLinked'] = true;
-        }
-
         if (!$client) {
             return [
                 'newUser' => true,
@@ -591,6 +668,10 @@ class ClientManager
 
         $this->registerSession($client->getId());
         $this->loginSession($client);
+
+        if ($linked) {
+            $_SESSION['app']['googleLinked'] = true;
+        }
 
         return [
             'newUser' => false,

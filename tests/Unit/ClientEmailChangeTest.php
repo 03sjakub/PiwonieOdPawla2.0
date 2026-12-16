@@ -45,9 +45,23 @@ class ClientEmailChangeTest extends TestCase
                 ]);
             }
 
-            public function savePendingEmail(int $userId, string $email, string $token, int $validMinutes): bool
+            public function savePendingEmail(int $userId, string $email, string $token, string $cancelToken, int $validMinutes): bool
             {
                 $this->calls[] = ['pending', $userId, $email];
+                $this->cancelToken = $cancelToken;
+                return true;
+            }
+
+            public ?string $cancelToken = null;
+
+            public function findByEmailCancelToken(string $cancelToken): ?array
+            {
+                return $cancelToken === 'cancel-token' ? $this->tokenRow : null;
+            }
+
+            public function cancelPendingEmail(int $userId, string $cancelToken, string $resetToken, int $resetMinutes): bool
+            {
+                $this->calls[] = ['cancel', $userId];
                 return true;
             }
 
@@ -56,9 +70,9 @@ class ClientEmailChangeTest extends TestCase
                 return $token === 'good-token' ? $this->tokenRow : null;
             }
 
-            public function confirmPendingEmail(int $userId): bool
+            public function confirmPendingEmail(int $userId, string $token): bool
             {
-                $this->calls[] = ['confirm', $userId];
+                $this->calls[] = ['confirm', $userId, $token];
                 return true;
             }
 
@@ -87,6 +101,14 @@ class ClientEmailChangeTest extends TestCase
                 $this->deletedOthers[] = $userId;
                 return true;
             }
+
+            public array $deletedAll = [];
+
+            public function deleteSessionByUserId(int $userId): bool
+            {
+                $this->deletedAll[] = $userId;
+                return true;
+            }
         };
 
         $this->mail = new class extends MailManager {
@@ -105,7 +127,7 @@ class ClientEmailChangeTest extends TestCase
 
     private function translations(): array
     {
-        return ['emailChangeMail' => ['confirm_title' => 'Potwierdź', 'notice_title' => 'Zmieniono', 'request_title' => 'Prośba']];
+        return ['emailChangeMail' => ['confirm_title' => 'Potwierdź', 'notice_title' => 'Zmieniono', 'request_title' => 'Prośba'], 'resetPasswordMail' => ['title' => 'Reset']];
     }
 
     public function testEmailChangeNeedsCorrectPassword(): void
@@ -152,9 +174,8 @@ class ClientEmailChangeTest extends TestCase
         $result = $this->manager(password_hash('Secretpass1', PASSWORD_DEFAULT))
             ->changeEmail(5, ' new@example.test ', 'Secretpass1', $this->translations());
 
-        $this->assertTrue($result['success'], json_encode($result));
+        $this->assertTrue($result['success']);
         $this->assertSame([['pending', 5, 'new@example.test']], $this->clients->calls);
-
         $this->assertSame([
             ['EmailChangeConfirmMail', 'new@example.test'],
             ['EmailChangeRequestedMail', 'old@example.test'],
@@ -202,7 +223,7 @@ class ClientEmailChangeTest extends TestCase
         $result = $manager->confirmEmailChange('good-token', $this->translations());
 
         $this->assertTrue($result['success']);
-        $this->assertSame([['confirm', 5]], $this->clients->calls);
+        $this->assertSame([['confirm', 5, 'good-token']], $this->clients->calls);
         $this->assertSame([5], $this->sessions->deletedOthers);
         $this->assertSame([['EmailChangedNoticeMail', 'old@example.test']], $this->mail->sent);
     }
@@ -243,5 +264,24 @@ class ClientEmailChangeTest extends TestCase
 
         $this->assertTrue($result['success']);
         $this->assertSame([['profile', 5, 'old@example.test']], $this->clients->calls);
+    }
+
+    public function testCancelLinkStopsChangeLocksPasswordAndSendsResetToOldAddress(): void
+    {
+        $manager = $this->manager(null, ['id' => 5, 'email' => 'old@example.test', 'pendingEmail' => 'new@example.test']);
+
+        $this->assertSame(true, $manager->cancelEmailChange('cancel-token', $this->translations()));
+        $this->assertSame([['cancel', 5]], $this->clients->calls);
+        $this->assertSame([5], $this->sessions->deletedAll);
+        $this->assertSame([['ResetPasswordMail', 'old@example.test']], $this->mail->sent);
+    }
+
+    public function testCancelWithBadTokenChangesNothing(): void
+    {
+        $manager = $this->manager(null, ['id' => 5, 'email' => 'old@example.test', 'pendingEmail' => 'new@example.test']);
+
+        $this->assertSame(false, $manager->cancelEmailChange('wrong', $this->translations()));
+        $this->assertCount(0, $this->clients->calls);
+        $this->assertCount(0, $this->mail->sent);
     }
 }

@@ -88,4 +88,10 @@ class FileServiceSlugTest extends TestCase
         $this->assertFalse(is_dir($sandbox . '/Public/img/thumbnails/shared'));
         $this->assertFalse(is_dir($sandbox . '/Public/img/photos/empty'));
     }
+
+    public function testSlugWithTrailingNewlineIsNotSafe(): void
+    {
+        $this->assertSame(false, \App\Services\FileService::isSafeSlug("abc\n"));
+        $this->assertSame(true, \App\Services\FileService::isSafeSlug('abc_2'));
+    }
 }

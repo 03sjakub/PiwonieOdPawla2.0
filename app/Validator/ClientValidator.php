@@ -11,6 +11,7 @@ class ClientValidator
     public const HOUSE_NUMBER_REGEX = '/^[\p{L}\d][\p{L}\d .\/,#-]{0,7}$/u';
     public const LOGIN_REGEX = '/^[0-9A-Za-z_-]{4,24}$/u';
     public const PASSWORD_REGEX = '/^(?=.*\p{Lu}).{8,}$/u';
+    public const EMAIL_MAX_LENGTH = 40;
     public const ZIP_CODE_REGEX = '/^[\p{L}\d][\p{L}\d -]{1,8}$/u';
     public const PHONE_REGEX = '/^[\d\s-]{4,15}$/';
     public const COUNTRY_CODE_REGEX = '/^\+?\d{1,4}$/';
@@ -146,6 +147,21 @@ class ClientValidator
 
     public function validate(array $data): bool {
         $this->errors = [];
+
+        foreach (array_keys($this->rules) as $field) {
+            if (array_key_exists($field, $data) && !is_string($data[$field]) && !is_int($data[$field])) {
+                $this->errors[$field] = true;
+            }
+        }
+
+        if (isset($data['email']) && is_string($data['email']) && mb_strlen($data['email']) > self::EMAIL_MAX_LENGTH) {
+            $this->errors['email'] = true;
+        }
+
+        if ($this->errors) {
+            return false;
+        }
+
         $filtered = filter_var_array($data, $this->rules);
 
         foreach ($filtered as $field => $value) {

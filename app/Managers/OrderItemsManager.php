@@ -35,6 +35,10 @@ class OrderItemsManager
         $this->db->begin_transaction();
 
         try {
+            if (!$this->orderRepository->lockOrder($orderId)) {
+                throw new \Exception("Zamówienie nie istnieje");
+            }
+
             if (!empty($toDelete)) {
                 $this->deleteItemsAndRestoreStock($orderId, $toDelete);
             }
@@ -70,6 +74,10 @@ class OrderItemsManager
 
         $currency = $this->orderRepository->getCurrencyByOrderId($orderId);
 
+        if ($currency === '') {
+            throw new \Exception("Zamówienie nie istnieje");
+        }
+
         $product = $this->storageRepository->getById($peonyId);
 
         if (!$product) {
@@ -100,16 +108,25 @@ class OrderItemsManager
     }
 
     public function updateQuantities(int $orderId, array $newQuantities): void {
-        $oldItems = $this->orderItemsRepository->getQuantityForEachPeonyByOrderId($orderId);
+        $oldItems = $this->orderItemsRepository->getQuantityForEachPeonyByOrderId($orderId, true);
 
         $oldMap = [];
         foreach ($oldItems as $item) {
             $oldMap[(int) $item['peonyId']] = $item;
         }
 
-        foreach ($newQuantities as $peonyId => $data) {
-            $peonyId = (int) $peonyId;
+        $normalized = [];
+        foreach ($newQuantities as $key => $data) {
+            $peonyId = filter_var($key, FILTER_VALIDATE_INT);
 
+            if ($peonyId === false || isset($normalized[$peonyId])) {
+                throw new \Exception("Nieprawidłowy produkt w zamówieniu");
+            }
+
+            $normalized[$peonyId] = $data;
+        }
+
+        foreach ($normalized as $peonyId => $data) {
             if (!isset($oldMap[$peonyId])) {
                 continue;
             }
@@ -134,15 +151,16 @@ class OrderItemsManager
             }
 
             $this->orderItemsRepository->updateItem($orderId, $peonyId, $newQuantity, $newQuantity * $unitPrice);
+            $oldMap[$peonyId]['quantity'] = $newQuantity;
         }
     }
 
     public function deleteItemsAndRestoreStock(int $orderId, array $peonies): void {
-        $items = $this->orderItemsRepository->getQuantityForEachPeonyByOrderId($orderId);
+        $items = $this->orderItemsRepository->getQuantityForEachPeonyByOrderId($orderId, true);
 
         $map = [];
         foreach ($items as $item) {
-            $map[$item['peonyId']] = $item['quantity'];
+            $map[(int) $item['peonyId']] = (int) $item['quantity'];
         }
 
 
@@ -157,6 +175,7 @@ class OrderItemsManager
 
             $this->storageRepository->increasePeonyQuantityById($peonyId, $quantity);
             $this->orderItemsRepository->deleteItem($orderId, $peonyId);
+            unset($map[$peonyId]);
         }
     }
 

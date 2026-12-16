@@ -47,6 +47,12 @@ class AuthController extends BaseController
 
     private function register(): void {
         $formData = $_POST;
+
+        if (isset($_SESSION['googleRegister']) && time() - (int) ($_SESSION['googleRegister']['createdAt'] ?? 0) > ClientManager::GOOGLE_REGISTER_SECONDS) {
+            unset($_SESSION['googleRegister'], $_SESSION['after_google_login']);
+            redirect('logowanie', ['googleExpired' => 1]);
+        }
+
         $isGoogleRegister = isset($_SESSION['googleRegister']);
 
         if (isset($_GET['orderProcess']) && $_GET['orderProcess'] === '1') {
@@ -146,7 +152,7 @@ class AuthController extends BaseController
             unset($_SESSION['app']['passwordconfirm']);
         }
 
-        $toasts = ['wrongLink', 'emptytoken', 'sendMail', 'emailChanged', 'emailTaken'];
+        $toasts = ['wrongLink', 'emptytoken', 'sendMail', 'emailChanged', 'emailTaken', 'googleExpired', 'emailChangeCancelled'];
         foreach ($toasts as $key) {
             if (isset($_GET[$key])) {
                 $this->page->assets()->addJsInline("window.$key = true;");
@@ -155,7 +161,7 @@ class AuthController extends BaseController
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['forgotPassword']) && isset($_POST['email']))
         {
-            $email = trim($_POST['email']);
+            $email = trim(post_string('email'));
 
             $this->clientManager->requestPasswordReset(
                 $email,
@@ -166,8 +172,8 @@ class AuthController extends BaseController
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'])) {
-            $login = $_POST['login'] ?? '';
-            $password = $_POST['password'] ?? '';
+            $login = post_string('login');
+            $password = post_string('password');
 
             $client = $this->clientManager->login($login, $password);
             $error = SessionHelper::getLoginError();
@@ -312,7 +318,8 @@ class AuthController extends BaseController
         if ($result['newUser']) {
             $_SESSION['googleRegister'] = [
                 'googleId' => $googleId,
-                'email' => $email
+                'email' => $email,
+                'createdAt' => time()
             ];
 
             redirect('rejestracja');

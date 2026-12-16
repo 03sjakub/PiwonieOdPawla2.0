@@ -91,6 +91,9 @@ class ClientValidatorTest extends TestCase
             'house number longer than 8 characters' => ['houseNumber', '123456789'],
             'apartment number longer than 8 characters' => ['apartmentNumber', '123456789'],
             'zip code with markup' => ['zipCode', '<b>00-001'],
+            'street as array' => ['street', ['Lipowa']],
+            'apartment number as array' => ['apartmentNumber', ['x' => '5']],
+            'email longer than 40 characters' => ['email', str_repeat('a', 30) . '@example.test'],
             'phone with letters' => ['phoneNumber', '600abc700'],
             'country code with letters' => ['countryCode', '+4a'],
             'country not a code' => ['country', 'Polska'],
@@ -98,7 +101,7 @@ class ClientValidatorTest extends TestCase
     }
 
     #[DataProvider('invalidFields')]
-    public function testInvalidFieldIsReported(string $field, string $value): void
+    public function testInvalidFieldIsReported(string $field, string|array $value): void
     {
         $data = $this->validRegistration();
         $data[$field] = $value;

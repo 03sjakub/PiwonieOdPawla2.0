@@ -51,6 +51,7 @@ class LoginLimitTest extends TestCase
     protected function setUp(): void
     {
         $_SESSION = [];
+        unset($_SERVER['REMOTE_ADDR']);
         $this->dir = sys_get_temp_dir() . '/piwpaw-login-test-' . bin2hex(random_bytes(4));
     }
 
@@ -113,6 +114,48 @@ class LoginLimitTest extends TestCase
             $manager->login('nobody' . $i, 'wrong');
         }
 
+        $this->assertSame(null, $manager->login('jan', 'Secretpass1'));
+        $this->assertSame('blocked', $_SESSION['app']['loginError']);
+    }
+
+    public function testWrongPasswordsFromOneAddressDoNotBlockTheOwnerElsewhere(): void
+    {
+        $manager = $this->manager();
+        $_SERVER['REMOTE_ADDR'] = '203.0.113.10';
+
+        for ($i = 0; $i < ClientManager::LOGIN_MAX_ATTEMPTS + 3; $i++) {
+            $manager->login('jan', 'wrong');
+        }
+
+        $this->assertSame('blocked', $_SESSION['app']['loginError']);
+
+        $_SERVER['REMOTE_ADDR'] = '198.51.100.20';
+        $this->assertTrue($manager->login('jan', 'Secretpass1') instanceof Client);
+    }
+
+    public function testRefusedAccountAttemptsStillCountAgainstTheIpLimit(): void
+    {
+        $manager = $this->manager();
+        $_SERVER['REMOTE_ADDR'] = '203.0.113.11';
+
+        for ($i = 0; $i < ClientManager::LOGIN_IP_MAX_ATTEMPTS; $i++) {
+            $manager->login('jan', 'wrong');
+        }
+
+        $this->assertSame(null, $manager->login('nobody', 'wrong'));
+        $this->assertSame('blocked', $_SESSION['app']['loginError']);
+    }
+
+    public function testManyAddressesHitTheAccountWideLimit(): void
+    {
+        $manager = $this->manager();
+
+        for ($i = 0; $i < ClientManager::LOGIN_ACCOUNT_MAX_ATTEMPTS; $i++) {
+            $_SERVER['REMOTE_ADDR'] = '10.0.' . intdiv($i, 4) . '.' . ($i % 4 + 1);
+            $manager->login('jan', 'wrong');
+        }
+
+        $_SERVER['REMOTE_ADDR'] = '198.51.100.99';
         $this->assertSame(null, $manager->login('jan', 'Secretpass1'));
         $this->assertSame('blocked', $_SESSION['app']['loginError']);
     }

@@ -123,7 +123,7 @@ class OrderController extends BaseController
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['forgotPassword']) && isset($_POST['email'])) {
             $this->clientManager->requestPasswordReset(
-                trim($_POST['email']),
+                trim(post_string('email')),
                 $this->getTranslations()
             );
 
@@ -131,8 +131,8 @@ class OrderController extends BaseController
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'])) {
-            $login = $_POST['login'] ?? '';
-            $password = $_POST['password'] ?? '';
+            $login = post_string('login');
+            $password = post_string('password');
 
             $client = $this->clientManager->login($login, $password);
             $error = SessionHelper::getLoginError();
@@ -283,7 +283,7 @@ class OrderController extends BaseController
 
             if ($cartItem['peonyId'] == $item['peonyId']) {
 
-                $cartItem['quantity'] += $item['quantity'];
+                $cartItem['quantity'] = min($cartItem['quantity'] + $item['quantity'], self::MAX_CART_QUANTITY);
 
                 $found = true;
 

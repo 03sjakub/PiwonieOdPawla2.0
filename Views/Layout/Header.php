@@ -9,7 +9,7 @@
                 "@context": "https://schema.org",
                 "@type": "WebSite",
                 "name": "Piwonie od Pawła",
-                "url": <?= json_encode(env('APP_URL', 'https://piwonieodpawla.com')) ?>
+                 "url": <?= json_encode(env('APP_URL', 'https://piwonieodpawla.com'), JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>
             }
         </script>
 

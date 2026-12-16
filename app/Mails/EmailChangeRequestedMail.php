@@ -19,6 +19,8 @@ $message = '
 
             <p>' . $translations['emailChangeMail']['request_s2'] . '</p>
 
+            <p><a href="' . htmlspecialchars($cancelLink, ENT_QUOTES, 'UTF-8') . '">' . $translations['emailChangeMail']['request_cancel_link'] . '</a></p>
+
             <p>
                 ' . $translations['emailChangeMail']['regards'] . '<br>
                 ' . $translations['emailChangeMail']['team'] . '

@@ -50,6 +50,9 @@ class UserController extends BaseController
             case 'potwierdzEmail':
                 $this->confirmEmail();
                 break;
+            case 'anulujEmail':
+                $this->cancelEmail();
+                break;
         }
     }
 
@@ -192,6 +195,32 @@ class UserController extends BaseController
         }
 
         redirect('logowanie', ['emailChanged' => 1]);
+    }
+
+    private function cancelEmail(): void {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $token = is_string($_GET['token'] ?? null) ? $_GET['token'] : '';
+            $request = $this->clientManager->getCancelEmailRequest($token);
+
+            if ($request === null) {
+                redirect('logowanie', ['wrongLink' => 1]);
+            }
+
+            $pendingEmail = (string) $request['pendingEmail'];
+
+            $this->page->assets()->loadCss('Public/css/resetPassword.css');
+            $this->page->setTitleKey('emailChangeMail.cancel_heading');
+            $this->render('Pages/User/cancelEmail.php', compact('token', 'pendingEmail'));
+            return;
+        }
+
+        $token = is_string($_POST['token'] ?? null) ? $_POST['token'] : '';
+
+        if (!$this->clientManager->cancelEmailChange($token, $this->langManager->getTranslations())) {
+            redirect('logowanie', ['wrongLink' => 1]);
+        }
+
+        redirect('logowanie', ['emailChangeCancelled' => 1]);
     }
 
     private function showOrderHistory() {

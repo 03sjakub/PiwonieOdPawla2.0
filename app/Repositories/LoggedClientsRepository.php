@@ -12,12 +12,17 @@ class LoggedClientsRepository extends BaseRepository
         parent::__construct($database);
     }
 
-    public function findStatusForSession(string $sessionId, int $userId): ?int {
+    public function findStatusForSession(string $sessionId, int $userId, \DateTime $activeSince): ?int {
         $row = $this->selectOne(
-            "SELECT c.status FROM loggedclients l JOIN clients c ON c.id = l.userId WHERE l.sessionId = ? AND l.userId = ?",
-            [$sessionId, $userId]
+            "SELECT c.status FROM loggedclients l JOIN clients c ON c.id = l.userId WHERE l.sessionId = ? AND l.userId = ? AND l.lastUpdate >= ?",
+            [$sessionId, $userId, $activeSince->format('Y-m-d H:i:s')]
         );
         return $row ? (int) $row['status'] : null;
+    }
+
+    public function touchSession(string $sessionId, \DateTime $now, \DateTime $olderThan): bool {
+        $sql = "UPDATE loggedclients SET lastUpdate = ? WHERE sessionId = ? AND lastUpdate < ?";
+        return (bool) $this->updateQuery($sql, [$now->format('Y-m-d H:i:s'), $sessionId, $olderThan->format('Y-m-d H:i:s')]);
     }
 
     public function insertSession(LoggedClients $client): bool {

@@ -247,7 +247,16 @@ class MainController extends BaseController
         $isAdmin = ($_SESSION['user']['userStatus'] ?? 0) >= 2;
         $orderKey = 'order-ip:' . RateLimiter::clientIp();
 
+        $recipient = mb_strtolower(trim((string) ($_SESSION['app']['dostawa']['email'] ?? '')));
+        $recipientKey = 'order-email:' . hash('sha256', $recipient);
+
         if (!$isAdmin && !$this->rateLimiter->reserve($orderKey, self::ORDER_MAX_PER_HOUR, 3600)) {
+            $_SESSION['app']['orderLimit'] = true;
+            redirect('podsumowanie');
+        }
+
+        if (!$isAdmin && !$this->rateLimiter->reserve($recipientKey, self::ORDER_MAX_PER_HOUR, 3600)) {
+            $this->rateLimiter->release($orderKey);
             $_SESSION['app']['orderLimit'] = true;
             redirect('podsumowanie');
         }
@@ -257,6 +266,7 @@ class MainController extends BaseController
         if (!$result['success']) {
             if (!$isAdmin) {
                 $this->rateLimiter->release($orderKey);
+                $this->rateLimiter->release($recipientKey);
             }
 
             redirect('glowna');

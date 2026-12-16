@@ -19,19 +19,19 @@ $payload = ' <div class="order-details">
 
                             <p><strong>' . $translations['order_details_labels']['payment_method'] . ':</strong> 
                                 <span class="paymentMethod ' . $paymentMethod . '">
-                                    ' . ($translations['payment_method'][$paymentMethod] ?? $order->getPaymentMethod()) . '
+                                   ' . ($translations['payment_method'][$paymentMethod] ?? htmlspecialchars((string) $order->getPaymentMethod(), ENT_QUOTES, 'UTF-8')) . '
                                 </span>
                             </p>
 
                             <p><strong>' . $translations['order_details_labels']['delivery_method'] . ':</strong> 
                                 <span class="deliveryMethod ' . $deliveryMethod . '">
-                                    ' . ($translations['delivery_method'][$deliveryMethod] ?? $order->getDeliveryMethod()) . '
+                                    ' . ($translations['delivery_method'][$deliveryMethod] ?? htmlspecialchars((string) $order->getDeliveryMethod(), ENT_QUOTES, 'UTF-8')) . '
                                 </span>
                             </p>
 
                             <p><strong>' . $translations['order_details_labels']['order_status'] . ':</strong> 
                                 <span class="orderStatus' . $orderStatus . '">
-                                    ' . ($translations['order_status'][$orderStatus] ?? $order->getOrderStatus()) . '
+                                    ' . ($translations['order_status'][$orderStatus] ?? htmlspecialchars((string) $order->getOrderStatus(), ENT_QUOTES, 'UTF-8')) . '
                                 </span>
                             </p>
 

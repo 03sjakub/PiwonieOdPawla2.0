@@ -25,13 +25,13 @@ class HtmlSanitizer
         $document = new \DOMDocument();
         $previous = libxml_use_internal_errors(true);
         $document->loadHTML(
-            '<?xml encoding="UTF-8"><div id="sanitizer-root">' . $html . '</div>',
-            LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD | LIBXML_NONET
+            '<!DOCTYPE html><html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"></head><body>' . $html . '</body></html>',
+            LIBXML_NONET
         );
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
 
-        $root = $document->getElementById('sanitizer-root');
+        $root = $document->getElementsByTagName('body')->item(0);
 
         if (!$root) {
             return htmlspecialchars($html, ENT_QUOTES, 'UTF-8');
@@ -177,12 +177,16 @@ class HtmlSanitizer
             return null;
         }
 
-        $scheme = parse_url($href, PHP_URL_SCHEME);
-
-        if ($scheme === null || $scheme === false) {
-            return str_starts_with($href, '//') ? null : $href;
+        if (!preg_match('~^(https?://[^\s"<>\\\\]+|mailto:[^\s"<>\\\\:/]+@[^\s"<>\\\\]+)$~i', $href)) {
+            return null;
         }
 
-        return in_array(strtolower($scheme), ['http', 'https', 'mailto'], true) ? $href : null;
+        $scheme = strtolower((string) parse_url($href, PHP_URL_SCHEME));
+
+        if ($scheme !== 'mailto' && !parse_url($href, PHP_URL_HOST)) {
+            return null;
+        }
+
+        return in_array($scheme, ['http', 'https', 'mailto'], true) ? $href : null;
     }
 }

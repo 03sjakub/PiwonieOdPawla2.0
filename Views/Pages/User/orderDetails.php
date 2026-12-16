@@ -2,11 +2,10 @@
 
 $orderId= $order->getOrderId() . "/" . $order->getOrderYear();
 
-$orderStatus = strtolower($order->getOrderStatus());
+$orderStatus = htmlspecialchars(strtolower((string) $order->getOrderStatus()), ENT_QUOTES, 'UTF-8');
 $paymentStatus = strtolower($order->getPaymentStatus());
-$paymentMethod = strtolower($order->getPaymentMethod());
-$deliveryMethod = strtolower($order->getDeliveryMethod());
-
+$paymentMethod = htmlspecialchars(strtolower((string) $order->getPaymentMethod()), ENT_QUOTES, 'UTF-8');
+$deliveryMethod = htmlspecialchars(strtolower((string) $order->getDeliveryMethod()), ENT_QUOTES, 'UTF-8');
 $payload =    '
     <div class="order-details">
         <h1>' . $translations['order_details_labels']['order_details'] . '</h1>
@@ -22,19 +21,19 @@ $payload =    '
 
             <p><strong>' . $translations['order_details_labels']['payment_method'] . ':</strong> 
                 <span class="paymentMethod ' . $paymentMethod . '">
-                    ' . ($translations['payment_method'][$paymentMethod] ?? $order->getPaymentMethod()) . '
+                                       ' . ($translations['payment_method'][$paymentMethod] ?? htmlspecialchars((string) $order->getPaymentMethod(), ENT_QUOTES, 'UTF-8')) . '
                 </span>
             </p>
 
             <p><strong>' . $translations['order_details_labels']['delivery_method'] . ':</strong> 
                 <span class="deliveryMethod ' . $deliveryMethod . '">
-                    ' . ($translations['delivery_method'][$deliveryMethod] ?? $order->getDeliveryMethod()) . '
+                     ' . ($translations['delivery_method'][$deliveryMethod] ?? htmlspecialchars((string) $order->getDeliveryMethod(), ENT_QUOTES, 'UTF-8')) . '
                 </span>
             </p>
 
             <p><strong>' . $translations['order_details_labels']['order_status'] . ':</strong> 
                 <span class="orderStatus ' . $orderStatus . '">
-                    ' . ($translations['order_status'][$orderStatus] ?? $order->getOrderStatus()) . '
+                   ' . ($translations['order_status'][$orderStatus] ?? htmlspecialchars((string) $order->getOrderStatus(), ENT_QUOTES, 'UTF-8')) . '
                 </span>
             </p>
 

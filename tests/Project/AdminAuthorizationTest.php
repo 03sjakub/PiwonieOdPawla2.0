@@ -22,16 +22,6 @@ class AdminAuthorizationTest extends TestCase
         ));
     }
 
-    private static function actions(string $class): array
-    {
-        $reflection = new ReflectionClass($class);
-        $handle = self::body($reflection->getMethod('handle'));
-
-        preg_match_all('/\$this->([a-zA-Z_]+)\(/', $handle, $matches);
-
-        return array_values(array_unique($matches[1]));
-    }
-
     public static function controllers(): array
     {
         return [
@@ -41,23 +31,30 @@ class AdminAuthorizationTest extends TestCase
     }
 
     #[DataProvider('controllers')]
-    public function testEveryAdminActionChecksPermissions(string $class): void
+    public function testHandleAuthorizesBeforeAnyAction(string $class): void
     {
         $reflection = new ReflectionClass($class);
-        $actions = self::actions($class);
+        $handle = self::body($reflection->getMethod('handle'));
 
-        $this->assertNotEmpty($actions);
+        $authorize = strpos($handle, '$this->authorize();');
+        $switch = strpos($handle, 'switch');
 
-        $missing = [];
+        $this->assertTrue($authorize !== false, "$class::handle() does not call \$this->authorize()");
+        $this->assertTrue($switch !== false && $authorize < $switch, "$class::handle() must authorize before dispatching");
+    }
 
-        foreach ($actions as $action) {
-            $body = self::body($reflection->getMethod($action));
+    #[DataProvider('controllers')]
+    public function testActionsAreNotPublic(string $class): void
+    {
+        $reflection = new ReflectionClass($class);
+        $public = [];
 
-            if (!str_contains($body, '$this->authorize()')) {
-                $missing[] = $action;
+        foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+            if ($method->getDeclaringClass()->getName() === $class && !in_array($method->getName(), ['__construct', 'handle'], true)) {
+                $public[] = $method->getName();
             }
         }
 
-        $this->assertSame([], $missing, "Actions of $class without \$this->authorize()");
+        $this->assertSame([], $public, "Public methods of $class bypass handle()");
     }
 }

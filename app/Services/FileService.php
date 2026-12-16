@@ -187,7 +187,7 @@ class FileService
 
     public static function isSafeSlug(string $slug): bool
     {
-        return preg_match('/^[a-z0-9_]+$/', $slug) === 1;
+        return preg_match('/\A[a-z0-9_]+\z/', $slug) === 1;
     }
 
     public function deleteProductFolder(string $slug): void

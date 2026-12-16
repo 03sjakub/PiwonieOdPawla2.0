@@ -150,7 +150,7 @@ class ClientRegistrationTest extends TestCase
 
     public function testGoogleRegistrationTakesGoogleIdAndEmailOnlyFromSession(): void
     {
-        $_SESSION['googleRegister'] = ['googleId' => 'google-session-id', 'email' => 'real@example.test'];
+        $_SESSION['googleRegister'] = ['googleId' => 'google-session-id', 'email' => 'real@example.test', 'createdAt' => time()];
 
         $form = $this->form([
             'googleId' => 'posted-google-id',
@@ -172,7 +172,7 @@ class ClientRegistrationTest extends TestCase
 
     public function testGoogleRegistrationValidatesProfileFields(): void
     {
-        $_SESSION['googleRegister'] = ['googleId' => 'google-session-id', 'email' => 'real@example.test'];
+        $_SESSION['googleRegister'] = ['googleId' => 'google-session-id', 'email' => 'real@example.test', 'createdAt' => time()];
 
         $result = $this->manager()->registerGoogleClient($this->form(['name' => '<script>']), $this->translations());
 

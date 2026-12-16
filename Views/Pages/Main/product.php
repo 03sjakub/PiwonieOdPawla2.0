@@ -33,7 +33,7 @@ $payload .= '   <h1>' . htmlspecialchars($product["peonyName"], ENT_QUOTES, 'UTF
          <p><strong>'.$translations['product']['estimated_length'].':</strong> ' . htmlspecialchars((string) $product["peonyHeight"], ENT_QUOTES, 'UTF-8') . ' cm</p>
         <p><strong>'.$translations['product']['variety_type'].':</strong> ' . htmlspecialchars((string) ($translations['product'][$variant] ?? $variant), ENT_QUOTES, 'UTF-8') . '</p>
         <p><strong>'.$translations['product']['quantity'].':</strong> ' . $product["quantity"] . '</p>
-        <p> ' . $productDescription . '</p>';
+        <div class="product-description-text">' . $productDescription . '</div>';
     if ($availableStock > 0) {
         $payload .= '   <input type="number" id="quantity-' . $product['peonyId'] . '" min="1" max="' . $availableStock . '" value="1" class="cart-quantity-input" data-product-id="' . $product['peonyId'] . '" data-available-stock="' . $availableStock . '">
         <button class="addtocartbutton add-to-cart-button" data-peony-id="' . (int) $product['peonyId'] . '" data-quantity-id="quantity-' . (int) $product['peonyId'] . '">' . $translations['product']['add_to_cart'] . '</button>

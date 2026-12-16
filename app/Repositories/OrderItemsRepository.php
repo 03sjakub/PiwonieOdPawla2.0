@@ -17,8 +17,8 @@ class OrderItemsRepository extends BaseRepository
         return $this->select("SELECT peonyId, quantity, unitPrice, totalPrice, currency,peonyName FROM `orderitems` WHERE orderId = ? ORDER BY peonyName ASC", [$orderId]);
     }
 
-    public function getQuantityForEachPeonyByOrderId(int $orderId): array {
-        return $this->select("SELECT peonyId, quantity, unitPrice FROM orderitems WHERE orderId = ?", [$orderId]);
+    public function getQuantityForEachPeonyByOrderId(int $orderId, bool $forUpdate = false): array {
+        return $this->select("SELECT peonyId, quantity, unitPrice FROM orderitems WHERE orderId = ?" . ($forUpdate ? " FOR UPDATE" : ""), [$orderId]);
     }
 
     public function insertItem(OrderItems $item): int {

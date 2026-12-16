@@ -69,6 +69,11 @@ abstract class BaseController
 
         $assets->loadJs('Public/vendor/toastify/toastify.js');
 
+        if (!empty($_SESSION['app']['sessionExpired'])) {
+            $assets->addJsInline('window.sessionExpired = true;');
+            unset($_SESSION['app']['sessionExpired']);
+        }
+
         if (!empty($_SESSION['app']['googleLinked'])) {
             $assets->addJsInline('window.googleLinked = true;');
             unset($_SESSION['app']['googleLinked']);
