@@ -13,12 +13,16 @@ class OrderItemsRepository extends BaseRepository
         parent::__construct($database);
     }
 
+    private static function toEntities(array $rows): array {
+        return array_map(fn (array $row) => new OrderItems($row), $rows);
+    }
+
     public function getOrderItemsByOrderId(int $orderId): array {
-        return $this->select("SELECT peonyId, quantity, unitPrice, totalPrice, currency,peonyName FROM `orderitems` WHERE orderId = ? ORDER BY peonyName ASC", [$orderId]);
+        return self::toEntities($this->select("SELECT * FROM `orderitems` WHERE orderId = ? ORDER BY peonyName ASC", [$orderId]));
     }
 
     public function getQuantityForEachPeonyByOrderId(int $orderId, bool $forUpdate = false): array {
-        return $this->select("SELECT peonyId, quantity, unitPrice FROM orderitems WHERE orderId = ?" . ($forUpdate ? " FOR UPDATE" : ""), [$orderId]);
+        return self::toEntities($this->select("SELECT * FROM orderitems WHERE orderId = ?" . ($forUpdate ? " FOR UPDATE" : ""), [$orderId]));
     }
 
     public function insertItem(OrderItems $item): int {
@@ -47,9 +51,7 @@ class OrderItemsRepository extends BaseRepository
     }
 
     public function getItemsWithProductData(int $orderId): array {
-        $sql = "SELECT oi.id, oi.peonyId, 
-                    oi.quantity, oi.unitPrice, 
-                    oi.totalPrice, s.peonyName, 
+        $sql = "SELECT oi.*, s.peonyName, 
                     s.quantity as availableQuantity 
                 FROM orderitems oi
                 JOIN storage s ON oi.peonyId = s.peonyId
@@ -57,7 +59,7 @@ class OrderItemsRepository extends BaseRepository
                 ORDER BY s.peonyName ASC
             ";
 
-        return $this->select($sql, [$orderId]);
+        return self::toEntities($this->select($sql, [$orderId]));
     }
 
     public function exists(int $orderId, int $peonyId): bool
@@ -84,7 +86,7 @@ class OrderItemsRepository extends BaseRepository
         return (float)($row['total'] ?? 0.0);
     }
 
-    public function getAllPeoniesOrderedPeoniesInYear(): array
+    public function getAllPeoniesOrderedPeoniesInYear(int $orderYear): array
     {
         return $this->select(
             "
@@ -94,24 +96,25 @@ class OrderItemsRepository extends BaseRepository
         FROM orderitems oi
             JOIN orders o 
                 ON oi.orderId = o.id
-        WHERE o.orderYear = YEAR(CURDATE()) - 2000
+        WHERE o.orderYear = ?
         GROUP BY oi.peonyName
         ORDER BY oi.peonyName ASC
-        "
+        ",
+            [$orderYear]
         );
     }
 
-    public function getAllPeoniesPSDInYear(): array {
+    public function getAllPeoniesPSDInYear(int $orderYear): array {
         return $this->select("
             SELECT 
                 oi.peonyName, SUM(oi.quantity) AS packed_quantity 
             FROM orderitems oi 
                 JOIN orders o 
                     ON oi.orderId = o.id 
-            WHERE o.orderYear = YEAR(CURDATE()) - 2000 
+            WHERE o.orderYear = ? 
             AND o.orderStatus 
             IN ('packed', 'shipped', 'delivered') 
-            GROUP BY oi.peonyName;
-    ");
+            GROUP BY oi.peonyName
+    ", [$orderYear]);
     }
 }

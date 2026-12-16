@@ -149,9 +149,9 @@ class PdfManager
 
         if ($productsResult) {
             foreach ($productsResult as $product) {
-                $pdf->Cell($cellWidth[0], $spaceBetweenRows, $product['peonyName'], 1, 0, 'C');
-                $pdf->Cell($cellWidth[1], $spaceBetweenRows, $product['quantity'], 1, 0, 'C');
-                $pdf->Cell($cellWidth[2], $spaceBetweenRows, $product['totalPrice'] . ' ' . $product['currency'], 1, 1, 'C');
+                $pdf->Cell($cellWidth[0], $spaceBetweenRows, $product->getPeonyName(), 1, 0, 'C');
+                $pdf->Cell($cellWidth[1], $spaceBetweenRows, $product->getQuantity(), 1, 0, 'C');
+                $pdf->Cell($cellWidth[2], $spaceBetweenRows, $product->getTotalPrice() . ' ' . $product->getCurrency(), 1, 1, 'C');
             }
         } else {
             $pdf->Cell(0, $spaceBetweenRows, $translations['main']['no_products_in_order'], 0, 1);
@@ -290,16 +290,16 @@ class PdfManager
         $pdf->Cell($cellWidth[2], $spaceBetweenRows, $translations['main']['price'], 1, 1, 'C');
 
         foreach ($productsResult as $product) {
-            $pdf->Cell($cellWidth[0], $spaceBetweenRows, $product['peonyName'], 1, 0, 'C');
-            $pdf->Cell($cellWidth[1], $spaceBetweenRows, $product['quantity'], 1, 0, 'C');
-            $pdf->Cell($cellWidth[2], $spaceBetweenRows, $product['totalPrice'] . ' ' . $product['currency'], 1, 1, 'C');
+            $pdf->Cell($cellWidth[0], $spaceBetweenRows, $product->getPeonyName(), 1, 0, 'C');
+            $pdf->Cell($cellWidth[1], $spaceBetweenRows, $product->getQuantity(), 1, 0, 'C');
+            $pdf->Cell($cellWidth[2], $spaceBetweenRows, $product->getTotalPrice() . ' ' . $product->getCurrency(), 1, 1, 'C');
         }
     }
 
     public function generateDiggingPdf(): void
     {
-        $peoniesToDig = $this->orderItemsRepository->getAllPeoniesOrderedPeoniesInYear();
-        $peoniesPSD = $this->orderItemsRepository->getAllPeoniesPSDInYear();
+        $peoniesToDig = $this->orderItemsRepository->getAllPeoniesOrderedPeoniesInYear(OrderManager::seasonYear());
+        $peoniesPSD = $this->orderItemsRepository->getAllPeoniesPSDInYear(OrderManager::seasonYear());
 
         $packedMap = [];
 

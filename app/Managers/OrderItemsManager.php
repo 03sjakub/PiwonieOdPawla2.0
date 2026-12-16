@@ -110,7 +110,7 @@ class OrderItemsManager
 
         $oldMap = [];
         foreach ($oldItems as $item) {
-            $oldMap[(int) $item['peonyId']] = $item;
+            $oldMap[$item->getPeonyId()] = $item;
         }
 
         $normalized = [];
@@ -136,8 +136,8 @@ class OrderItemsManager
             }
 
             $newQuantity = (int) $rawQuantity;
-            $oldQuantity = (int) $oldMap[$peonyId]['quantity'];
-            $unitPrice = (float) $oldMap[$peonyId]['unitPrice'];
+            $oldQuantity = $oldMap[$peonyId]->getQuantity();
+            $unitPrice = $oldMap[$peonyId]->getUnitPrice();
             $diff = $newQuantity - $oldQuantity;
 
             if ($diff > 0 && !$this->storageRepository->decreasePeonyQuantityById($peonyId, $diff)) {
@@ -149,7 +149,7 @@ class OrderItemsManager
             }
 
             $this->orderItemsRepository->updateItem($orderId, $peonyId, $newQuantity, $newQuantity * $unitPrice);
-            $oldMap[$peonyId]['quantity'] = $newQuantity;
+            $oldMap[$peonyId]->setQuantity($newQuantity);
         }
     }
 
@@ -158,7 +158,7 @@ class OrderItemsManager
 
         $map = [];
         foreach ($items as $item) {
-            $map[(int) $item['peonyId']] = (int) $item['quantity'];
+            $map[$item->getPeonyId()] = $item->getQuantity();
         }
 
 
@@ -184,8 +184,8 @@ class OrderItemsManager
     }
 
     public function getAllOrderedPeonies(): array {
-        $peoniesToDig = $this->orderItemsRepository->getAllPeoniesOrderedPeoniesInYear();
-        $peoniesPSD = $this->orderItemsRepository->getAllPeoniesPSDInYear();
+        $peoniesToDig = $this->orderItemsRepository->getAllPeoniesOrderedPeoniesInYear(OrderManager::seasonYear());
+        $peoniesPSD = $this->orderItemsRepository->getAllPeoniesPSDInYear(OrderManager::seasonYear());
 
         return [
             'peoniesToDig' => $peoniesToDig,

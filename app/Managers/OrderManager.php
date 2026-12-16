@@ -208,7 +208,7 @@ class OrderManager
             $order = $this->orderItemsRepository->getQuantityForEachPeonyByOrderId($id, true);
 
             foreach ($order as $orderItem) {
-                $this->storageRepository->increasePeonyQuantityById($orderItem['peonyId'], $orderItem['quantity']);
+                $this->storageRepository->increasePeonyQuantityById($orderItem->getPeonyId(), $orderItem->getQuantity());
             }
 
             $this->orderRepository->deleteOrderById($id);

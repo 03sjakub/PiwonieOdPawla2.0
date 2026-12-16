@@ -55,10 +55,10 @@ $payload =    '
 if ($productsResult) {
     foreach ($productsResult as $product) {
         $payload .= '<div class="product-item">
-                    <div class="product-column product-name">' . htmlspecialchars($product['peonyName']) . '</div>
-                    <div class="product-column product-quantity">' . $product['quantity'] . '</div>
-                    <div class="product-column product-price">' . $product['totalPrice'] . " " .  $product['currency']. '</div>
-                  </div>';
+                        <div class="product-column product-name">' . htmlspecialchars($product->getPeonyName()) . '</div>
+                        <div class="product-column product-quantity">' . $product->getQuantity() . '</div>
+                        <div class="product-column product-price">' . $product->getTotalPrice() . " " .  $product->getCurrency(). '</div>
+                    </div>';
     }
 } else {
     $payload .= '<p>'. $translations['main']['no_products_in_order'] . '</p>';
