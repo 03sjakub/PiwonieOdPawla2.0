@@ -62,7 +62,10 @@ class EntitySchemaTest extends TestCase
 
         $this->assertNotEmpty($columns, "Table $table not found in database/schema.sql");
 
-        $properties = self::properties($class);
+        $properties = array_values(array_diff(
+            self::properties($class),
+            defined($class . '::JOINED_FIELDS') ? $class::JOINED_FIELDS : []
+        ));
 
         $this->assertSame(
             [],

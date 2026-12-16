@@ -37,8 +37,8 @@ $payload .= '
             <option value="">-- wybierz --</option>';
 foreach ($products as $p) {
     $payload .= '
-                    <option value="' . $p['peonyId'] . '" data-available="' . $p['quantity'] . '">' .
-        htmlspecialchars($p['peonyName']) . ' (dostępne: ' . $p['quantity'] . ')</option>';
+                      <option value="' . $p->getPeonyId() . '" data-available="' . $p->getQuantity() . '">' .
+        htmlspecialchars($p->getPeonyName()) . ' (dostępne: ' . $p->getQuantity() . ')</option>';
 }
 $payload .= '
         </select>

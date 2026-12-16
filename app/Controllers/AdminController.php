@@ -550,7 +550,7 @@ class AdminController extends BaseController
 
         if (!$product) redirect('zamow');
 
-        $slug = $product['slug'];
+        $slug = $product->getSlug();
         $images = $result['images'];
 
         $message = '';

@@ -78,7 +78,7 @@ class OrderItemsManager
             throw new \Exception("Zamówienie nie istnieje");
         }
 
-        $product = $this->storageRepository->getById($peonyId);
+        $product = $this->storageRepository->getProductById($peonyId);
 
         if (!$product) {
             throw new \Exception("Produkt nie istnieje");
@@ -88,9 +88,7 @@ class OrderItemsManager
             throw new \Exception("Brak wystarczającej ilości w magazynie");
         }
 
-        $unitPrice = $currency === 'EUR'
-            ? $product['peonyPriceEUR']
-            : $product['peonyPricePLN'];
+        $unitPrice = $product->getPrice($currency);
 
         $totalPrice = $unitPrice * $quantity;
 
@@ -101,7 +99,7 @@ class OrderItemsManager
             'currency' => $currency,
             'unitPrice' => $unitPrice,
             'totalPrice' => $totalPrice,
-            'peonyName' => $product['peonyName']
+            'peonyName' => $product->getPeonyName()
         ]);
 
         $this->orderItemsRepository->insertItem($item);

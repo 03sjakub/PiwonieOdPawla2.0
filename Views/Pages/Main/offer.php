@@ -2,14 +2,14 @@
 $productsHTML = '';
 
 foreach ($products as $product) {
-    $productPrice = ($currency == 'EUR') ? $product['peonyPriceEUR'] : $product['peonyPricePLN'];
+    $productPrice = ($currency == 'EUR') ? $product->getPeonyPriceEUR() : $product->getPeonyPricePLN();
     $productPriceFormatted = number_format($productPrice, 2, '.', '');
-    $productName = htmlspecialchars($product['peonyName'], ENT_QUOTES, 'UTF-8');
+    $productName = htmlspecialchars($product->getPeonyName(), ENT_QUOTES, 'UTF-8');
 
     $productsHTML .= "<div class='product'>";
-    $productsHTML .= "<a href='" . url("produkt/{$product['slug']}") . "' class='product-link'>";
+    $productsHTML .= "<a href='" . url("produkt/{$product->getSlug()}") . "' class='product-link'>";
 
-    $imagePath = 'Public/img/thumbnails/' . $product['slug'] . "/" . $product['filename'];
+    $imagePath = 'Public/img/thumbnails/' . $product->getSlug() . "/" . $product->getMainImage();
 
     $productsHTML .= "<div class='product-image-container'>";
     $productsHTML .= "<img src='{$imagePath}' alt='{$productName}' loading='lazy'>";
@@ -18,23 +18,23 @@ foreach ($products as $product) {
     $productsHTML .= "<p class='product-title'>{$productName}</p>";
     $productsHTML .= "</a>";
     $productsHTML .= "<p class='price-per-piece'>{$translations['product']['price_per_piece']}: {$productPriceFormatted} {$currency}</p>";
-    $productsHTML .= "<p class='estimated-length'>{$translations['product']['estimated_length']}: " . htmlspecialchars((string) $product['peonyHeight'], ENT_QUOTES, 'UTF-8') . " cm</p>";
-    $variantKey = $product['peonyVariant'];
+    $productsHTML .= "<p class='estimated-length'>{$translations['product']['estimated_length']}: " . htmlspecialchars((string) $product->getPeonyHeight(), ENT_QUOTES, 'UTF-8') . " cm</p>";
+    $variantKey = $product->getPeonyVariant();
     $variantTranslated = htmlspecialchars((string) ($translations['product'][$variantKey] ?? $variantKey), ENT_QUOTES, 'UTF-8');
     $productsHTML .= "<p class='variety-type'>{$translations['product']['variety_type']}: {$variantTranslated}</p>";
-    $productsHTML .= "<p class='quantity'>{$translations['product']['quantity']}: {$product['quantity']}</p>";
+    $productsHTML .= "<p class='quantity'>{$translations['product']['quantity']}: {$product->getQuantity()}</p>";
 
-    $availableStock = (int) $product['quantity'];
+    $availableStock = (int) $product->getQuantity();
     if ($availableStock > 0) {
         $productsHTML .= "<div class='produktDodanieDoKoszyka'>";
         $productsHTML .= "<input 
                                 type='number'
-                                id='quantity-{$product['peonyId']}'
+                                id='quantity-{$product->getPeonyId()}'
                                 min='1'
                                 max='{$availableStock}'
                                 value='1'
                                 class='cart-quantity-input'
-                                data-product-id='{$product['peonyId']}'
+                                data-product-id='{$product->getPeonyId()}'
                                 data-available-stock='{$availableStock}'
                                 data-on-input='limitCartQuantity'
                                 data-on-blur='validateCartQuantity'
@@ -51,14 +51,14 @@ foreach ($products as $product) {
                 data-quantity-id="quantity-%s">
                 %s
             </button>',
-            htmlspecialchars((string)$product['peonyId'], ENT_QUOTES, 'UTF-8'),
+            htmlspecialchars((string)$product->getPeonyId(), ENT_QUOTES, 'UTF-8'),
             htmlspecialchars(html_entity_decode($productName, ENT_QUOTES | ENT_HTML5, 'UTF-8'), ENT_QUOTES, 'UTF-8'),
-            htmlspecialchars((string)$product['peonyPricePLN'], ENT_QUOTES, 'UTF-8'),
-            htmlspecialchars((string)$product['peonyPriceEUR'], ENT_QUOTES, 'UTF-8'),
+            htmlspecialchars((string)$product->getPeonyPricePLN(), ENT_QUOTES, 'UTF-8'),
+            htmlspecialchars((string)$product->getPeonyPriceEUR(), ENT_QUOTES, 'UTF-8'),
             htmlspecialchars($currency, ENT_QUOTES, 'UTF-8'),
             htmlspecialchars((string)$availableStock, ENT_QUOTES, 'UTF-8'),
             htmlspecialchars($imagePath, ENT_QUOTES, 'UTF-8'),
-            htmlspecialchars((string)$product['peonyId'], ENT_QUOTES, 'UTF-8'),
+            htmlspecialchars((string)$product->getPeonyId(), ENT_QUOTES, 'UTF-8'),
             htmlspecialchars($translations['product']['add_to_cart'], ENT_QUOTES, 'UTF-8')
         );
         $productsHTML .= "</div>";
@@ -68,23 +68,23 @@ foreach ($products as $product) {
 
     if ($_SESSION['user']['userStatus'] >= 2) {
         $productsHTML .= "<div class='product-actions'>";
-        $checked = ($product['visibility'] == 1) ? "checked" : "";
+        $checked = $product->isVisible() ? "checked" : "";
         $productsHTML .= "
             <div class='visibility-wrapper'>
                 <label class='visibility-label'>
                     <input 
                         type='checkbox'
                         class='visibility-toggle'
-                        data-id='{$product['peonyId']}'
+                        data-id='{$product->getPeonyId()}'
                         $checked
                     >
                     Widoczny
                 </label>
             </div>
         ";
-        $productsHTML .= "<a href=" . url_with_params('edytujProdukt', ['id' => $product['peonyId']]) . " class='edit-button'>Edytuj</a>";
+        $productsHTML .= "<a href=" . url_with_params('edytujProdukt', ['id' => $product->getPeonyId()]) . " class='edit-button'>Edytuj</a>";
         $productsHTML .= "<form method='post' action='usunProdukt' data-confirm='Czy na pewno chcesz usunąć ten produkt?'>";
-        $productsHTML .= "<input type='hidden' name='product_id' value='{$product['peonyId']}'>";
+        $productsHTML .= "<input type='hidden' name='product_id' value='{$product->getPeonyId()}'>";
         $productsHTML .= "<input type='hidden' name='peonyName' value='{$productName}'>";
         $productsHTML .= "<button type='submit' class='delete-button'>Usuń</button>";
         $productsHTML .= "</form>";

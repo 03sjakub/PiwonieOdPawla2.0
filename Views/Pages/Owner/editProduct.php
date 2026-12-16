@@ -15,7 +15,7 @@ $payload = '
                 name="peonyName"
                 maxlength="40"
                 required
-                value="' . htmlspecialchars($product['peonyName']) . '"
+                value="' . htmlspecialchars($product->getPeonyName()) . '"
             >
         </div>
 
@@ -26,7 +26,7 @@ $payload = '
                     type="text"
                     id="peonyPricePLN"
                     name="peonyPricePLN"
-                    value="' . htmlspecialchars($product['peonyPricePLN']) . '"
+                    value="' . htmlspecialchars($product->getPeonyPricePLN()) . '"
                 >
                 <span>zł</span>
             </div>
@@ -39,7 +39,7 @@ $payload = '
                     type="text"
                     id="peonyPriceEUR"
                     name="peonyPriceEUR"
-                    value="' . htmlspecialchars($product['peonyPriceEUR']) . '"
+                    value="' . htmlspecialchars($product->getPeonyPriceEUR()) . '"
                 >
                 <span>€</span>
             </div>
@@ -52,7 +52,7 @@ $payload = '
                     type="text"
                     id="peonyHeight"
                     name="peonyHeight"
-                    value="' . htmlspecialchars($product['peonyHeight']) . '"
+                    value="' . htmlspecialchars($product->getPeonyHeight()) . '"
                 >
                 <span>cm</span>
             </div>
@@ -64,7 +64,7 @@ $payload = '
                 type="text"
                 id="peonyVariant"
                 name="peonyVariant"
-                value="' . htmlspecialchars($product['peonyVariant']) . '"
+                value="' . htmlspecialchars($product->getPeonyVariant()) . '"
             >
         </div>
 
@@ -74,13 +74,13 @@ $payload = '
                 type="text"
                 id="quantity"
                 name="quantity"
-                value="' . htmlspecialchars($product['quantity']) . '"
+                value="' . htmlspecialchars($product->getQuantity()) . '"
             >
         </div>
 
         <div class="form-group">
             <label for="editorPL">Opis po Polsku:</label>
-            <div id="editorPL">' . \App\Helpers\HtmlSanitizer::clean($product['descriptionPL']) . '</div>
+            <div id="editorPL">' . \App\Helpers\HtmlSanitizer::clean($product->getDescriptionPL()) . '</div>
             <input
                 type="hidden"
                 name="descriptionPL"
@@ -91,7 +91,7 @@ $payload = '
 
         <div class="form-group">
             <label for="editorEN">Opis po Angielsku:</label>
-            <div id="editorEN">' . \App\Helpers\HtmlSanitizer::clean($product['descriptionEN']) . '</div>
+            <div id="editorEN">' . \App\Helpers\HtmlSanitizer::clean($product->getDescriptionEN()) . '</div>
             <input
                 type="hidden"
                 name="descriptionEN"
@@ -106,7 +106,7 @@ $payload = '
 
 foreach ($images as $img) {
 
-    $isMainChecked = !empty($img['isMain']) ? 'checked' : '';
+    $isMainChecked = $img->isMain() ? 'checked' : '';
 
     $payload .= '
         <div class="gallery-item">
@@ -117,7 +117,7 @@ foreach ($images as $img) {
                     <input
                         type="radio"
                         name="main_image_id"
-                        value="' . $img['id'] . '"
+                        value="' . $img->getId() . '"
                         ' . $isMainChecked . '
                     >
                     <span>Główne</span>
@@ -127,7 +127,7 @@ foreach ($images as $img) {
                     <input
                         type="checkbox"
                         name="deleteImages[]"
-                        value="' . $img['id'] . '"
+                        value="' . $img->getId() . '"
                     >
                     <span>Usuń</span>
                 </label>
@@ -135,7 +135,7 @@ foreach ($images as $img) {
             </div>
 
             <img
-                src="Public/img/thumbnails/' . $product['slug'] . '/' . $img['filename'] . '"
+                src="Public/img/thumbnails/' . $product->getSlug() . '/' . $img->getFilename() . '"
                 alt="Zdjęcie produktu"
             >
 

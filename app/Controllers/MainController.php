@@ -173,7 +173,7 @@ class MainController extends BaseController
         $mainImage = null;
 
         foreach ($images as $img) {
-            if ((int)$img['isMain'] === 1) {
+            if ($img->isMain()) {
                 $mainImage = $img;
                 break;
             }
@@ -183,11 +183,11 @@ class MainController extends BaseController
             $mainImage = $images[0];
         }
 
-        $this->page->setTitle($product['peonyName']);
+        $this->page->setTitle($product->getPeonyName());
 
-        $productDescription = $lang === 'pl' ? $product['descriptionPL'] : $product['descriptionEN'];
-        if (trim(strip_tags($productDescription ?? '')) !== '') {
-            $this->page->setDescription($product['peonyName'] . ' – ' . $productDescription);
+        $productDescription = $product->getDescription($lang);
+        if (trim(strip_tags($productDescription)) !== '') {
+            $this->page->setDescription($product->getPeonyName() . ' – ' . $productDescription);
         }
 
         $this->render('Pages/Main/product.php', compact('product', 'images', 'mainImage','lang'));
