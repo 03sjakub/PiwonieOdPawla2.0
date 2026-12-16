@@ -15,6 +15,7 @@ class PdfManager
 {
     private const FONT = 'dejavusans';
     private const PASSPORT_IMAGE = '/Public/img/plant-passport.png';
+    private const DIGGING_ROWS_PER_PAGE = 30;
 
     private OrderRepository $orderRepository;
     private OrderItemsRepository $orderItemsRepository;
@@ -248,11 +249,11 @@ class PdfManager
             $imageId = $pdf->image->add($imagePath);
             $pdf->page->addContent($pdf->image->getSetImage($imageId, 140, 12, $width, $height, $page['height']));
 
-            $this->useFont($pdf, 6, '', 'helvetica');
+            $this->useFont($pdf, 5.5, '', 'helvetica');
             $pdf->addTextCell(
                 txt: self::formatOrderNumber($order),
                 posx: 153.7,
-                posy: 40.63,
+                posy: 40.7,
                 width: 40,
                 drawcell: false,
             );
@@ -315,50 +316,116 @@ class PdfManager
         return '';
     }
 
-    public function generateDiggingPdf(): void
+    public function generateDiggingPdf(array $rows, array $filters): void
     {
-        $seasonYear = OrderManager::seasonYear();
-        $peoniesToDig = $this->orderItemsRepository->getAllPeoniesOrderedPeoniesInYear($seasonYear);
-        $peoniesPSD = $this->orderItemsRepository->getAllPeoniesPSDInYear($seasonYear);
+        $e = self::e(...);
+        $center = 'text-align:center;';
 
-        $packedMap = [];
+        $summaryHeader = '<tr>'
+            . '<th style="width:25%;' . $center . '">Nazwa</th>'
+            . '<th style="width:10%;' . $center . '">Zamówione</th>'
+            . '<th style="width:8%;' . $center . '">SWD</th>'
+            . '<th style="width:10%;' . $center . '">Do wykopania</th>'
+            . '<th style="width:15%;' . $center . '">Nadwyżka</th>';
 
-        foreach ($peoniesPSD as $psd) {
-            $packedMap[$psd['peonyName']] = (int) $psd['packed_quantity'];
+        foreach (DiggingManager::PURPOSES as $purposeLabel) {
+            $summaryHeader .= '<th style="width:16%;' . $center . '">Wykopane – ' . $e(mb_strtolower($purposeLabel)) . '</th>';
         }
 
-        $e = self::e(...);
+        $summaryHeader .= '</tr>';
 
-        $html = '<h3 style="text-align:center;">Piwonie - stan realizacji</h3>'
-            . '<table border="1" cellpadding="3" style="width:100%;">'
-            . '<tr>'
-            . '<th style="width:44%;text-align:center;">Nazwa</th>'
-            . '<th style="width:18%;text-align:center;">Zamówione</th>'
-            . '<th style="width:19%;text-align:center;">SWD</th>'
-            . '<th style="width:19%;text-align:center;">Do wykopania</th>'
+        $summaryRows = [];
+
+        foreach ($rows as $row) {
+            $surplusLines = DiggingManager::sizeLines($row['surplusBySize'], '+', $row['surplusWithoutSize']);
+
+            $html = '<tr>'
+                . '<td>' . $e($row['peonyName']) . '</td>'
+                . '<td style="' . $center . '">' . (int) $row['ordered'] . '</td>'
+                . '<td style="' . $center . '">' . (int) $row['packed'] . '</td>'
+                . '<td style="' . $center . '">' . (int) $row['toDig'] . '</td>'
+                . '<td style="' . $center . '">' . ($surplusLines ? implode('<br>', array_map($e, $surplusLines)) : '0') . '</td>';
+
+            foreach (array_keys(DiggingManager::PURPOSES) as $purpose) {
+                $lines = DiggingManager::sizeLines($row['dugByPurposeSize'][$purpose] ?? []);
+                $html .= '<td style="' . $center . '">' . ($lines ? implode('<br>', array_map($e, $lines)) : '0') . '</td>';
+            }
+
+            $summaryRows[] = $html . '</tr>';
+        }
+
+        $entriesHeader = '<tr>'
+            . '<th style="width:36%;' . $center . '">Piwonia</th>'
+            . '<th style="width:12%;' . $center . '">Rok</th>'
+            . '<th style="width:14%;' . $center . '">Rozmiar</th>'
+            . '<th style="width:14%;' . $center . '">Ilość</th>'
+            . '<th style="width:24%;' . $center . '">Przeznaczenie</th>'
             . '</tr>';
 
-        foreach ($peoniesToDig as $peony) {
-            $ordered = (int) $peony['total_quantity'];
-            $packed = $packedMap[$peony['peonyName']] ?? 0;
+        $entryRows = [];
 
-            $html .= '<tr>'
-                . '<td>' . $e($peony['peonyName']) . '</td>'
-                . '<td style="text-align:center;">' . $ordered . '</td>'
-                . '<td style="text-align:center;">' . $packed . '</td>'
-                . '<td style="text-align:center;">' . max(0, $ordered - $packed) . '</td>'
+        foreach ($rows as $row) {
+            if (!$row['entries']) {
+                continue;
+            }
+
+            $first = true;
+
+            foreach ($row['entries'] as $entry) {
+                $entryRows[] = '<tr>'
+                    . '<td style="font-weight:bold;">' . ($first ? $e($row['peonyName']) : '') . '</td>'
+                    . '<td style="' . $center . '">' . DiggingManager::fullYear($entry->getDiggingYear()) . '</td>'
+                    . '<td style="' . $center . '">' . $e(DiggingManager::SIZES[$entry->getSize()] ?? $entry->getSize()) . '</td>'
+                    . '<td style="' . $center . '">' . $entry->getQuantity() . '</td>'
+                    . '<td style="' . $center . '">' . $e(DiggingManager::PURPOSES[$entry->getPurpose()] ?? $entry->getPurpose()) . '</td>'
+                    . '</tr>';
+                $first = false;
+            }
+
+            $entryRows[] = '<tr>'
+                . '<td></td><td></td>'
+                . '<td style="' . $center . 'font-weight:bold;">Razem</td>'
+                . '<td style="' . $center . 'font-weight:bold;">' . (int) $row['dugTotal'] . '</td>'
+                . '<td></td>'
                 . '</tr>';
         }
 
-        $html .= '</table>';
+        $parts = [];
+
+        foreach ($filters as $label => $value) {
+            $parts[] = $label . ': ' . $value;
+        }
+
+        $parts[] = 'Wygenerowano: ' . date('d.m.Y H:i');
+        $subtitle = implode('  |  ', $parts);
 
         $pdf = $this->createPdf('Kopanie');
-        $pdf->addPage();
-        $this->useFont($pdf, 9);
-        $pdf->addHTMLCell(html: $html, posx: 10, posy: 10, width: 190);
+
+        $this->addDiggingTablePages($pdf, 'Piwonie – stan realizacji', $subtitle, $summaryHeader, $summaryRows, 'Brak piwonii z zamówieniami lub wpisami dla wybranych filtrów.');
+        $this->addDiggingTablePages($pdf, 'Wykopane partie', $subtitle, $entriesHeader, $entryRows, 'Brak wpisów dla wybranych filtrów.');
 
         $pdf->setPDFFilename('kopanie-piwonie.pdf');
         $pdf->renderPDF($pdf->getOutPDFString());
         exit;
+    }
+
+    private function addDiggingTablePages(Tcpdf $pdf, string $title, string $subtitle, string $headerRow, array $rows, string $emptyText): void
+    {
+        $e = self::e(...);
+        $chunks = $rows ? array_chunk($rows, self::DIGGING_ROWS_PER_PAGE) : [[]];
+
+        foreach ($chunks as $index => $chunk) {
+            $pdf->addPage();
+            $this->useFont($pdf, 8);
+
+            $html = '<h3 style="text-align:center;">' . $e($title . ($index > 0 ? ' (cd.)' : '')) . '</h3>'
+                . '<p>' . $e($subtitle) . '</p>';
+
+            $html .= $chunk
+                ? '<table border="1" cellpadding="3" style="width:100%;">' . $headerRow . implode('', $chunk) . '</table>'
+                : '<p>' . $e($emptyText) . '</p>';
+
+            $pdf->addHTMLCell(html: $html, posx: 10, posy: 10, width: 190);
+        }
     }
 }

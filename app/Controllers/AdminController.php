@@ -8,6 +8,7 @@ use App\Entities\Order;
 use App\Entities\OrderingCustomer;
 use App\Managers\ClientManager;
 use App\Managers\CountryManager;
+use App\Managers\DiggingManager;
 use App\Managers\MailDataManager;
 use App\Managers\MailManager;
 use App\Managers\OrderManager;
@@ -29,6 +30,7 @@ class AdminController extends BaseController
     private MailDataManager $mailDataManager;
     private ClientManager $clientManager;
     private CountryManager $countryManager;
+    private DiggingManager $diggingManager;
 
     public function __construct(
             \App\Core\Page $page,
@@ -42,7 +44,8 @@ class AdminController extends BaseController
             MailManager $mailManager,
             MailDataManager $mailDataManager,
             ClientManager $clientManager,
-            CountryManager $countryManager
+            CountryManager $countryManager,
+            DiggingManager $diggingManager
     ) {
         parent::__construct($page, $langManager, $currencyManager);
 
@@ -55,6 +58,7 @@ class AdminController extends BaseController
         $this->mailDataManager = $mailDataManager;
         $this->clientManager = $clientManager;
         $this->countryManager = $countryManager;
+        $this->diggingManager = $diggingManager;
     }
     public function handle(string $action): void
     {
@@ -480,22 +484,134 @@ class AdminController extends BaseController
         $this->render("Pages/Owner/quickCart.php", compact("peonies"));
     }
 
-    private function digging(): void{
+    private function digging(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ajax'])) {
+            $this->diggingAjax($_POST['ajax']);
+        }
+
         $this->page->assets()->loadCss("Public/css/digging.css");
+        $this->page->assets()->loadJs("Public/js/digging.js");
 
+        $filters = DiggingManager::normalizeFilters($_GET);
+        $rows = $this->diggingManager->getReport($filters);
+        $years = $this->diggingManager->getYears();
 
-        $peonies = $this->orderItemsManager->getAllOrderedPeonies();
-        $peoniesToDig = $peonies['peoniesToDig'];
-        $peoniesPSD = $peonies['peoniesPSD'];
         $this->page->setTitle('Kopanie');
 
-        $this->render("Pages/Owner/digging.php", compact("peoniesToDig", "peoniesPSD"));
+        $this->render("Pages/Owner/digging.php", compact("filters", "rows", "years"));
     }
 
-    private function showDiggingPdf(): void {
+    private function diggingAjax(mixed $action): never
+    {
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+
+        header('Content-Type: application/json; charset=utf-8');
+
+        $filters = DiggingManager::normalizeFilters(is_array($_POST['filters'] ?? null) ? $_POST['filters'] : []);
+
+        try {
+            $response = match ($action) {
+                'list' => $this->diggingListResponse($filters),
+                'save' => $this->diggingSaveResponse($filters),
+                'delete' => $this->diggingDeleteResponse($filters),
+                default => throw new \InvalidArgumentException('Nieznana operacja.'),
+            };
+
+            $response = ['success' => true] + $response;
+        } catch (\InvalidArgumentException $e) {
+            $response = ['success' => false, 'error' => $e->getMessage()];
+        } catch (\Throwable $e) {
+            error_log('Digging ' . (is_string($action) ? $action : '?') . ' failed: ' . $e->getMessage());
+            $response = ['success' => false, 'error' => 'Operacja nie powiodła się. Spróbuj ponownie.'];
+        }
+
+        echo json_encode($response, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        exit;
+    }
+
+    private function diggingListResponse(array $filters): array
+    {
+        $rows = $this->diggingManager->getReport($filters);
+
+        return [
+                'html' => $this->renderDiggingPartial('diggingList.php', ['rows' => $rows]),
+                'count' => count($rows),
+                'pdfUrl' => url_with_params('diggingPdf', DiggingManager::filtersToQuery($filters)),
+        ];
+    }
+
+    private function diggingSaveResponse(array $filters): array
+    {
+        $token = $_POST['requestToken'] ?? null;
+
+        if (DiggingManager::isRequestTokenUsed($token)) {
+            $peonyId = filter_var($_POST['peonyId'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+            return [
+                    'peonyId' => $peonyId ?: 0,
+                    'html' => $peonyId ? $this->renderDiggingCard($peonyId, $filters) : '',
+                    'message' => 'Ten formularz został już zapisany.',
+            ];
+        }
+
+        $isUpdate = !empty($_POST['id']);
+        $entry = $this->diggingManager->saveEntry($_POST);
+        DiggingManager::rememberRequestToken($token);
+
+        $hidden = ($filters['year'] !== null && $filters['year'] !== $entry->getDiggingYear())
+                || ($filters['size'] !== null && $filters['size'] !== $entry->getSize())
+                || ($filters['purpose'] !== null && $filters['purpose'] !== $entry->getPurpose());
+
+        $message = $isUpdate ? 'Wpis został zaktualizowany.' : 'Wpis został dodany.';
+
+        if ($hidden) {
+            $message .= ' Nie pasuje do wybranych filtrów, więc jest teraz ukryty.';
+        }
+
+        return [
+                'peonyId' => $entry->getPeonyId(),
+                'html' => $this->renderDiggingCard($entry->getPeonyId(), $filters),
+                'message' => $message,
+        ];
+    }
+
+    private function diggingDeleteResponse(array $filters): array
+    {
+        $peonyId = $this->diggingManager->deleteEntry($_POST['id'] ?? null);
+
+        return [
+                'peonyId' => $peonyId,
+                'html' => $this->renderDiggingCard($peonyId, $filters),
+                'message' => 'Wpis został usunięty.',
+        ];
+    }
+
+    private function renderDiggingCard(int $peonyId, array $filters): string
+    {
+        $row = $this->diggingManager->getRow($peonyId, $filters);
+
+        return $row ? $this->renderDiggingPartial('diggingCard.php', ['row' => $row]) : '';
+    }
+
+    private function renderDiggingPartial(string $view, array $data): string
+    {
+        extract($data, EXTR_SKIP);
+        ob_start();
+        include dirname(__DIR__, 2) . '/Views/Pages/Owner/' . $view;
+
+        return (string) ob_get_clean();
+    }
+
+    private function showDiggingPdf(): void
+    {
+        $filters = DiggingManager::normalizeFilters($_GET);
+        $rows = DiggingManager::rowsWithQuantities($this->diggingManager->getReport($filters));
 
         ob_start();
-        $this->pdfManager->generateDiggingPdf();
+        $this->pdfManager->generateDiggingPdf($rows, DiggingManager::describeFilters($filters));
         ob_end_clean();
     }
 

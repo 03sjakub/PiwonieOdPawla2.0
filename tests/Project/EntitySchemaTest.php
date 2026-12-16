@@ -3,6 +3,7 @@
 namespace Tests\Project;
 
 use App\Entities\Client;
+use App\Entities\DiggingEntry;
 use App\Entities\LoggedClients;
 use App\Entities\Order;
 use App\Entities\OrderingCustomer;
@@ -46,6 +47,7 @@ class EntitySchemaTest extends TestCase
     {
         return [
             'clients' => [Client::class, 'clients'],
+            'diggingentries' => [DiggingEntry::class, 'diggingentries'],
             'loggedclients' => [LoggedClients::class, 'loggedclients'],
             'orders' => [Order::class, 'orders'],
             'orderitems' => [OrderItems::class, 'orderitems'],

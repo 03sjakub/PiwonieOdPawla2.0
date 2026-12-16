@@ -86,35 +86,20 @@ class OrderItemsRepository extends BaseRepository
         return (float)($row['total'] ?? 0.0);
     }
 
-    public function getAllPeoniesOrderedPeoniesInYear(int $orderYear): array
+    public function getDiggingTotals(?int $orderYear): array
     {
-        return $this->select(
-            "
-        SELECT 
-            oi.peonyName,
-            SUM(oi.quantity) AS total_quantity
-        FROM orderitems oi
-            JOIN orders o 
-                ON oi.orderId = o.id
-        WHERE o.orderYear = ?
-        GROUP BY oi.peonyName
-        ORDER BY oi.peonyName ASC
-        ",
-            [$orderYear]
-        );
-    }
+        $sql = "
+            SELECT
+                oi.peonyId,
+                MAX(oi.peonyName) AS peonyName,
+                SUM(oi.quantity) AS ordered,
+                SUM(CASE WHEN o.orderStatus IN ('packed', 'shipped', 'delivered') THEN oi.quantity ELSE 0 END) AS packed
+            FROM orderitems oi
+                JOIN orders o ON oi.orderId = o.id
+            " . ($orderYear !== null ? "WHERE o.orderYear = ?" : "") . "
+            GROUP BY oi.peonyId
+        ";
 
-    public function getAllPeoniesPSDInYear(int $orderYear): array {
-        return $this->select("
-            SELECT 
-                oi.peonyName, SUM(oi.quantity) AS packed_quantity 
-            FROM orderitems oi 
-                JOIN orders o 
-                    ON oi.orderId = o.id 
-            WHERE o.orderYear = ? 
-            AND o.orderStatus 
-            IN ('packed', 'shipped', 'delivered') 
-            GROUP BY oi.peonyName
-    ", [$orderYear]);
+        return $this->select($sql, $orderYear !== null ? [$orderYear] : []);
     }
 }
