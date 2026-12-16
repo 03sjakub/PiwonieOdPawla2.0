@@ -189,7 +189,7 @@ class OrderManager
     }
 
     public function getDefaultOrderYear(): string {
-        return (string) ($this->orderRepository->getOrderYears()[0] ?? self::seasonYear());
+        return (string) self::seasonYear();
     }
 
     public function deleteOrder(int $id): array {

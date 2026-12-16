@@ -42,13 +42,22 @@ class ImageServiceTest extends TestCase
         $this->assertSame(1200, $height);
     }
 
-    public function testSmallPhotoIsLeftUntouched(): void
+    public function testSmallPhotoKeepsSizeButLosesHiddenData(): void
     {
         $this->createJpeg(800, 600);
-        $before = md5_file($this->file);
+        $jpeg = file_get_contents($this->file);
+        $payload = "Exif\0\0GPS-SECRET-LOCATION";
+        $segment = "\xFF\xE1" . pack('n', strlen($payload) + 2) . $payload;
+        file_put_contents($this->file, substr($jpeg, 0, 2) . $segment . substr($jpeg, 2) . '<?php echo 1; ?>');
 
         (new ImageService())->limitSize($this->file);
 
-        $this->assertSame($before, md5_file($this->file));
+        $after = file_get_contents($this->file);
+        [$width, $height] = getimagesize($this->file);
+
+        $this->assertSame(800, $width);
+        $this->assertSame(600, $height);
+        $this->assertSame(false, str_contains($after, 'GPS-SECRET-LOCATION'));
+        $this->assertSame(false, str_contains($after, '<?php'));
     }
 }

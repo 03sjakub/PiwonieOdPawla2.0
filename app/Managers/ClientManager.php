@@ -298,7 +298,7 @@ class ClientManager
 
         $hashedPassword = password_hash($newPassword, PASSWORD_DEFAULT);
         $client->setPassword($hashedPassword);
-        $client->setResetToken(null, null);
+        $client->clearResetToken(null, null);
 
         $this->clientRepository->updatePasswordFromTokenById($client);
         $this->loggedClientsRepository->deleteSessionByUserId($client->getId());

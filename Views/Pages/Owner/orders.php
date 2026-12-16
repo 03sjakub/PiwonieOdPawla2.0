@@ -46,7 +46,7 @@ $search = $filters['search'] ?? '';
             <label for="orderYear">
                 Filtruj po roku:
             </label>
-            <select name="orderYear" id="orderYear" data-default="<?= htmlspecialchars($selectedYear, ENT_QUOTES, 'UTF-8') ?>">
+            <select name="orderYear" id="orderYear" data-default="<?= \App\Managers\OrderManager::seasonYear() ?>">
                 <option value="">Wszystkie</option>
                 <?php foreach ($orderYears as $year): ?>
                     <option value="<?= (int) $year ?>"<?= $selectedYear === (string) $year ? ' selected' : '' ?>><?= 2000 + (int) $year ?></option>

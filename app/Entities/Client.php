@@ -60,6 +60,10 @@ class Client extends BaseEntity
     public function getDate(): \DateTime { return $this->date; }
     public function getResetToken(): ?string { return $this->resetToken; }
     public function getTokenExpires(): ?\DateTime { return $this->tokenExpires; }
+    public function getPendingEmail(): ?string { return $this->pendingEmail; }
+    public function getEmailToken(): ?string { return $this->emailToken; }
+    public function getEmailTokenExpires(): ?\DateTime { return $this->emailTokenExpires; }
+    public function getEmailCancelToken(): ?string { return $this->emailCancelToken; }
     public function setId(int $id): void { $this->id = $id; }
     public function setGoogleId(?string $googleId): void { $this->googleId = $googleId; }
     public function setName(string $name): void { $this->name = $name; }
@@ -77,7 +81,7 @@ class Client extends BaseEntity
     public function setPhoneNumber(string $phoneNumber): void { $this->phoneNumber = $phoneNumber; }
     public function setStatus(int $status): void { $this->status = $status; }
     public function setDate(\DateTime $date): void { $this->date = $date; }
-    public function setResetToken(?string $token, ?\DateTime $expires = null): void {
+    public function clearResetToken(?string $token, ?\DateTime $expires = null): void {
         $this->resetToken = $token;
         $this->tokenExpires  = $expires;
     }
