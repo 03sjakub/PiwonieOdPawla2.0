@@ -37,6 +37,10 @@ class OrderManager
         return $this->orderRepository->getAllOrdersByUserId($userId);
     }
 
+    public function getOrderingCustomer(int $orderId): ?OrderingCustomer {
+        return $this->orderingCustomerRepository->findByOrderId($orderId);
+    }
+
     public function getOrder(int $id): ?Order {
         return $this->orderRepository->findOneOrderById($id);
     }

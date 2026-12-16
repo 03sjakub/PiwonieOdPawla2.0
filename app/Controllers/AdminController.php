@@ -784,9 +784,7 @@ class AdminController extends BaseController
 
         $pdfPath = $this->pdfManager->generate($orderId, true);
 
-        $mailData = $this->mailDataManager->buildComplexVariables(
-                $this->mailDataManager->toArray($order, $orderingCustomer)
-        );
+        $mailData = $this->mailDataManager->buildComplexVariables($order, $orderingCustomer);
 
         $mailData['translations'] = $translations;
 

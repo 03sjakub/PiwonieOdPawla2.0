@@ -286,29 +286,20 @@ class MainController extends BaseController
         }
 
         try {
-            $data = [
-                'orderingCustomer' => $app['dostawa'],
-                'order' => [
-                    'orderNumber' => $orderNumber,
-                    'currency' => $_SESSION['user']['currency'],
-                    'totalPrice' => $app['totalProductsPrice'],
-                    'deliveryCost' => $app['deliveryCost'],
-                    'fullPrice' => $app['totalProductsPrice'] + $app['deliveryCost'],
-                    'orderDate' => date('Y-m-d H:i:s'),
-                    'endPrice' => $app['totalProductsPrice'] + $app['deliveryCost'],
-                    'paymentMethod' => $app['paymentMethod'],
-                    'paymentStatus' => 'unpaid',
-                    'deliveryMethod' => $app['deliveryMethod'],
-                ]
-            ];
+            $order = $this->orderManager->getOrder($result['orderId']);
+            $orderingCustomer = $this->orderManager->getOrderingCustomer($result['orderId']);
+
+            if (!$order || !$orderingCustomer) {
+                throw new \RuntimeException('Order ' . $orderNumber . ' not found after creation');
+            }
 
             $documentLanguage =
-                $this->countryManager->getDocumentLanguage($app['dostawa']['country']);
+                $this->countryManager->getDocumentLanguage($orderingCustomer->getCountry());
 
             $translations =
                 $this->langManager->getTranslationsForLanguage($documentLanguage);
 
-            $mailData = $this->mailDataManager->buildComplexVariables($data);
+            $mailData = $this->mailDataManager->buildComplexVariables($order, $orderingCustomer);
             $mailData['translations'] = $translations;
 
             $this->mailManager->send(

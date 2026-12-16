@@ -6,22 +6,22 @@ use App\Core\BaseEntity;
 use Entities\DateTime;
 
 class OrderingCustomer extends BaseEntity {
-    private int $id;
-    private ?int $clientId;
-    private int $orderId;
-    private string $name;
-    private string $surname;
-    private string $email;
-    private string $country;
-    private string $city;
-    private ?string $street;
-    private string $houseNumber;
-    private ?string $apartmentNumber;
-    private string $zipCode;
-    private string $countryCode;
-    private string $phoneNumber;
-    private \DateTime $date;
-    private ?string $guestId;
+    private int $id = 0;
+    private ?int $clientId = null;
+    private int $orderId = 0;
+    private string $name = '';
+    private string $surname = '';
+    private string $email = '';
+    private string $country = '';
+    private string $city = '';
+    private ?string $street = null;
+    private string $houseNumber = '';
+    private ?string $apartmentNumber = null;
+    private string $zipCode = '';
+    private string $countryCode = '';
+    private string $phoneNumber = '';
+    private ?\DateTime $date = null;
+    private ?string $guestId = null;
 
     public function getId(): int { return $this->id; }
     public function getClientId(): ?int { return $this->clientId; }
@@ -38,7 +38,7 @@ class OrderingCustomer extends BaseEntity {
     public function getCountryCode(): string { return $this->countryCode; }
     public function getPhoneNumber(): string { return $this->phoneNumber; }
     public function getGuestId(): ?string { return $this->guestId; }
-    public function getDate(): \DateTime { return $this->date; }
+    public function getDate(): \DateTime { return $this->date ?? new \DateTime(); }
 
     public function setClientId(?int $clientId): void { $this->clientId = $clientId; }
     public function setOrderId(int $orderId): void { $this->orderId = $orderId; }
