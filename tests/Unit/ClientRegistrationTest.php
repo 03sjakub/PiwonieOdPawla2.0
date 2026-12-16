@@ -57,6 +57,17 @@ class ClientRegistrationTest extends TestCase
                 return null;
             }
 
+            public function accountDataFindById(int $id): ?Client
+            {
+                return $this->rows[$id] ?? null;
+            }
+
+            public function linkGoogleAccount(int $id, string $googleId): bool
+            {
+                $this->rows[$id]->setGoogleId($googleId);
+                return true;
+            }
+
             public function insert(Client $client): int
             {
                 $id = count($this->rows) + 1;
@@ -77,6 +88,7 @@ class ClientRegistrationTest extends TestCase
             public function insertSession($client): bool { return true; }
             public function deleteBySessionId(string $sessionId): bool { return true; }
             public function deleteOlderThan(\DateTime $date): bool { return true; }
+            public function deleteSessionByUserId(int $userId): bool { return true; }
         };
 
         $mail = new class extends MailManager {
@@ -179,5 +191,35 @@ class ClientRegistrationTest extends TestCase
         }
 
         $this->assertTrue($manager->registerClient($this->form(), $this->translations())['success']);
+    }
+
+    public function testTakenEmailCountsAgainstTheRegistrationLimit(): void
+    {
+        $manager = $this->manager();
+        $this->assertTrue($manager->registerClient($this->form(), $this->translations())['success']);
+
+        for ($i = 1; $i < ClientManager::REGISTER_IP_MAX; $i++) {
+            $result = $manager->registerClient($this->form(['login' => 'inny' . $i . 'login']), $this->translations());
+            $this->assertArrayHasKey('emailExists', $result['errors']);
+        }
+
+        $result = $manager->registerClient($this->form(['login' => 'nowylogin', 'email' => 'nowy@example.test']), $this->translations());
+        $this->assertArrayHasKey('tooManyRegistrations', $result['errors']);
+    }
+
+    public function testLinkingGoogleToExistingAccountSetsNotice(): void
+    {
+        $manager = $this->manager();
+        $manager->registerClient($this->form(), $this->translations());
+
+        $result = $manager->loginByGoogle('100000000000000000009', 'adam@example.test');
+
+        $this->assertSame(false, $result['newUser']);
+        $this->assertSame(true, $_SESSION['app']['googleLinked'] ?? null);
+
+        unset($_SESSION['app']['googleLinked']);
+        $manager->loginByGoogle('100000000000000000009', 'adam@example.test');
+
+        $this->assertSame(false, isset($_SESSION['app']['googleLinked']));
     }
 }

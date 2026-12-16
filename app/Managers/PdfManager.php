@@ -79,7 +79,7 @@ class PdfManager
         $currentX = $pdf->GetX();
         $currentY = $pdf->GetY();
 
-        $pdf->Image('Public/img/plant-passport.png', 140, 12, 60);
+        $pdf->Image(dirname(__DIR__, 2) . '/Public/img/plant-passport.png', 140, 12, 60);
 
         $pdf->SetXY(152.9, 39);
         $pdf->SetFont('helvetica', '', 5.5);
@@ -221,7 +221,7 @@ class PdfManager
         $currentX = $pdf->GetX();
         $currentY = $pdf->GetY();
 
-        $pdf->Image('Public/img/plant-passport.png', 140, 12, 60);
+        $pdf->Image(dirname(__DIR__, 2) . '/Public/img/plant-passport.png', 140, 12, 60);
 
         $pdf->SetXY(152.9, 39);
         $pdf->SetFont('helvetica', '', 5.5);

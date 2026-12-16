@@ -323,7 +323,9 @@ class ClientManager
         }
 
         if (!empty($errors)) {
-            $this->rateLimiter->release($registerKey);
+            if (empty($errors['loginExists']) && empty($errors['emailExists'])) {
+                $this->rateLimiter->release($registerKey);
+            }
 
             return [
                 'success' => false,
@@ -562,6 +564,7 @@ class ClientManager
 
     public function loginByGoogle(string $googleId, string $email): array {
         $client = $this->clientRepository->findByGoogleId($googleId);
+        $linked = false;
 
         if (!$client) {
             $clientId = $this->clientRepository->findByEmail($email);
@@ -570,7 +573,12 @@ class ClientManager
             if ($client) {
                 $this->clientRepository->linkGoogleAccount($client->getId(), $googleId);
                 $this->loggedClientsRepository->deleteSessionByUserId($client->getId());
+                $linked = true;
             }
+        }
+
+        if ($linked) {
+            $_SESSION['app']['googleLinked'] = true;
         }
 
         if (!$client) {

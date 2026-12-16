@@ -35,6 +35,10 @@ window.messages = {
         pl: 'Zbyt wiele błędnych haseł. Spróbuj ponownie za 15 minut.',
         en: 'Too many wrong passwords. Please try again in 15 minutes.'
     },
+    googleLinked: {
+        pl: 'Logowanie przez Google zostało połączone z istniejącym kontem na ten adres e-mail. Sprawdź swoje dane (imię, adres, telefon) w zakładce Konto.',
+        en: 'Google sign-in has been linked to the existing account for this email address. Please check your details (name, address, phone) in the Account tab.'
+    },
     emailTaken: {
         pl: 'Ten adres e-mail jest już używany.',
         en: 'This email address is already in use.'
@@ -140,8 +144,8 @@ document.addEventListener("DOMContentLoaded", function() {
         if (window[key]) {
             const message = window.messages[key][language] || window.messages[key].pl;
 
-            const successKeys = ['aktualizacjadanychT', 'passwordconfirm', 'emailChanged', 'emailConfirmSent',
-                                'createAccountT', 'sendMail', 'productDeleted', "noOrdersToPrint", 'customerUpdated'];
+            const successKeys = ['googleLinked', 'aktualizacjadanychT', 'passwordconfirm', 'emailChanged', 'emailConfirmSent',
+                                        'createAccountT', 'sendMail', 'productDeleted', "noOrdersToPrint", 'customerUpdated'];
             const isSuccess = successKeys.includes(key);
             const bgColor = isSuccess
                 ? 'linear-gradient(to right,rgb(4, 122, 0), rgb(25, 202, 19))'
@@ -149,7 +153,7 @@ document.addEventListener("DOMContentLoaded", function() {
 
             Toastify({
                 text: message,
-                duration: 5000,
+                duration: key === 'googleLinked' ? 12000 : 5000,
                 close: true,
                 gravity: "top",
                 position: "right",
