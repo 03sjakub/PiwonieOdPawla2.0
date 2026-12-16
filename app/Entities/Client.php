@@ -6,24 +6,24 @@ use App\Core\BaseEntity;
 
 class Client extends BaseEntity
 {
-    private int $id;
-    private ?string $googleId  = null;
-    private string $name;
-    private string $surname;
+    private int $id = 0;
+    private ?string $googleId = null;
+    private string $name = '';
+    private string $surname = '';
     private ?string $login = null;
-    public ?string $password = null;
-    private string $email;
-    private string $country;
-    private string $city;
-    private ?string $street;
-    private string $houseNumber;
-    private ?string $apartmentNumber;
-    private string $zipCode;
-    private string $countryCode;
-    private string $phoneNumber;
-    private int $status;
-    private \DateTime $date;
-    private ?string $resetToken;
+    private ?string $password = null;
+    private string $email = '';
+    private string $country = '';
+    private string $city = '';
+    private ?string $street = null;
+    private string $houseNumber = '';
+    private ?string $apartmentNumber = null;
+    private string $zipCode = '';
+    private string $countryCode = '';
+    private string $phoneNumber = '';
+    private int $status = 1;
+    private ?\DateTime $date = null;
+    private ?string $resetToken = null;
     private ?\DateTime $tokenExpires  = null;
     private ?string $pendingEmail = null;
     private ?string $emailToken = null;
@@ -57,7 +57,7 @@ class Client extends BaseEntity
     public function getCountryCode(): string { return $this->countryCode; }
     public function getPhoneNumber(): string { return $this->phoneNumber; }
     public function getStatus(): int { return $this->status; }
-    public function getDate(): \DateTime { return $this->date; }
+    public function getDate(): \DateTime { return $this->date ?? new \DateTime(); }
     public function getResetToken(): ?string { return $this->resetToken; }
     public function getTokenExpires(): ?\DateTime { return $this->tokenExpires; }
     public function getPendingEmail(): ?string { return $this->pendingEmail; }
@@ -81,9 +81,9 @@ class Client extends BaseEntity
     public function setPhoneNumber(string $phoneNumber): void { $this->phoneNumber = $phoneNumber; }
     public function setStatus(int $status): void { $this->status = $status; }
     public function setDate(\DateTime $date): void { $this->date = $date; }
-    public function clearResetToken(?string $token, ?\DateTime $expires = null): void {
-        $this->resetToken = $token;
-        $this->tokenExpires  = $expires;
+    public function clearResetToken(): void {
+        $this->resetToken = null;
+        $this->tokenExpires = null;
     }
 
     public function toInsertArray(): array

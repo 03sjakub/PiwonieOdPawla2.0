@@ -102,7 +102,7 @@ class ClientRepository extends BaseRepository
     public function getAllUsers(): array {
         $sql = "SELECT id, name, surname, login, email, country, city, street, houseNumber, apartmentNumber, zipCode, countryCode, phoneNumber FROM clients";
 
-        return $this->select($sql);
+        return array_map(fn (array $row) => new Client($row), $this->select($sql));
     }
 
     public function saveResetToken(int $clientId, string $token, int $validMinutes): bool {
@@ -130,11 +130,13 @@ class ClientRepository extends BaseRepository
         return (bool) $this->updateQuery($sql, [$email, hash('sha256', $token), hash('sha256', $cancelToken), $validMinutes, $userId]);
     }
 
-    public function findByEmailCancelToken(string $cancelToken): ?array {
-        return $this->selectOne(
+    public function findByEmailCancelToken(string $cancelToken): ?Client {
+        $row = $this->selectOne(
             "SELECT id, email, pendingEmail FROM clients WHERE emailCancelToken = ? AND emailTokenExpires > NOW() AND pendingEmail IS NOT NULL",
             [hash('sha256', $cancelToken)]
         );
+
+        return $row ? new Client($row) : null;
     }
 
     public function cancelPendingEmail(int $userId, string $cancelToken, string $resetToken, int $resetMinutes): bool {
@@ -144,11 +146,13 @@ class ClientRepository extends BaseRepository
         return (bool) $this->updateQuery($sql, [hash('sha256', $resetToken), $resetMinutes, $userId, hash('sha256', $cancelToken)]);
     }
 
-    public function findByEmailToken(string $token): ?array {
-        return $this->selectOne(
+    public function findByEmailToken(string $token): ?Client {
+        $row = $this->selectOne(
             "SELECT id, email, pendingEmail FROM clients WHERE emailToken = ? AND emailTokenExpires > NOW() AND pendingEmail IS NOT NULL",
             [hash('sha256', $token)]
         );
+
+        return $row ? new Client($row) : null;
     }
 
     public function confirmPendingEmail(int $userId, string $token): bool {

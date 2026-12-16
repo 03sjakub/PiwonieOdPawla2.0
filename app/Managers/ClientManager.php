@@ -298,7 +298,7 @@ class ClientManager
 
         $hashedPassword = password_hash($newPassword, PASSWORD_DEFAULT);
         $client->setPassword($hashedPassword);
-        $client->clearResetToken(null, null);
+        $client->clearResetToken();
 
         $this->clientRepository->updatePasswordFromTokenById($client);
         $this->loggedClientsRepository->deleteSessionByUserId($client->getId());
@@ -556,7 +556,7 @@ class ClientManager
     public function getPendingEmailByToken(string $token): ?string {
         $row = $token !== '' ? $this->clientRepository->findByEmailToken($token) : null;
 
-        return $row ? (string) $row['pendingEmail'] : null;
+        return $row?->getPendingEmail();
     }
 
     public function confirmEmailChange(string $token, array $translations): array {
@@ -566,9 +566,9 @@ class ClientManager
             return ['success' => false, 'error' => 'wrongLink'];
         }
 
-        $userId = (int) $row['id'];
-        $oldEmail = (string) $row['email'];
-        $newEmail = (string) $row['pendingEmail'];
+        $userId = $row->getId();
+        $oldEmail = $row->getEmail();
+        $newEmail = (string) $row->getPendingEmail();
 
         $existingId = $this->clientRepository->findByEmail($newEmail);
 
@@ -601,7 +601,7 @@ class ClientManager
         return ['success' => true, 'userId' => $userId];
     }
 
-    public function getCancelEmailRequest(string $cancelToken): ?array {
+    public function getCancelEmailRequest(string $cancelToken): ?Client {
         return $cancelToken !== '' ? $this->clientRepository->findByEmailCancelToken($cancelToken) : null;
     }
 
@@ -612,7 +612,7 @@ class ClientManager
             return false;
         }
 
-        $userId = (int) $row['id'];
+        $userId = $row->getId();
         $resetToken = bin2hex(random_bytes(16));
 
         if (!$this->clientRepository->cancelPendingEmail($userId, $cancelToken, $resetToken, self::RESET_TOKEN_MINUTES)) {
@@ -633,7 +633,7 @@ class ClientManager
                     'resetLink' => rtrim(env('APP_URL', ''), '/') . '/resetPassword?' . http_build_query(['token' => $resetToken]),
                     'translations' => $translations,
                 ],
-                (string) $row['email'],
+                $row->getEmail(),
                 $translations['resetPasswordMail']['title']
             );
         } catch (\Throwable $e) {

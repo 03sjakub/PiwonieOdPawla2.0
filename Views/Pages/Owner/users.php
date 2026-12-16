@@ -1,17 +1,17 @@
 <?php
 $payload = "<div class='users-container'>";
+$e = fn ($value) => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 
 if ($users) {
     foreach ($users as $user) {
-        $e = fn ($key) => htmlspecialchars((string) ($user[$key] ?? ''), ENT_QUOTES, 'UTF-8');
-        $userId = (int) $user['id'];
+        $userId = $user->getId();
 
-        $payload .= "<div class='user-card' data-href='" . htmlspecialchars(url_with_params('historiaZamowienOwner', ['userId' => $userId])) . "'>
-                <p><strong>{$e('name')} {$e('surname')}</strong></p>
-                <p>Login: {$e('login')}</p>
-                <p>Email: {$e('email')}</p>
-                <p>Adres: {$e('street')} {$e('houseNumber')}/{$e('apartmentNumber')}, {$e('city')}, {$e('zipCode')}, {$e('countryName')}</p>
-                <p>Telefon: {$e('phoneNumber')}</p>
+        $payload .= "<div class='user-card' data-href='" . $e(url_with_params('historiaZamowienOwner', ['userId' => $userId])) . "'>
+                <p><strong>{$e($user->getName())} {$e($user->getSurname())}</strong></p>
+                <p>Login: {$e($user->getLogin())}</p>
+                <p>Email: {$e($user->getEmail())}</p>
+                <p>Adres: {$e($user->getStreet())} {$e($user->getHouseNumber())}/{$e($user->getApartmentNumber())}, {$e($user->getCity())}, {$e($user->getZipCode())}, {$e($countryNames[$userId] ?? $user->getCountry())}</p>
+                <p>Telefon: {$e($user->getPhoneNumber())}</p>
               </div>";
     }
 } else {

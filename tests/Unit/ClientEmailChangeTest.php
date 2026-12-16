@@ -54,9 +54,9 @@ class ClientEmailChangeTest extends TestCase
 
             public ?string $cancelToken = null;
 
-            public function findByEmailCancelToken(string $cancelToken): ?array
+            public function findByEmailCancelToken(string $cancelToken): ?Client
             {
-                return $cancelToken === 'cancel-token' ? $this->tokenRow : null;
+                return $cancelToken === 'cancel-token' && $this->tokenRow ? new Client($this->tokenRow) : null;
             }
 
             public function cancelPendingEmail(int $userId, string $cancelToken, string $resetToken, int $resetMinutes): bool
@@ -65,9 +65,9 @@ class ClientEmailChangeTest extends TestCase
                 return true;
             }
 
-            public function findByEmailToken(string $token): ?array
+            public function findByEmailToken(string $token): ?Client
             {
-                return $token === 'good-token' ? $this->tokenRow : null;
+                return $token === 'good-token' && $this->tokenRow ? new Client($this->tokenRow) : null;
             }
 
             public function confirmPendingEmail(int $userId, string $token): bool

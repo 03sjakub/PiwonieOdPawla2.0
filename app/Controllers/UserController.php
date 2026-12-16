@@ -206,7 +206,7 @@ class UserController extends BaseController
                 redirect('logowanie', ['wrongLink' => 1]);
             }
 
-            $pendingEmail = (string) $request['pendingEmail'];
+            $pendingEmail = (string) $request->getPendingEmail();
 
             $this->page->assets()->loadCss('Public/css/resetPassword.css');
             $this->page->setTitleKey('emailChangeMail.cancel_heading');
