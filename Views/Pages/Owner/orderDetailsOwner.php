@@ -29,6 +29,9 @@ $payload = ' <div class="order-details">
                                 </span>
                             </p>
 
+                                ' . ($order->getParcelPointLabel() !== null ? '<p><strong>' . $translations['DoP']['parcel_point'] . '
+                                    :</strong> ' . htmlspecialchars($order->getParcelPointLabel(), ENT_QUOTES, 'UTF-8') . '</p>' : '') . '
+
                             <p><strong>' . $translations['order_details_labels']['order_status'] . ':</strong> 
                                 <span class="orderStatus' . $orderStatus . '">
                                     ' . ($translations['order_status'][$orderStatus] ?? htmlspecialchars((string) $order->getOrderStatus(), ENT_QUOTES, 'UTF-8')) . '

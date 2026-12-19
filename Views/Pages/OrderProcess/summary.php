@@ -37,6 +37,14 @@
 
                 <?php elseif ($_SESSION['app']['deliveryMethod'] === 'own_pickup'): ?>
                     <img src="Public/img/personal_pickup.png" class="ikona" alt="">
+                <?php elseif ($_SESSION['app']['deliveryMethod'] === 'inpost'): ?>
+                    <img src="Public/img/inpost_logo.jpg" class="ikona" alt="">
+                    <?php if (!empty($_SESSION['app']['parcelPoint']['code'])): ?>
+                        <p>
+                            <strong><?= htmlspecialchars($translations['DoP']['parcel_point'], ENT_QUOTES, 'UTF-8') ?>:</strong>
+                            <?= htmlspecialchars($_SESSION['app']['parcelPoint']['code'] . (!empty($_SESSION['app']['parcelPoint']['name']) && $_SESSION['app']['parcelPoint']['name'] !== $_SESSION['app']['parcelPoint']['code'] ? ' – ' . $_SESSION['app']['parcelPoint']['name'] : ''), ENT_QUOTES, 'UTF-8') ?>
+                        </p>
+                    <?php endif; ?>
                 <?php endif; ?>
 
             <?php endif; ?>

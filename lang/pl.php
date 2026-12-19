@@ -314,7 +314,10 @@ return [
         'proceed_to_summary' => 'Przejdź do podsumowania',
 
         'complete_required_fields' => "Proszę wypełnić wymagane pola",
-        'choose_inpost_point' => "Wybierz Paczkomat"
+        'choose_inpost_point' => "Wybierz Paczkomat",
+        'parcel_point' => "Paczkomat",
+        'change_inpost_point' => "Zmień paczkomat",
+        'choose_inpost_point_error' => "Wybierz paczkomat na mapie."
     ],
 
     'pdf' => [

@@ -42,6 +42,7 @@ class MailDataManager
             'paymentMethod' => $order->getPaymentMethod(),
             'paymentStatus' => $order->getPaymentStatus(),
             'deliveryMethod' => $order->getDeliveryMethod(),
+            'parcelPoint' => $order->getParcelPointLabel() ?? '',
         ];
     }
 }

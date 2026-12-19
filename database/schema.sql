@@ -107,6 +107,8 @@ CREATE TABLE `orders` (
                           `paymentStatus` enum('paid','unpaid') NOT NULL,
                           `paymentMethod` varchar(255) NOT NULL,
                           `deliveryMethod` varchar(255) NOT NULL,
+                          `parcelPointCode` varchar(20) DEFAULT NULL,
+                          `parcelPointName` varchar(150) DEFAULT NULL,
                           `orderDate` datetime DEFAULT current_timestamp(),
                           `deposit` decimal(10,2) NOT NULL,
                           `discount` decimal(10,2) NOT NULL,

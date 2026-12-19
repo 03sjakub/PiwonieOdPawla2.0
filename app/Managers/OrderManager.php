@@ -92,6 +92,16 @@ class OrderManager
                 'printed' => 0
             ]);
 
+            $parcelPoint = $session['app']['parcelPoint'] ?? null;
+
+            if ($session['app']['deliveryMethod'] === 'inpost') {
+                if (!is_array($parcelPoint) || empty($parcelPoint['code'])) {
+                    throw new \Exception('Brak wybranego paczkomatu');
+                }
+
+                $order->setParcelPoint((string) $parcelPoint['code'], (string) ($parcelPoint['name'] ?? ''));
+            }
+
             $orderId = $this->orderRepository->insertOrder($order);
 
             if (!$orderId) {

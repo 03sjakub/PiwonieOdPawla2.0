@@ -52,9 +52,10 @@ class OrderRepository extends BaseRepository {
     public function insertOrder(Order $order): int {
         $sql = "INSERT INTO orders
                 (orderId, clientId, guestId, orderYear, deliveryCost, fullPrice, 
+                 
                  totalPrice, currency, orderStatus, paymentStatus, paymentMethod, 
-                 deliveryMethod, orderDate, deposit, discount, endPrice, printed)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                 deliveryMethod, parcelPointCode, parcelPointName, orderDate, deposit, discount, endPrice, printed)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         return $this->insertQuery($sql, $order->toInsertArray());
     }

@@ -353,7 +353,7 @@
       "regex": "^\\d{2}-\\d{3}$"
     },
     "delivery": {
-      "inpost": false,
+      "inpost": true,
       "pickup": true,
       "cashOnDelivery": true
     }

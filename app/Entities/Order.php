@@ -21,6 +21,8 @@ class Order extends BaseEntity{
     private string $paymentStatus = '';
     private string $paymentMethod = '';
     private string $deliveryMethod = '';
+    private ?string $parcelPointCode = null;
+    private ?string $parcelPointName = null;
     private ?\DateTime $orderDate = null;
     private float $deposit = 0.0;
     private float $discount = 0.0;
@@ -42,6 +44,18 @@ class Order extends BaseEntity{
     public function getPaymentStatus(): string { return $this->paymentStatus; }
     public function getPaymentMethod(): string { return $this->paymentMethod; }
     public function getDeliveryMethod(): string { return $this->deliveryMethod; }
+    public function getParcelPointCode(): ?string { return $this->parcelPointCode; }
+    public function getParcelPointName(): ?string { return $this->parcelPointName; }
+    public function getParcelPointLabel(): ?string
+    {
+        if ($this->parcelPointCode === null || $this->parcelPointCode === '') {
+            return null;
+        }
+
+        $name = (string) $this->parcelPointName;
+
+        return $this->parcelPointCode . ($name !== '' && $name !== $this->parcelPointCode ? ' – ' . $name : '');
+    }
     public function getOrderDate(): ?\DateTime { return $this->orderDate; }
     public function getOrderNumber(): string { return $this->orderId . '/' . $this->orderYear; }
     public function getCustomerName(): ?string { return $this->customerName; }
@@ -63,6 +77,7 @@ class Order extends BaseEntity{
     public function setPaymentStatus(string $paymentStatus): void { $this->paymentStatus = $paymentStatus; }
     public function setPaymentMethod(string $paymentMethod): void { $this->paymentMethod = $paymentMethod; }
     public function setDeliveryMethod(string $deliveryMethod): void { $this->deliveryMethod = $deliveryMethod; }
+    public function setParcelPoint(?string $code, ?string $name): void { $this->parcelPointCode = $code; $this->parcelPointName = $name; }
     public function setOrderDate(\DateTime $orderDate): void { $this->orderDate = $orderDate; }
     public function setDeposit(float $deposit): void { $this->deposit = $deposit; }
     public function setDiscount(float $discount): void { $this->discount = $discount; }
@@ -84,35 +99,13 @@ class Order extends BaseEntity{
             $this->getPaymentStatus(),
             $this->getPaymentMethod(),
             $this->getDeliveryMethod(),
+            $this->getParcelPointCode(),
+            $this->getParcelPointName(),
             $this->getOrderDate()->format('Y-m-d H:i:s'),
             $this->getDeposit(),
             $this->getDiscount(),
             $this->getEndPrice(),
 			$this->getPrinted()
-        ];
-    }
-
-    public function toUpdateArray(): array
-    {
-        return [
-            $this->getOrderId(),
-            $this->getClientId(),
-            $this->getGuestId(),
-            $this->getOrderYear(),
-            $this->getDeliveryCost(),
-            $this->getFullPrice(),
-            $this->getTotalPrice(),
-            $this->getCurrency(),
-            $this->getOrderStatus(),
-            $this->getPaymentStatus(),
-            $this->getPaymentMethod(),
-            $this->getDeliveryMethod(),
-            $this->getOrderDate()->format('Y-m-d H:i:s'),
-            $this->getDeposit(),
-            $this->getDiscount(),
-            $this->getEndPrice(),
-			$this->getPrinted(),
-            $this->getId()
         ];
     }
 }

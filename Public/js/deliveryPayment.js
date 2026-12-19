@@ -20,6 +20,15 @@ document.addEventListener("DOMContentLoaded", async function () {
     const inpostPointContainer =
         form.querySelector("#inpostPointContainer");
 
+    const inpostPrice =
+        form.querySelector("#inpostPrice");
+
+    const prices = JSON.parse(form.dataset.prices || "{}");
+
+    function formatPrice(amount, signed) {
+        return (signed && amount > 0 ? "+" : "") + amount + " " + prices.symbol;
+    }
+
     const selectedInpostPoint =
         form.querySelector("#selectedInpostPoint");
 
@@ -35,23 +44,107 @@ document.addEventListener("DOMContentLoaded", async function () {
     const chooseInpostPoint =
         form.querySelector("#chooseInpostPoint");
 
-    if (chooseInpostPoint) {
-        chooseInpostPoint.addEventListener("click", function () {
-            if (!window.Furgonetka) {
-                console.error("Furgonetka nie jest jeszcze załadowana.");
-                return;
+    const parcelPointCode =
+        form.querySelector("#parcelPointCode");
+
+    const parcelPointName =
+        form.querySelector("#parcelPointName");
+
+    const inpostPointError =
+        form.querySelector("#inpostPoint_formError");
+
+    function showParcelPoint(code, name) {
+        if (!selectedInpostPoint) {
+            return;
+        }
+
+        if (!code) {
+            selectedInpostPoint.textContent = "";
+            return;
+        }
+
+        const label = selectedInpostPoint.dataset.label || "";
+        const details = name && name !== code ? " – " + name : "";
+
+        selectedInpostPoint.textContent = label + ": " + code + details;
+    }
+
+    function mapStartOptions() {
+        const options = {};
+        const cityInput = form.querySelector('[name="city"]');
+        const zipInput = form.querySelector('[name="zipCode"]');
+
+        if (parcelPointCode && parcelPointCode.value) {
+            options.pointId = parcelPointCode.value;
+            return options;
+        }
+
+        if (cityInput && cityInput.value.trim()) {
+            options.city = cityInput.value.trim();
+        }
+
+        if (zipInput && zipInput.value.trim()) {
+            options.postcode = zipInput.value.trim();
+        }
+
+        return options;
+    }
+
+    function updateChooseButton() {
+        if (!chooseInpostPoint) {
+            return;
+        }
+
+        chooseInpostPoint.textContent = parcelPointCode && parcelPointCode.value
+            ? chooseInpostPoint.dataset.labelChange
+            : chooseInpostPoint.dataset.labelChoose;
+    }
+
+    function openInpostMap(attempt) {
+        if (!chooseInpostPoint) {
+            return;
+        }
+
+        if (!window.Furgonetka) {
+            if ((attempt || 0) < 20) {
+                window.setTimeout(function () {
+                    openInpostMap((attempt || 0) + 1);
+                }, 250);
             }
 
-            const map = new window.Furgonetka.Map({
-                apiKey: chooseInpostPoint.dataset.apiKey,
-                courierServices: ["inpost"],
+            return;
+        }
 
-                callback: function (params) {
-                    console.log("WYBRANY PUNKT:", params.point);
+        new window.Furgonetka.Map(Object.assign({
+            apiKey: chooseInpostPoint.dataset.apiKey,
+            courierServices: ["inpost"],
+            availableServiceTypes: ["parcel_machine"],
+            showServiceTypeFilter: false,
+
+            callback: function (params) {
+                const point = params && params.point ? params.point : {};
+                const code = typeof point.code === "string" ? point.code.trim() : "";
+                const name = typeof point.name === "string" ? point.name.trim() : "";
+
+                if (!code) {
+                    return;
                 }
-            });
 
-            map.show();
+                parcelPointCode.value = code;
+                parcelPointName.value = name;
+                showParcelPoint(code, name);
+                updateChooseButton();
+
+                if (inpostPointError) {
+                    inpostPointError.innerText = "";
+                }
+            }
+        }, mapStartOptions())).show();
+    }
+
+    if (chooseInpostPoint) {
+        chooseInpostPoint.addEventListener("click", function () {
+            openInpostMap();
         });
     }
 
@@ -75,8 +168,6 @@ document.addEventListener("DOMContentLoaded", async function () {
             return;
         }
 
-        const currency = document.body.dataset.currency;
-
         const inpostRadio =
             inpostOption?.querySelector('input[type="radio"]');
 
@@ -86,28 +177,26 @@ document.addEventListener("DOMContentLoaded", async function () {
         const cashRadio =
             cashOnDeliveryOption?.querySelector('input[type="radio"]');
 
-        if (pickupRadio?.checked) {
-            cashOnDeliveryPrice.textContent =
-                currency === "PLN"
-                    ? "0 zł"
-                    : "0 €";
-        } else {
-            cashOnDeliveryPrice.textContent =
-                currency === "PLN"
-                    ? "+8 zł"
-                    : "+2 €";
-        }
+        const zone =
+            countrySelect.value === "PL" ? "PL" : "abroad";
 
-        if (currency === "PLN") {
+        const dpdRadio =
+            form.querySelector('input[name="deliveryMethod"][value="dpd"]');
 
-            deliveryPrice.textContent =
-                countrySelect.value === "PL"
-                    ? "22 zł"
-                    : "85 zł";
+        const codFee =
+            dpdRadio?.checked && zone === "PL"
+                ? prices.cashOnDelivery
+                : 0;
 
-        } else {
+        cashOnDeliveryPrice.textContent =
+            pickupRadio?.checked ? formatPrice(0) : formatPrice(codFee, true);
 
-            deliveryPrice.textContent = "20 €";
+        deliveryPrice.textContent =
+            formatPrice(prices.delivery.dpd[zone]);
+
+        if (inpostPrice && prices.delivery.inpost.PL !== undefined) {
+            inpostPrice.textContent =
+                formatPrice(prices.delivery.inpost.PL);
         }
 
         const inpostAvailable =
@@ -127,9 +216,13 @@ document.addEventListener("DOMContentLoaded", async function () {
                 inpostRadio.checked = false;
             }
 
-            if (selectedInpostPoint) {
-                selectedInpostPoint.textContent = "";
+            if (parcelPointCode) {
+                parcelPointCode.value = "";
+                parcelPointName.value = "";
             }
+
+            showParcelPoint("", "");
+            updateChooseButton();
         }
 
         const pickupAvailable =
@@ -149,7 +242,8 @@ document.addEventListener("DOMContentLoaded", async function () {
         }
 
         const cashOnDeliveryAvailable =
-            country.delivery?.cashOnDelivery === true;
+            country.delivery?.cashOnDelivery === true &&
+            !(inpostRadio && inpostRadio.checked);
 
         if (cashOnDeliveryAvailable) {
 
@@ -173,6 +267,14 @@ document.addEventListener("DOMContentLoaded", async function () {
 
             inpostPointContainer.style.display = "block";
 
+            const bankRadio =
+                form.querySelector('input[name="paymentMethod"][value="bank_transfer"]');
+
+            if (bankRadio && !bankRadio.checked) {
+                bankRadio.checked = true;
+                bankRadio.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+
         } else {
 
             inpostPointContainer.style.display = "none";
@@ -188,19 +290,15 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         radio.addEventListener("change", function () {
 
+            updateDeliveryAndPayment();
+
             if (
                 this.value === "inpost" &&
-                countries[countrySelect.value]?.delivery?.inpost === true
+                this.checked &&
+                !(parcelPointCode && parcelPointCode.value)
             ) {
-
-                inpostPointContainer.style.display = "block";
-
-            } else {
-
-                inpostPointContainer.style.display = "none";
+                openInpostMap();
             }
-
-            updateDeliveryAndPayment();
         });
     });
 
@@ -259,12 +357,14 @@ document.addEventListener("DOMContentLoaded", async function () {
 
             pl: {
                 paymentMethod: "Wybierz metodę płatności.",
-                deliveryMethod: "Wybierz sposób dostawy."
+                deliveryMethod: "Wybierz sposób dostawy.",
+                parcelPoint: "Wybierz paczkomat na mapie."
             },
 
             en: {
                 paymentMethod: "Please select a payment method.",
-                deliveryMethod: "Please select a delivery method."
+                deliveryMethod: "Please select a delivery method.",
+                parcelPoint: "Please choose a parcel locker on the map."
             }
         };
 
@@ -285,6 +385,21 @@ document.addEventListener("DOMContentLoaded", async function () {
             if (deliveryError) {
                 deliveryError.innerText =
                     messages[language].deliveryMethod;
+            }
+
+            errors = true;
+        }
+
+        if (
+            deliveryMethod &&
+            deliveryMethod.value === "inpost" &&
+            parcelPointCode &&
+            !parcelPointCode.value
+        ) {
+
+            if (inpostPointError) {
+                inpostPointError.innerText =
+                    messages[language].parcelPoint;
             }
 
             errors = true;

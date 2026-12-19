@@ -312,7 +312,10 @@ return [
         'proceed_to_summary' => 'Proceed to summary',
 
         'complete_required_fields' => "Please fill in the required fields",
-        'choose_inpost_point' => "Choose a parcel locker"
+        'choose_inpost_point' => "Choose a parcel locker",
+        'parcel_point' => "Parcel locker",
+        'change_inpost_point' => "Change parcel locker",
+        'choose_inpost_point_error' => "Please choose a parcel locker on the map."
     ],
 
     'pdf' => [

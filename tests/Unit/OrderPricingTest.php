@@ -39,11 +39,14 @@ class OrderPricingTest extends TestCase
     public static function deliveryCosts(): array
     {
         return [
-            'DPD Poland PLN' => ['PLN', 'PL', 'dpd', 22],
+            'DPD Poland PLN' => ['PLN', 'PL', 'dpd', 20],
             'DPD abroad PLN' => ['PLN', 'DE', 'dpd', 85],
-            'DPD Poland EUR' => ['EUR', 'PL', 'dpd', 6],
+            'DPD Poland EUR' => ['EUR', 'PL', 'dpd', 5],
             'DPD abroad EUR' => ['EUR', 'DE', 'dpd', 20],
             'InPost Poland PLN' => ['PLN', 'PL', 'inpost', 22],
+            'InPost Poland EUR' => ['EUR', 'PL', 'inpost', 5],
+            'InPost abroad is not priced' => ['PLN', 'DE', 'inpost', 0],
+            'unknown delivery is not priced' => ['PLN', 'PL', 'drone', 0],
             'personal pickup PLN' => ['PLN', 'PL', 'own_pickup', 0],
             'personal pickup EUR' => ['EUR', 'DE', 'own_pickup', 0],
         ];
@@ -89,9 +92,9 @@ class OrderPricingTest extends TestCase
 
         $this->assertSame('PLN', $pricing['currency']);
         $this->assertEquals(100, $pricing['productsPrice']);
-        $this->assertSame(22, $pricing['deliveryCost']);
+        $this->assertSame(20, $pricing['deliveryCost']);
         $this->assertSame(8, $pricing['additionalFee']);
-        $this->assertEquals(130, $pricing['fullPrice']);
+        $this->assertEquals(128, $pricing['fullPrice']);
     }
 
     public function testPricingInEur(): void
@@ -105,6 +108,26 @@ class OrderPricingTest extends TestCase
         $this->assertSame(20, $pricing['deliveryCost']);
         $this->assertSame(0, $pricing['additionalFee']);
         $this->assertEquals(45, $pricing['fullPrice']);
+    }
+
+    public function testDpdCashOnDeliveryInPolandCostsSevenEuro(): void
+    {
+        $this->order('EUR', 'PL', 'dpd', 'cash_on_delivery');
+
+        $pricing = $this->call('calculate');
+
+        $this->assertSame(7, $pricing['deliveryCost'] + $pricing['additionalFee']);
+    }
+
+    public function testFormPricesMatchServerPrices(): void
+    {
+        $pln = OrderPricing::pricesForForm('PLN');
+        $eur = OrderPricing::pricesForForm('EUR');
+
+        $this->assertSame([20, 85, 22, 8, 'zł'], [$pln['delivery']['dpd']['PL'], $pln['delivery']['dpd']['abroad'], $pln['delivery']['inpost']['PL'], $pln['cashOnDelivery'], $pln['symbol']]);
+        $this->assertSame([5, 20, 5, 2, '€'], [$eur['delivery']['dpd']['PL'], $eur['delivery']['dpd']['abroad'], $eur['delivery']['inpost']['PL'], $eur['cashOnDelivery'], $eur['symbol']]);
+        $this->assertSame('+8 zł', OrderPricing::format(8, 'PLN', true));
+        $this->assertSame('0 €', OrderPricing::format(0, 'EUR', true));
     }
 
     public function testPersonalPickupCostsOnlyProducts(): void

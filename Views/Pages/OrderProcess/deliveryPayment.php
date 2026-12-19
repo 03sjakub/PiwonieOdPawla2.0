@@ -1,6 +1,14 @@
+<?php
+
+use App\Core\OrderPricing;
+
+$formCurrency = ($_SESSION['user']['currency'] ?? 'PLN') === 'EUR' ? 'EUR' : 'PLN';
+$formPrices = OrderPricing::pricesForForm($formCurrency);
+?>
+
 <div id = "DoP">
     <div id="formularze">
-        <form id="dop-form" action="" method="POST" data-address-form>
+        <form id="dop-form" action="" method="POST" data-address-form data-prices="<?= htmlspecialchars(json_encode($formPrices), ENT_QUOTES, 'UTF-8') ?>">
             <input type="hidden" name="dop_form" value="1">
 
             <div id="address_form">
@@ -125,7 +133,7 @@
                         <?php echo $translations['delivery_method']['dpd']; ?>
 
                         <span id="deliveryPrice">
-                            <?php echo ($_SESSION['user']['currency'] === 'PLN' ? '22 zł' : '20 €'); ?>
+                          <?= OrderPricing::format($formPrices['delivery']['dpd']['PL'], $formCurrency) ?>
                         </span>
                     </label>
 
@@ -135,16 +143,31 @@
                         <?php echo $translations['delivery_method']['inpost']; ?>
 
                         <span id="inpostPrice">
-                        <?php echo ($_SESSION['user']['currency'] === 'PLN' ? '18 zł' : '18 €'); ?>
+                        <?= OrderPricing::format($formPrices['delivery']['inpost']['PL'], $formCurrency) ?>
                     </span>
                     </label>
 
+                    <?php
+                    $parcelPoint = $dane['parcelPoint'] ?? ($_SESSION['app']['parcelPoint'] ?? null);
+                    $parcelPointCode = is_array($parcelPoint) ? (string) ($parcelPoint['code'] ?? '') : '';
+                    $parcelPointName = is_array($parcelPoint) ? (string) ($parcelPoint['name'] ?? '') : '';
+                    ?>
                     <div id="inpostPointContainer" style="display: none;">
-                        <button type="button" id="chooseInpostPoint" data-api-key="<?= htmlspecialchars(env('FURGONETKA_MAP_KEY', '')) ?>">
-                            <?= $translations['DoP']['choose_inpost_point']; ?>
-                        </button>
+                        <button
+                                type="button"
+                                id="chooseInpostPoint"
+                                class="inpost-choose-btn"
+                                data-api-key="<?= htmlspecialchars(env('FURGONETKA_MAP_KEY', ''), ENT_QUOTES, 'UTF-8') ?>"
+                                data-label-choose="<?= htmlspecialchars($translations['DoP']['choose_inpost_point'], ENT_QUOTES, 'UTF-8') ?>"
+                                data-label-change="<?= htmlspecialchars($translations['DoP']['change_inpost_point'], ENT_QUOTES, 'UTF-8') ?>"
+                        ><?= htmlspecialchars($parcelPointCode !== '' ? $translations['DoP']['change_inpost_point'] : $translations['DoP']['choose_inpost_point'], ENT_QUOTES, 'UTF-8') ?></button>
 
-                        <div id="selectedInpostPoint"></div>
+                        <input type="hidden" name="parcelPointCode" id="parcelPointCode" value="<?= htmlspecialchars($parcelPointCode, ENT_QUOTES, 'UTF-8') ?>">
+                        <input type="hidden" name="parcelPointName" id="parcelPointName" value="<?= htmlspecialchars($parcelPointName, ENT_QUOTES, 'UTF-8') ?>">
+
+                        <div id="selectedInpostPoint" class="inpost-selected" data-label="<?= htmlspecialchars($translations['DoP']['parcel_point'], ENT_QUOTES, 'UTF-8') ?>"><?php if ($parcelPointCode !== ''): ?><?= htmlspecialchars($translations['DoP']['parcel_point'] . ': ' . $parcelPointCode . ($parcelPointName !== '' && $parcelPointName !== $parcelPointCode ? ' – ' . $parcelPointName : ''), ENT_QUOTES, 'UTF-8') ?><?php endif; ?></div>
+
+                        <span id="inpostPoint_formError" class="error"></span>
                     </div>
 
                     <label id="pickupOption">
@@ -153,7 +176,7 @@
                         <?php echo $translations['delivery_method']['own_pickup']; ?>
 
                         <span>
-                            <?php echo ($_SESSION['user']['currency'] === 'PLN' ? '0 zł' : '0 €'); ?>
+                            <?= OrderPricing::format($formPrices['delivery']['own_pickup']['PL'], $formCurrency) ?>
                         </span>
                     </label>
 
@@ -191,7 +214,7 @@
                         <?php echo $translations['payment_method']['cash_on_delivery']; ?>
 
                         <span id="cashOnDeliveryPrice">
-                            <?php echo ($_SESSION['user']['currency'] === 'PLN' ? '+8 zł' : '+2 €'); ?>
+                            <?= OrderPricing::format($formPrices['cashOnDelivery'], $formCurrency, true) ?>
                         </span>
                     </label>
 
