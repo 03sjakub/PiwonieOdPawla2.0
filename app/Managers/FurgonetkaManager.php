@@ -30,6 +30,12 @@ class FurgonetkaManager
         'C' => [36, 60, 38],
     ];
 
+    public const PARCEL_WEIGHTS = [
+        'A' => 5.0,
+        'B' => 10.0,
+        'C' => 15.0,
+    ];
+
     private const SENDER_ENV = [
         'FURGONETKA_SENDER_NAME',
         'FURGONETKA_SENDER_STREET',
@@ -194,7 +200,7 @@ class FurgonetkaManager
                 phone: self::nationalPhone($customer->getPhoneNumber()),
                 point: (string) $order->getParcelPointCode(),
             ),
-            parcels: [Parcel::package($width, $depth, $height, (float) env('FURGONETKA_PARCEL_WEIGHT', 5), null, 'Sadzonki piwonii')],
+            parcels: [Parcel::package($width, $depth, $height, self::PARCEL_WEIGHTS[$size] ?? self::PARCEL_WEIGHTS['B'], null, 'Sadzonki piwonii')],
             userReferenceNumber: $order->getOrderId() . '/' . $order->getOrderYear(),
         );
     }
