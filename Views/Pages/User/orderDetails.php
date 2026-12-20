@@ -6,6 +6,7 @@ $orderStatus = htmlspecialchars(strtolower((string) $order->getOrderStatus()), E
 $paymentStatus = strtolower($order->getPaymentStatus());
 $paymentMethod = htmlspecialchars(strtolower((string) $order->getPaymentMethod()), ENT_QUOTES, 'UTF-8');
 $deliveryMethod = htmlspecialchars(strtolower((string) $order->getDeliveryMethod()), ENT_QUOTES, 'UTF-8');
+
 $payload =    '
     <div class="order-details">
         <h1>' . $translations['order_details_labels']['order_details'] . '</h1>
@@ -21,22 +22,22 @@ $payload =    '
 
             <p><strong>' . $translations['order_details_labels']['payment_method'] . ':</strong> 
                 <span class="paymentMethod ' . $paymentMethod . '">
-                                       ' . ($translations['payment_method'][$paymentMethod] ?? htmlspecialchars((string) $order->getPaymentMethod(), ENT_QUOTES, 'UTF-8')) . '
+                    ' . ($translations['payment_method'][$paymentMethod] ?? htmlspecialchars((string) $order->getPaymentMethod(), ENT_QUOTES, 'UTF-8')) . '
                 </span>
             </p>
 
             <p><strong>' . $translations['order_details_labels']['delivery_method'] . ':</strong> 
                 <span class="deliveryMethod ' . $deliveryMethod . '">
-                     ' . ($translations['delivery_method'][$deliveryMethod] ?? htmlspecialchars((string) $order->getDeliveryMethod(), ENT_QUOTES, 'UTF-8')) . '
+                    ' . ($translations['delivery_method'][$deliveryMethod] ?? htmlspecialchars((string) $order->getDeliveryMethod(), ENT_QUOTES, 'UTF-8')) . '
                 </span>
             </p>
 
-            ' . ($order->getParcelPointLabel() !== null ? '<p><strong>' . $translations['DoP']['parcel_point'] .
-                ':</strong> ' . htmlspecialchars($order->getParcelPointLabel(), ENT_QUOTES, 'UTF-8') . '</p>' : '') . '
+            ' . ($order->getParcelPointLabel() !== null ? '<p><strong>' . $translations['DoP']['parcel_point'] . ':</strong> ' . htmlspecialchars($order->getParcelPointLabel(), ENT_QUOTES, 'UTF-8') . '</p>' : '') . '
+            ' . (isset($shipment) && $shipment?->isSent() && $shipment->getTrackingNumber() ? '<p><strong>' . $translations['order_details_labels']['tracking_number'] . ':</strong> ' . ($shipment->getTrackingUrl() ? '<a href="' . htmlspecialchars($shipment->getTrackingUrl(), ENT_QUOTES, 'UTF-8') . '" target="_blank" rel="noopener">' . htmlspecialchars($shipment->getTrackingNumber(), ENT_QUOTES, 'UTF-8') . '</a>' : htmlspecialchars($shipment->getTrackingNumber(), ENT_QUOTES, 'UTF-8')) . '</p>' : '') . '
 
             <p><strong>' . $translations['order_details_labels']['order_status'] . ':</strong> 
                 <span class="orderStatus ' . $orderStatus . '">
-                   ' . ($translations['order_status'][$orderStatus] ?? htmlspecialchars((string) $order->getOrderStatus(), ENT_QUOTES, 'UTF-8')) . '
+                    ' . ($translations['order_status'][$orderStatus] ?? htmlspecialchars((string) $order->getOrderStatus(), ENT_QUOTES, 'UTF-8')) . '
                 </span>
             </p>
 
@@ -58,10 +59,10 @@ $payload =    '
 if ($productsResult) {
     foreach ($productsResult as $product) {
         $payload .= '<div class="product-item">
-                        <div class="product-column product-name">' . htmlspecialchars($product->getPeonyName()) . '</div>
-                        <div class="product-column product-quantity">' . $product->getQuantity() . '</div>
-                        <div class="product-column product-price">' . $product->getTotalPrice() . " " .  $product->getCurrency(). '</div>
-                    </div>';
+                    <div class="product-column product-name">' . htmlspecialchars($product->getPeonyName()) . '</div>
+                    <div class="product-column product-quantity">' . $product->getQuantity() . '</div>
+                    <div class="product-column product-price">' . number_format($product->getTotalPrice(), 2, '.', '') . " " . $product->getCurrency(). '</div>
+                  </div>';
     }
 } else {
     $payload .= '<p>'. $translations['main']['no_products_in_order'] . '</p>';

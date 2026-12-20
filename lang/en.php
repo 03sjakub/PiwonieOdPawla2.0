@@ -240,6 +240,7 @@ return [
 
     'order_details_labels' => [
         'order_details' => "Order details",
+        'tracking_number' => 'Tracking number',
         'order_number' => 'Order number',
         'order_date' => 'Order date',
         'total_price' => 'Products price',

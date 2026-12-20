@@ -24,6 +24,10 @@ $container->bind(\Config\Database::class, function () {
     );
 });
 
+$container->bind(\App\Shipping\ShipmentGateway::class, function () {
+    return new \App\Shipping\FurgonetkaGateway();
+});
+
 $page = $container->get(\App\Core\Page::class);
 $kernel = $container->get(\App\Core\Kernel::class);
 

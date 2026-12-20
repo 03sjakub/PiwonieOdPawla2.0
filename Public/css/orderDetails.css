@@ -215,6 +215,35 @@
     transform: translateY(-2px);
 }
 
+.shipping-report {
+    margin-bottom: 20px;
+    padding: 12px 18px;
+    background: #fff;
+    border: 1px solid #e6dcd2;
+    border-radius: 12px;
+    font-size: 14px;
+}
+
+.shipping-report p {
+    margin: 4px 0;
+}
+
+.shipping-report-ok {
+    color: #2f6b2f;
+}
+
+.shipping-report-error,
+.shipment-error-text {
+    color: #a11;
+}
+
+.parcel-size-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 6px;
+}
+
 @media (max-width: 1290px) {
 
     .order-details {

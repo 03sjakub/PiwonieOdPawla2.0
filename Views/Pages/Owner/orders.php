@@ -9,6 +9,9 @@ $selectedPaymentMethod =
 $selectedStatusPayment =
         $filters['statusPayment'] ?? '';
 
+$selectedDeliveryMethod =
+        $filters['deliveryMethod'] ?? '';
+
 $selectedYear =
         (string) ($filters['orderYear'] ?? '');
 
@@ -39,6 +42,17 @@ $search =
                 <option value="">Wszystkie</option>
                 <option value="bank_transfer"<?= $selectedPaymentMethod === 'bank_transfer' ? ' selected' : '' ?>>konto</option>
                 <option value="cash_on_delivery"<?= $selectedPaymentMethod === 'cash_on_delivery' ? ' selected' : '' ?>>pobranie</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label for="deliveryMethod">
+                Dostawa:
+            </label>
+            <select name="deliveryMethod" id="deliveryMethod">
+                <option value="">Wszystkie</option>
+                <option value="dpd"<?= $selectedDeliveryMethod === 'dpd' ? ' selected' : '' ?>>kurier DPD</option>
+                <option value="inpost"<?= $selectedDeliveryMethod === 'inpost' ? ' selected' : '' ?>>paczkomat InPost</option>
+                <option value="own_pickup"<?= $selectedDeliveryMethod === 'own_pickup' ? ' selected' : '' ?>>odbiór osobisty</option>
             </select>
         </div>
         <div class="filter-group">
@@ -80,6 +94,7 @@ $search =
     </form>
 
 </div>
+<?php require __DIR__ . '/shippingReport.php'; ?>
 <div class="bulk-toggle-wrap">
     <span class="orders-count">
         Liczba zamówień dla wybranych filtrów:
@@ -101,6 +116,14 @@ $search =
             <option value="shipped">Wysłane</option>
             <option value="delivered">Dostarczone</option>
         </select>
+        <label class="bulk-parcel-size" hidden>
+            Gabaryt paczkomatu
+            <select name="parcel_size">
+                <?php foreach ($parcelSizes as $parcelSize): ?>
+                    <option value="<?= htmlspecialchars($parcelSize) ?>" <?= $parcelSize === $defaultParcelSize ? 'selected' : '' ?>><?= htmlspecialchars($parcelSize) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
         <button type="submit" name="bulk_update" class="bulk-save-button">
             Zapisz zmiany
         </button>
@@ -142,6 +165,7 @@ $search =
                     <p><strong>Metoda płatności:</strong><?= htmlspecialchars($translations['payment_method'][$paymentMethod] ?? $paymentMethod) ?></p>
                     <p><strong>Status płatności:</strong><?= htmlspecialchars($translations['payment_status'][$paymentStatus] ?? $paymentStatus) ?></p>
                     <p><strong>Status zamówienia:</strong><?= htmlspecialchars($translations['order_status'][$orderStatus] ?? $orderStatus) ?></p>
+                    <?php require __DIR__ . '/shipmentStatus.php'; ?>
 
                     <?php if (
                             !empty($order->getCustomerName()) &&

@@ -242,6 +242,7 @@ return [
 
     'order_details_labels' => [
         'order_details' => "Szczegóły zamówienia",
+        'tracking_number' => 'Numer przesyłki',
         'order_number' => 'Numer zamówienia',
         'order_date' => 'Data zamówienia',
         'total_price' => 'Cena produktów',
