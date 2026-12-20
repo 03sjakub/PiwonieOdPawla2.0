@@ -88,6 +88,8 @@ class ShippingManager
         $labels = [];
         $labelOrders = [];
 
+        $batch = [];
+
         foreach (array_unique(array_map('intval', $orderIds)) as $orderId) {
             $order = $this->orderManager->getOrder($orderId);
             $customer = $order ? $this->orderManager->getOrderingCustomer($orderId) : null;
@@ -98,9 +100,23 @@ class ShippingManager
                 continue;
             }
 
+            $batch[$orderId] = [
+                'order' => $order,
+                'customer' => $customer,
+                'size' => $sizeOverride ?? $existing?->getSize() ?? $suggestedSizes[$orderId] ?? self::DEFAULT_SIZE,
+                'previousPackageId' => $existing?->getFurgonetkaPackageId(),
+            ];
+        }
+
+        if ($batch) {
+            set_time_limit(max(120, 30 + 5 * count($batch)));
+        }
+
+        foreach ($batch ? $this->furgonetka->sendMany($batch) : [] as $orderId => $result) {
+            $order = $batch[$orderId]['order'];
+            $customer = $batch[$orderId]['customer'];
+            $size = $batch[$orderId]['size'];
             $number = $order->getOrderId() . '/' . $order->getOrderYear();
-            $size = $sizeOverride ?? $existing?->getSize() ?? $suggestedSizes[$orderId] ?? self::DEFAULT_SIZE;
-            $result = $this->furgonetka->send($order, $customer, $size, $existing?->getFurgonetkaPackageId());
 
             if ($result['error'] !== null) {
                 $this->shipmentRepository->save(Shipment::failed($orderId, 'inpost', $size, $result['error'], $result['packageId']));

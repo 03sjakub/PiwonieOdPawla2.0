@@ -66,7 +66,21 @@ class ShippingManagerTest extends TestCase
                 return $this->configured;
             }
 
-            public function send(Order $order, OrderingCustomer $customer, string $size, ?string $previousPackageId): array
+            public int $batches = 0;
+
+            public function sendMany(array $batch): array
+            {
+                $this->batches++;
+                $results = [];
+
+                foreach ($batch as $orderId => $item) {
+                    $results[$orderId] = $this->sendOne($item['order'], $item['size'], $item['previousPackageId']);
+                }
+
+                return $results;
+            }
+
+            private function sendOne(Order $order, string $size, ?string $previousPackageId): array
             {
                 $reference = $order->getOrderId() . '/' . $order->getOrderYear();
                 $this->requests[] = ['reference' => $reference, 'size' => $size, 'point' => $order->getParcelPointCode(), 'previous' => $previousPackageId];
@@ -158,6 +172,7 @@ class ShippingManagerTest extends TestCase
         $report = $this->manager()->shipOrders([1, 2], 'c');
 
         $this->assertCount(2, $report['sent']);
+        $this->assertSame(1, $this->gateway->batches);
         $this->assertSame('C', $this->repository->rows[1]->getSize());
         $this->assertTrue($this->repository->rows[2]->isSent());
         $this->assertSame('KRA01M', $this->gateway->requests[0]['point']);
