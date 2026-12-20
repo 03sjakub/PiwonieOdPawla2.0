@@ -170,12 +170,12 @@ class AdminController extends BaseController
                             $status
                     );
 
-                    if (!$changed) {
-                        continue;
-                    }
-
                     if ($status === 'packed') {
                         $packedOrderIds[] = $orderId;
+                    }
+
+                    if (!$changed) {
+                        continue;
                     }
 
                     $order = $this->orderManager->getOrder($orderId);
