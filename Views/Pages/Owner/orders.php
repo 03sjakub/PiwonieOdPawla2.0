@@ -94,6 +94,16 @@ $search =
     </form>
 
 </div>
+<div class="furgonetka-connection">
+    <?php if (!empty($furgonetkaNotice)): ?>
+        <p><?= htmlspecialchars($furgonetkaNotice) ?></p>
+    <?php endif; ?>
+    <form method="POST" action="<?= htmlspecialchars(url('furgonetka')) ?>">
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(\App\Helpers\Csrf::token()) ?>">
+        <span>Furgonetka: <?= $furgonetkaConnected ? 'połączono' : 'nie połączono' ?></span>
+        <button type="submit" class="furgonetka-connect-button"><?= $furgonetkaConnected ? 'Połącz ponownie' : 'Połącz z Furgonetką' ?></button>
+    </form>
+</div>
 <?php require __DIR__ . '/shippingReport.php'; ?>
 <div class="bulk-toggle-wrap">
     <span class="orders-count">
@@ -119,8 +129,9 @@ $search =
         <label class="bulk-parcel-size" hidden>
             Gabaryt paczkomatu
             <select name="parcel_size">
+                <option value="">z zamówienia (domyślnie <?= htmlspecialchars($defaultParcelSize) ?>)</option>
                 <?php foreach ($parcelSizes as $parcelSize): ?>
-                    <option value="<?= htmlspecialchars($parcelSize) ?>" <?= $parcelSize === $defaultParcelSize ? 'selected' : '' ?>><?= htmlspecialchars($parcelSize) ?></option>
+                    <option value="<?= htmlspecialchars($parcelSize) ?>"><?= htmlspecialchars($parcelSize) ?></option>
                 <?php endforeach; ?>
             </select>
         </label>

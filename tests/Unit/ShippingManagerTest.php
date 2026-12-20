@@ -45,6 +45,15 @@ class ShippingManagerTest extends TestCase
             {
                 $this->rows[$shipment->getOrderId()] = $shipment;
             }
+
+            public function saveSize(int $orderId, string $size): void
+            {
+                $current = $this->rows[$orderId] ?? null;
+
+                if ($current === null || !$current->isSent()) {
+                    $this->rows[$orderId] = new Shipment(['orderId' => $orderId, 'carrier' => 'inpost', 'size' => $size, 'status' => 'pending']);
+                }
+            }
         };
 
         $this->gateway = new class extends FurgonetkaManager {
@@ -205,9 +214,43 @@ class ShippingManagerTest extends TestCase
 
     public function testInvalidSizeFallsBackToDefault(): void
     {
-        $this->assertSame('B', ShippingManager::normalizeSize('Z'));
-        $this->assertSame('B', ShippingManager::normalizeSize(['A']));
-        $this->assertSame('A', ShippingManager::normalizeSize(' a '));
+        $this->assertSame(null, ShippingManager::parseSize('Z'));
+        $this->assertSame(null, ShippingManager::parseSize(['A']));
+        $this->assertSame('A', ShippingManager::parseSize(' a '));
+    }
+
+    public function testSavedSizeIsUsedUnlessOverridden(): void
+    {
+        $this->addOrder(1);
+        $this->addOrder(2);
+        $this->addOrder(3, 'dpd', null);
+        $manager = $this->manager();
+
+        $manager->saveSize(1, 'c');
+        $manager->saveSize(2, 'A');
+        $manager->saveSize(3, 'A');
+
+        $this->assertTrue($this->repository->rows[1]->isPending());
+        $this->assertSame(false, isset($this->repository->rows[3]));
+
+        $manager->shipOrders([1]);
+        $manager->shipOrders([2], 'B');
+
+        $this->assertSame('C', $this->gateway->requests[0]['size']);
+        $this->assertSame('B', $this->gateway->requests[1]['size']);
+        $this->assertSame('C', $this->repository->rows[1]->getSize());
+
+        $manager->saveSize(1, 'A');
+        $this->assertSame('C', $this->repository->rows[1]->getSize());
+    }
+
+    public function testDefaultSizeWithoutSavedOne(): void
+    {
+        $this->addOrder(4);
+
+        $this->manager()->shipOrders([4]);
+
+        $this->assertSame('B', $this->gateway->requests[0]['size']);
     }
 
     public function testTrackingUrlOnlyForInpost(): void

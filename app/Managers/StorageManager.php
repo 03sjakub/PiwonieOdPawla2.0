@@ -7,7 +7,7 @@ use App\Entities\StorageImages;
 use App\Repositories\StorageImagesRepository;
 use App\Repositories\StorageRepository;
 use App\Services\FileService;
-use App\Services\ImageService;
+use App\Validator\ImageService;
 
 class StorageManager
 {

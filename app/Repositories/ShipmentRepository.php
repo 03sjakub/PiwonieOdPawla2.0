@@ -39,6 +39,17 @@ class ShipmentRepository extends BaseRepository
         return $shipments;
     }
 
+    public function saveSize(int $orderId, string $size): void
+    {
+        $this->insertQuery(
+            "INSERT INTO shipments (orderId, carrier, size, status)
+             VALUES (?, 'inpost', ?, 'pending')
+             ON DUPLICATE KEY UPDATE size = IF(status = 'sent', size, VALUES(size))",
+            [$orderId, $size],
+            'is'
+        );
+    }
+
     public function save(Shipment $shipment): void
     {
         $this->insertQuery(

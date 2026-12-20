@@ -21,11 +21,21 @@ class ShippingManager
     ) {
     }
 
-    public static function normalizeSize(mixed $size): string
+    public static function parseSize(mixed $size): ?string
     {
         $size = is_string($size) ? strtoupper(trim($size)) : '';
 
-        return in_array($size, self::PARCEL_SIZES, true) ? $size : self::DEFAULT_SIZE;
+        return in_array($size, self::PARCEL_SIZES, true) ? $size : null;
+    }
+
+    public function saveSize(int $orderId, mixed $size): void
+    {
+        $size = self::parseSize($size);
+        $order = $size !== null ? $this->orderManager->getOrder($orderId) : null;
+
+        if ($order && $order->getDeliveryMethod() === 'inpost') {
+            $this->shipmentRepository->saveSize($orderId, $size);
+        }
     }
 
     public function getShipment(int $orderId): ?Shipment
@@ -46,7 +56,7 @@ class ShippingManager
             && ($shipment === null || !$shipment->isSent());
     }
 
-    public function shipOrders(array $orderIds, mixed $size): array
+    public function shipOrders(array $orderIds, mixed $size = null): array
     {
         $report = ['sent' => [], 'failed' => [], 'skipped' => 0, 'configured' => $this->furgonetka->isConfigured()];
 
@@ -54,7 +64,7 @@ class ShippingManager
             return $report;
         }
 
-        $size = self::normalizeSize($size);
+        $sizeOverride = self::parseSize($size);
         $labels = [];
         $labelOrders = [];
 
@@ -69,6 +79,7 @@ class ShippingManager
             }
 
             $number = $order->getOrderId() . '/' . $order->getOrderYear();
+            $size = $sizeOverride ?? $existing?->getSize() ?? self::DEFAULT_SIZE;
             $result = $this->furgonetka->send($order, $customer, $size, $existing?->getFurgonetkaPackageId());
 
             if ($result['error'] !== null) {

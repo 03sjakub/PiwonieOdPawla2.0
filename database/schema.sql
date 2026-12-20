@@ -123,7 +123,7 @@ CREATE TABLE `shipments` (
                              `orderId` int(11) NOT NULL,
                              `carrier` varchar(20) NOT NULL,
                              `size` enum('A','B','C') DEFAULT NULL,
-                             `status` enum('sent','error') NOT NULL,
+                             `status` enum('pending','sent','error') NOT NULL DEFAULT 'pending',
                              `furgonetkaPackageId` varchar(64) DEFAULT NULL,
                              `trackingNumber` varchar(64) DEFAULT NULL,
                              `error` varchar(255) DEFAULT NULL,

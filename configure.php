@@ -66,7 +66,7 @@ if (PHP_SAPI !== 'cli' && !headers_sent()) {
             "frame-src https://*.facebook.com https://furgonetka.pl https://*.furgonetka.pl",
             "object-src 'none'",
             "base-uri 'self'",
-            "form-action 'self'",
+            "form-action 'self' https://furgonetka.pl https://*.furgonetka.pl",
             "frame-ancestors 'self'",
         ]));
 

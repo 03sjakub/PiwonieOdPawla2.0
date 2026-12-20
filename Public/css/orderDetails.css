@@ -333,10 +333,6 @@
     color: #a11;
 }
 
-.parcel-size-label[hidden] {
-    display: none;
-}
-
 .parcel-size-label {
     display: inline-flex;
     align-items: center;

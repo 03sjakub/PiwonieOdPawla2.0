@@ -78,7 +78,7 @@ class ContentSecurityPolicyTest extends TestCase
         $config = file_get_contents(dirname(__DIR__, 2) . '/configure.php');
 
         $this->assertStringContainsString("\"default-src 'self'\"", $config);
-        $this->assertStringContainsString("\"form-action 'self'\"", $config);
+        $this->assertStringContainsString("\"form-action 'self' https://furgonetka.pl https://*.furgonetka.pl\"", $config);
         $this->assertStringContainsString("\"object-src 'none'\"", $config);
     }
 

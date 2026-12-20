@@ -45,6 +45,11 @@ class FurgonetkaManager
         return env('FURGONETKA_TOKEN_FILE', dirname(__DIR__, 2) . '/storage/keys/furgonetka.json');
     }
 
+    public static function isConnected(): bool
+    {
+        return is_file(self::tokenFile());
+    }
+
     public static function createClient(): FurgonetkaApiClient
     {
         $directory = dirname(self::tokenFile());
@@ -68,7 +73,7 @@ class FurgonetkaManager
             }
         }
 
-        return is_file(self::tokenFile());
+        return self::isConnected();
     }
 
     public function send(Order $order, OrderingCustomer $customer, string $size, ?string $previousPackageId): array
@@ -103,7 +108,7 @@ class FurgonetkaManager
         } catch (FurgonetkaApiConflictException) {
             return $this->failure($packageId, 'Regulamin InPost nie jest zaakceptowany. Zaakceptuj go w panelu Furgonetki i ponów wysyłkę.');
         } catch (FurgonetkaApiReauthorizationRequiredException) {
-            return $this->failure($packageId, 'Sesja Furgonetki wygasła. Zaloguj się ponownie: php tools/furgonetka-login.php');
+            return $this->failure($packageId, 'Sesja Furgonetki wygasła. Kliknij „Połącz z Furgonetką” nad listą zamówień.');
         } catch (FurgonetkaApiValidationException $e) {
             return $this->failure($packageId, implode('; ', $e->errors));
         } catch (FurgonetkaApiHttpException $e) {

@@ -567,6 +567,35 @@ body.bulk-mode .order-item:has(
     transform: translateY(0);
 }
 
+.furgonetka-connection {
+    margin-bottom: 20px;
+    text-align: center;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+}
+
+.furgonetka-connection p {
+    margin: 0 0 8px;
+}
+
+.furgonetka-connection form {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.furgonetka-connect-button {
+    min-height: 38px;
+    padding: 0 16px;
+    background: #fff;
+    border: 1px solid #d8d8d8;
+    border-radius: 12px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
 @media screen and (max-width: 768px) {
 
     #filtrowanieDanych,

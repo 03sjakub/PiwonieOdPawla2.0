@@ -6,6 +6,7 @@ use App\Core\BaseEntity;
 
 class Shipment extends BaseEntity
 {
+    public const STATUS_PENDING = 'pending';
     public const STATUS_SENT = 'sent';
     public const STATUS_ERROR = 'error';
 
@@ -13,7 +14,7 @@ class Shipment extends BaseEntity
     private int $orderId = 0;
     private string $carrier = '';
     private ?string $size = null;
-    private string $status = self::STATUS_ERROR;
+    private string $status = self::STATUS_PENDING;
     private ?string $furgonetkaPackageId = null;
     private ?string $trackingNumber = null;
     private ?string $error = null;
@@ -34,6 +35,11 @@ class Shipment extends BaseEntity
     public function isSent(): bool
     {
         return $this->status === self::STATUS_SENT;
+    }
+
+    public function isPending(): bool
+    {
+        return $this->status === self::STATUS_PENDING;
     }
 
     public function getTrackingUrl(): ?string

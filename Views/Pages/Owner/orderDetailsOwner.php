@@ -34,9 +34,11 @@ $payload = ' <div class="order-details">' . $shippingReportHtml . '
                             </p>
 
                             ' . ($order->getParcelPointLabel() !== null ? '<p><strong>' . $translations['DoP']['parcel_point'] . ':</strong> ' . htmlspecialchars($order->getParcelPointLabel(), ENT_QUOTES, 'UTF-8') . '</p>' : '') . '
-                            ' . ($shipment !== null ? '<p><strong>Furgonetka:</strong> ' . ($shipment->isSent()
-            ? 'przesyłka utworzona, gabaryt ' . htmlspecialchars((string) $shipment->getSize(), ENT_QUOTES, 'UTF-8') . ($shipment->getTrackingNumber() ? ', nr ' . ($shipment->getTrackingUrl() ? '<a href="' . htmlspecialchars($shipment->getTrackingUrl(), ENT_QUOTES, 'UTF-8') . '" target="_blank" rel="noopener">' . htmlspecialchars($shipment->getTrackingNumber(), ENT_QUOTES, 'UTF-8') . '</a>' : htmlspecialchars($shipment->getTrackingNumber(), ENT_QUOTES, 'UTF-8')) : '')
-            : '<span class="shipment-error-text">błąd: ' . htmlspecialchars((string) $shipment->getError(), ENT_QUOTES, 'UTF-8') . '</span>') . '</p>' : '') . '
+                            ' . ($shipment !== null ? '<p><strong>Furgonetka:</strong> ' . ($shipment->isPending()
+            ? 'gabaryt ' . htmlspecialchars((string) $shipment->getSize(), ENT_QUOTES, 'UTF-8') . ', jeszcze nie wysłano'
+            : ($shipment->isSent()
+                ? 'przesyłka utworzona, gabaryt ' . htmlspecialchars((string) $shipment->getSize(), ENT_QUOTES, 'UTF-8') . ($shipment->getTrackingNumber() ? ', nr ' . ($shipment->getTrackingUrl() ? '<a href="' . htmlspecialchars($shipment->getTrackingUrl(), ENT_QUOTES, 'UTF-8') . '" target="_blank" rel="noopener">' . htmlspecialchars($shipment->getTrackingNumber(), ENT_QUOTES, 'UTF-8') . '</a>' : htmlspecialchars($shipment->getTrackingNumber(), ENT_QUOTES, 'UTF-8')) : '')
+                : '<span class="shipment-error-text">błąd: ' . htmlspecialchars((string) $shipment->getError(), ENT_QUOTES, 'UTF-8') . '</span>')) . '</p>' : '') . '
 
                             <p><strong>' . $translations['order_details_labels']['order_status'] . ':</strong> 
                                 <span class="orderStatus' . $orderStatus . '">
@@ -67,15 +69,14 @@ $payload = ' <div class="order-details">' . $shippingReportHtml . '
                             <option value="paid" ' . ($order->getPaymentStatus() == 'paid' ? 'selected' : '') . '>Zapłacono</option>
                             <option value="unpaid" ' . ($order->getPaymentStatus() == 'unpaid' ? 'selected' : '') . '>Niezapłacono</option>
                         </select>
-                                ' . ($order->getDeliveryMethod() === 'inpost' && !$shipment?->isSent() ? '<label class="parcel-size-label"' . ($order->getOrderStatus() === 'packed' ? '' : ' hidden') . '>Gabaryt paczkomatu
-                            <select name="parcel_size" class="parcel-size-dropdown">' . implode('', array_map(fn ($size) => '<option value="' . htmlspecialchars($size, ENT_QUOTES, 'UTF-8') . '"'
-                                . ($size === ($shipment?->getSize() ?? $defaultParcelSize) ? ' selected' : '') . '>' . htmlspecialchars($size, ENT_QUOTES, 'UTF-8') . '</option>', $parcelSizes)) . '</select>
-                        </label>' : '') . '
+                        ' . ($order->getDeliveryMethod() === 'inpost' && !$shipment?->isSent() ? '<label class="parcel-size-label">Gabaryt paczkomatu
+                            <select name="parcel_size" class="parcel-size-dropdown">' . implode('', array_map(fn ($size) => '<option value="' . htmlspecialchars($size, ENT_QUOTES, 'UTF-8') . '"' . ($size === ($shipment?->getSize() ?? $defaultParcelSize) ? ' selected' : '') . '>' . htmlspecialchars($size, ENT_QUOTES, 'UTF-8') . '</option>', $parcelSizes)) . '</select>
+                        </label>
+                        <button name="action" value="saveParcelSize" class="btn">Zapisz gabaryt</button>' : '') . '
                         <input type="hidden" name="orderId" value="' . $order->getId() . '">
 
                         <button name="action" value="changeStatus" class="btn">Zmień status</button>
-                        ' . ($order->getDeliveryMethod() === 'inpost' && $order->getOrderStatus() === 'packed' && $order->getParcelPointCode() && !$shipment?->isSent() ?
-                            '<button name="action" value="sendShipment" class="btn">' . ($shipment ? 'Ponów wysyłkę do Furgonetki' : 'Wyślij do Furgonetki') . '</button>' : '') . '
+                        ' . ($order->getDeliveryMethod() === 'inpost' && $order->getOrderStatus() === 'packed' && $order->getParcelPointCode() && !$shipment?->isSent() ? '<button name="action" value="sendShipment" class="btn">' . ($shipment ? 'Ponów wysyłkę do Furgonetki' : 'Wyślij do Furgonetki') . '</button>' : '') . '
                     </form>
                 </p>
             </div>

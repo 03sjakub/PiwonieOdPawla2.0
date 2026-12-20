@@ -68,6 +68,8 @@ class Router
             'updateVisibility' => \App\Controllers\AdminController::class,
             'digging' => \App\Controllers\AdminController::class,
             'diggingPdf' => \App\Controllers\AdminController::class,
+            'furgonetka' => \App\Controllers\AdminController::class,
+            'furgonetkaCallback' => \App\Controllers\AdminController::class,
 
             // ADMIN PANEL
             'panel' => \App\Controllers\AdminPanelController::class,

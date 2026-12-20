@@ -4,8 +4,8 @@
         <strong>Furgonetka:</strong>
         <?php if ($orderShipment === null): ?>
             <span class="shipment-badge shipment-none">nie wysłano</span>
-        <?php elseif ($orderShipment->isSent()): ?>
-            <span class="shipment-badge shipment-sent">utworzono (<?= htmlspecialchars((string) $orderShipment->getSize()) ?>)</span>
+        <?php elseif ($orderShipment->isPending()): ?>
+            <span class="shipment-badge shipment-none">nie wysłano (<?= htmlspecialchars((string) $orderShipment->getSize()) ?>)</span>
             <?php if ($orderShipment->getTrackingNumber()): ?>
                 <?= htmlspecialchars($orderShipment->getTrackingNumber()) ?>
             <?php endif; ?>

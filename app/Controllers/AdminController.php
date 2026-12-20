@@ -14,6 +14,7 @@ use App\Managers\MailDataManager;
 use App\Managers\MailManager;
 use App\Managers\OrderManager;
 use App\Managers\OrderingCustomerManager;
+use App\Managers\FurgonetkaManager;
 use App\Managers\ShippingManager;
 use App\Managers\OrderItemsManager;
 use App\Managers\PdfManager;
@@ -97,6 +98,12 @@ class AdminController extends BaseController
                 break;
             case 'diggingPdf':
                 $this->showDiggingPdf();
+                break;
+            case 'furgonetka':
+                $this->connectFurgonetka();
+                break;
+            case 'furgonetkaCallback':
+                $this->finishFurgonetkaConnection();
                 break;
             case 'szybkiKoszyk':
                 $this->fastCart();
@@ -203,6 +210,9 @@ class AdminController extends BaseController
                 array_map(fn ($order) => $order->getId(), $result)
         );
         $shippingReport = $this->shippingReport;
+        $furgonetkaNotice = $_SESSION['furgonetkaNotice'] ?? null;
+        unset($_SESSION['furgonetkaNotice']);
+        $furgonetkaConnected = FurgonetkaManager::isConnected();
         $parcelSizes = ShippingManager::PARCEL_SIZES;
         $defaultParcelSize = ShippingManager::DEFAULT_SIZE;
 
@@ -212,7 +222,7 @@ class AdminController extends BaseController
 
         $this->render(
                 "Pages/Owner/orders.php",
-                compact("filters", "result", "orderYears", "shipments", "shippingReport", "parcelSizes", "defaultParcelSize")
+                compact("filters", "result", "orderYears", "shipments", "shippingReport", "parcelSizes", "defaultParcelSize", "furgonetkaNotice", "furgonetkaConnected")
         );
     }
 
@@ -322,7 +332,6 @@ class AdminController extends BaseController
 
     private function showOrderDetailsOwner(): void{
         $this->page->assets()->loadCss("Public/css/orderDetails.css");
-        $this->page->assets()->loadJs("Public/js/orderDetailsOwner.js");
 
         $orderId = $this->getOrderId();
 
@@ -789,6 +798,51 @@ class AdminController extends BaseController
         }
     }
 
+    private function connectFurgonetka(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            redirect('orders');
+        }
+
+        try {
+            $request = FurgonetkaManager::createClient()->oauth()->authorizationUrl();
+        } catch (\Throwable $e) {
+            error_log('Furgonetka: ' . $e->getMessage());
+            $_SESSION['furgonetkaNotice'] = 'Nie można rozpocząć łączenia z Furgonetką. Sprawdź FURGONETKA_CLIENT_ID, FURGONETKA_CLIENT_SECRET i FURGONETKA_REDIRECT_URI w .env.';
+            redirect('orders');
+        }
+
+        $_SESSION['furgonetkaOAuthState'] = $request->state;
+
+        header('Location: ' . $request->url);
+        exit;
+    }
+
+    private function finishFurgonetkaConnection(): void
+    {
+        $expectedState = (string) ($_SESSION['furgonetkaOAuthState'] ?? '');
+        unset($_SESSION['furgonetkaOAuthState']);
+
+        $code = is_string($_GET['code'] ?? null) ? $_GET['code'] : '';
+        $state = is_string($_GET['state'] ?? null) ? $_GET['state'] : '';
+
+        if ($code === '') {
+            $reason = is_string($_GET['error_description'] ?? null) ? $_GET['error_description'] : (is_string($_GET['error'] ?? null) ? $_GET['error'] : '');
+            $_SESSION['furgonetkaNotice'] = 'Furgonetka nie udzieliła dostępu' . ($reason !== '' ? ': ' . mb_substr($reason, 0, 200) : '') . '. Spróbuj połączyć ponownie.';
+            redirect('orders');
+        }
+
+        try {
+            FurgonetkaManager::createClient()->connectWithAuthorizationCode($code, $state, $expectedState);
+            $_SESSION['furgonetkaNotice'] = 'Połączono z Furgonetką.';
+        } catch (\Throwable $e) {
+            error_log('Furgonetka: ' . $e->getMessage());
+            $_SESSION['furgonetkaNotice'] = 'Nie udało się połączyć z Furgonetką: ' . mb_substr($e->getMessage(), 0, 200);
+        }
+
+        redirect('orders');
+    }
+
     private function authorize(): void
     {
         if (!isset($_SESSION['user']['userStatus']) || $_SESSION['user']['userStatus'] < 2) redirect('glowna');
@@ -843,7 +897,14 @@ class AdminController extends BaseController
 
         $action = $_POST['action'] ?? null;
 
+        if (isset($_POST['parcel_size'])) {
+            $this->shippingManager->saveSize($orderId, $_POST['parcel_size']);
+        }
+
         switch ($action) {
+
+            case 'saveParcelSize':
+                break;
 
             case 'updateAmounts':
                 $this->updateAmounts($orderId);
@@ -860,10 +921,7 @@ class AdminController extends BaseController
                 );
                 break;
             case 'sendShipment':
-                $this->shippingReport = $this->shippingManager->shipOrders(
-                        [$orderId],
-                        $_POST['parcel_size'] ?? null
-                );
+                $this->shippingReport = $this->shippingManager->shipOrders([$orderId]);
                 break;
             case 'SendPaymentStatus':
                 $this->sendOrderMail('PaymentStatusMail', 'statusMail.heading', $orderId, $order, $orderingCustomer);
@@ -910,10 +968,7 @@ class AdminController extends BaseController
         );
 
         if ($status === 'packed') {
-            $this->shippingReport = $this->shippingManager->shipOrders(
-                    [$order->getId()],
-                    $_POST['parcel_size'] ?? null
-            );
+            $this->shippingReport = $this->shippingManager->shipOrders([$order->getId()]);
         }
     }
 
