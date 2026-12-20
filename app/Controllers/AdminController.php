@@ -214,7 +214,9 @@ class AdminController extends BaseController
         unset($_SESSION['furgonetkaNotice']);
         $furgonetkaConnected = FurgonetkaManager::isConnected();
         $parcelSizes = ShippingManager::PARCEL_SIZES;
-        $defaultParcelSize = ShippingManager::DEFAULT_SIZE;
+        $suggestedSizes = $this->shippingManager->suggestedSizes(
+                array_map(fn ($order) => $order->getId(), $result)
+        );
 
         $this->page->setTitle("Wszystkie zamówienia");
 
@@ -222,15 +224,15 @@ class AdminController extends BaseController
 
         $this->render(
                 "Pages/Owner/orders.php",
-                compact("filters", "result", "orderYears", "shipments", "shippingReport", "parcelSizes", "defaultParcelSize", "furgonetkaNotice", "furgonetkaConnected")
+                compact("filters", "result", "orderYears", "shipments", "shippingReport", "parcelSizes", "suggestedSizes", "furgonetkaNotice", "furgonetkaConnected")
         );
     }
 
     private function renderOrdersListAjax(array $result): void
     {
-        $shipments = $this->shippingManager->getShipments(
-                array_map(fn ($order) => $order->getId(), $result)
-        );
+        $orderIds = array_map(fn ($order) => $order->getId(), $result);
+        $shipments = $this->shippingManager->getShipments($orderIds);
+        $suggestedSizes = $this->shippingManager->suggestedSizes($orderIds);
 
         ob_start();
 
@@ -332,6 +334,8 @@ class AdminController extends BaseController
 
     private function showOrderDetailsOwner(): void{
         $this->page->assets()->loadCss("Public/css/orderDetails.css");
+        $this->page->assets()->loadJs("https://furgonetka.pl/js/dist/map/map.js");
+        $this->page->assets()->loadJs("Public/js/orderDetailsOwner.js");
 
         $orderId = $this->getOrderId();
 
@@ -352,7 +356,7 @@ class AdminController extends BaseController
                 'shipment' => $this->shippingManager->getShipment($orderId),
                 'shippingReport' => $this->shippingReport,
                 'parcelSizes' => ShippingManager::PARCEL_SIZES,
-                'defaultParcelSize' => ShippingManager::DEFAULT_SIZE,
+                'suggestedSize' => $this->shippingManager->suggestedSizes([$orderId])[$orderId],
         ]);
     }
 
@@ -906,6 +910,10 @@ class AdminController extends BaseController
             case 'saveParcelSize':
                 break;
 
+            case 'changeParcelPoint':
+                $this->changeParcelPoint($order, $orderId);
+                break;
+
             case 'updateAmounts':
                 $this->updateAmounts($orderId);
                 break;
@@ -926,6 +934,20 @@ class AdminController extends BaseController
             case 'SendPaymentStatus':
                 $this->sendOrderMail('PaymentStatusMail', 'statusMail.heading', $orderId, $order, $orderingCustomer);
                 break;
+        }
+    }
+
+    private function changeParcelPoint($order, int $orderId): void
+    {
+        $point = DeliveryFormValidator::parcelPoint($_POST['parcelPointCode'] ?? null, $_POST['parcelPointName'] ?? null);
+        $shipment = $this->shippingManager->getShipment($orderId);
+
+        if ($point === null || $order->getDeliveryMethod() !== 'inpost' || $shipment?->isSent()) {
+            return;
+        }
+
+        if ($this->orderManager->updateParcelPoint($orderId, $point['code'], $point['name'])) {
+            $order->setParcelPoint($point['code'], $point['name']);
         }
     }
 

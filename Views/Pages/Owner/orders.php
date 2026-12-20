@@ -129,7 +129,7 @@ $search =
         <label class="bulk-parcel-size" hidden>
             Gabaryt paczkomatu
             <select name="parcel_size">
-                <option value="">z zamówienia (domyślnie <?= htmlspecialchars($defaultParcelSize) ?>)</option>
+                <option value="">z zamówienia (do 2 korzeni B, więcej C)</option>
                 <?php foreach ($parcelSizes as $parcelSize): ?>
                     <option value="<?= htmlspecialchars($parcelSize) ?>"><?= htmlspecialchars($parcelSize) ?></option>
                 <?php endforeach; ?>
@@ -171,12 +171,12 @@ $search =
                         >
                     </div>
                     <h3>Numer zamówienia:<?= htmlspecialchars($orderId) ?></h3>
-                    <p><strong>Data zamówienia:</strong><?= htmlspecialchars($order->getOrderDate()?->format('Y-m-d H:i:s') ?? '') ?></p>
-                    <p><strong>Łączna cena:</strong><?= htmlspecialchars(number_format($order->getTotalPrice(), 2, '.', '')) ?><?= htmlspecialchars($order->getCurrency()) ?></p>
-                    <p><strong>Dostawa:</strong><?= htmlspecialchars($translations['delivery_method'][(string) $order->getDeliveryMethod()] ?? (string) $order->getDeliveryMethod()) ?></p>
-                    <p><strong>Metoda płatności:</strong><?= htmlspecialchars($translations['payment_method'][$paymentMethod] ?? $paymentMethod) ?></p>
-                    <p><strong>Status płatności:</strong><?= htmlspecialchars($translations['payment_status'][$paymentStatus] ?? $paymentStatus) ?></p>
-                    <p><strong>Status zamówienia:</strong><?= htmlspecialchars($translations['order_status'][$orderStatus] ?? $orderStatus) ?></p>
+                    <p><strong>Data zamówienia: </strong><?= htmlspecialchars($order->getOrderDate()?->format('Y-m-d H:i:s') ?? '') ?></p>
+                    <p><strong>Łączna cena: </strong><?= htmlspecialchars(number_format($order->getTotalPrice(), 2, '.', '')) ?><?= htmlspecialchars($order->getCurrency()) ?></p>
+                    <p><strong>Dostawa: </strong><?= htmlspecialchars($translations['delivery_method'][(string) $order->getDeliveryMethod()] ?? (string) $order->getDeliveryMethod()) ?></p>
+                    <p><strong>Metoda płatności: </strong><?= htmlspecialchars($translations['payment_method'][$paymentMethod] ?? $paymentMethod) ?></p>
+                    <p><strong>Status płatności: </strong><?= htmlspecialchars($translations['payment_status'][$paymentStatus] ?? $paymentStatus) ?></p>
+                    <p><strong>Status zamówienia: </strong><?= htmlspecialchars($translations['order_status'][$orderStatus] ?? $orderStatus) ?></p>
                     <?php require __DIR__ . '/shipmentStatus.php'; ?>
 
                     <?php if (

@@ -3,7 +3,7 @@
     <p class="shipment-status">
         <strong>Furgonetka:</strong>
         <?php if ($orderShipment === null): ?>
-            <span class="shipment-badge shipment-none">nie wysłano</span>
+            <span class="shipment-badge shipment-none">nie wysłano (<?= htmlspecialchars($suggestedSizes[$order->getId()] ?? 'B') ?>)</span>
         <?php elseif ($orderShipment->isPending()): ?>
             <span class="shipment-badge shipment-none">nie wysłano (<?= htmlspecialchars((string) $orderShipment->getSize()) ?>)</span>
             <?php if ($orderShipment->getTrackingNumber()): ?>

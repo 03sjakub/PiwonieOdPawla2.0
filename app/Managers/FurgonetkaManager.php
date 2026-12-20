@@ -24,9 +24,9 @@ use VeryCodeCom\FurgonetkaApi\FurgonetkaApiConfig;
 class FurgonetkaManager
 {
     public const PARCEL_DIMENSIONS = [
-        'A' => [38, 64, 8],
-        'B' => [38, 64, 19],
-        'C' => [38, 64, 41],
+        'A' => [36, 60, 7],
+        'B' => [36, 60, 18],
+        'C' => [36, 60, 38],
     ];
 
     private const SENDER_ENV = [

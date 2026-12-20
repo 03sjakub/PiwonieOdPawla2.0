@@ -25,6 +25,23 @@ class OrderItemsRepository extends BaseRepository
         return self::toEntities($this->select("SELECT * FROM orderitems WHERE orderId = ?" . ($forUpdate ? " FOR UPDATE" : ""), [$orderId]));
     }
 
+    public function getRootCounts(array $orderIds): array {
+        $orderIds = array_values(array_unique(array_map('intval', $orderIds)));
+
+        if (!$orderIds) {
+            return [];
+        }
+
+        $placeholders = implode(', ', array_fill(0, count($orderIds), '?'));
+        $counts = [];
+
+        foreach ($this->select("SELECT orderId, SUM(quantity) AS roots FROM orderitems WHERE orderId IN ($placeholders) GROUP BY orderId", $orderIds) as $row) {
+            $counts[(int) $row['orderId']] = (int) $row['roots'];
+        }
+
+        return $counts;
+    }
+
     public function insertItem(OrderItems $item): int {
         $sql = "INSERT INTO orderitems
             (orderId, peonyId, quantity, unitPrice, totalPrice, currency, peonyName)

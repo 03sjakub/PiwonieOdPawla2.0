@@ -33,7 +33,15 @@ $payload = ' <div class="order-details">' . $shippingReportHtml . '
                                 </span>
                             </p>
 
-                            ' . ($order->getParcelPointLabel() !== null ? '<p><strong>' . $translations['DoP']['parcel_point'] . ':</strong> ' . htmlspecialchars($order->getParcelPointLabel(), ENT_QUOTES, 'UTF-8') . '</p>' : '') . '
+                            ' . ($order->getParcelPointLabel() !== null ? '<div class="parcel-point-line">
+                                <p><strong>' . $translations['DoP']['parcel_point'] . ':</strong> ' . htmlspecialchars($order->getParcelPointLabel(), ENT_QUOTES, 'UTF-8') . '</p>
+                                ' . ($order->getDeliveryMethod() === 'inpost' && !$shipment?->isSent() ? '<form action="" method="POST" id="parcelPointForm">
+                                    <button type="button" id="changeParcelPoint" class="btn" data-api-key="' . htmlspecialchars((string) env('FURGONETKA_MAP_KEY', ''), ENT_QUOTES, 'UTF-8') . '">Zmień paczkomat</button>
+                                    <input type="hidden" name="parcelPointCode" value="' . htmlspecialchars((string) $order->getParcelPointCode(), ENT_QUOTES, 'UTF-8') . '">
+                                    <input type="hidden" name="parcelPointName" value="' . htmlspecialchars((string) $order->getParcelPointName(), ENT_QUOTES, 'UTF-8') . '">
+                                    <input type="hidden" name="action" value="changeParcelPoint">
+                                </form>' : '') . '
+                            </div>' : '') . '
                             ' . ($shipment !== null ? '<p><strong>Furgonetka:</strong> ' . ($shipment->isPending()
             ? 'gabaryt ' . htmlspecialchars((string) $shipment->getSize(), ENT_QUOTES, 'UTF-8') . ', jeszcze nie wysłano'
             : ($shipment->isSent()
@@ -51,34 +59,42 @@ $payload = ' <div class="order-details">' . $shippingReportHtml . '
                                     ' . ($translations['payment_status'][$paymentStatus] ?? $order->getPaymentStatus()) . '
                                 </span>
                             </p>
-                    <form action="" method="POST">
-                        <p>
-                        <strong>Rabat: </strong><input type="number" step="1.00" name="discount" placeholder="Kwota rabatu" value="' . htmlspecialchars($order->getDiscount()) . '" class="discount-input">
-                        <strong>Zaliczka: </strong><input type="number" step="1.00" name="deposit" placeholder="Kwota zaliczki" value="' . htmlspecialchars($order->getDeposit()) . '" class="deposit-input">
-                        <input type="hidden" name="fullPrice" value="' . htmlspecialchars($order->getFullPrice()) . '">
-                        <button name="action" value="updateAmounts" class="btn">Aktualizuj kwoty</button>
-                        </p>
+                    <form action="" method="POST" class="order-admin-form">
+                        <div class="order-form-row">
+                            <label class="order-form-field">Rabat
+                                <input type="number" step="1.00" name="discount" placeholder="Kwota rabatu" value="' . htmlspecialchars($order->getDiscount()) . '" class="order-form-control discount-input">
+                            </label>
+                            <label class="order-form-field">Zaliczka
+                                <input type="number" step="1.00" name="deposit" placeholder="Kwota zaliczki" value="' . htmlspecialchars($order->getDeposit()) . '" class="order-form-control deposit-input">
+                            </label>
+                            <input type="hidden" name="fullPrice" value="' . htmlspecialchars($order->getFullPrice()) . '">
+                            <button name="action" value="updateAmounts" class="btn">Aktualizuj kwoty</button>
+                        </div>
 
-                        <select name="status" class="status-dropdown">
-                            <option value="preparation" ' . ($order->getOrderStatus() == 'preparation' ? 'selected' : '') . '>W przygotowaniu</option>
-                            <option value="packed" ' . ($order->getOrderStatus() == 'packed' ? 'selected' : '') . '>Spakowane</option>
-                            <option value="shipped" ' . ($order->getOrderStatus() == 'shipped' ? 'selected' : '') . '>Wysłane</option>
-                            <option value="delivered" ' . ($order->getOrderStatus() == 'delivered' ? 'selected' : '') . '>Dostarczone</option>
-                        </select>
-                          <select name="paymentStatus" class="paymentStatus-dropdown">
-                            <option value="paid" ' . ($order->getPaymentStatus() == 'paid' ? 'selected' : '') . '>Zapłacono</option>
-                            <option value="unpaid" ' . ($order->getPaymentStatus() == 'unpaid' ? 'selected' : '') . '>Niezapłacono</option>
-                        </select>
-                        ' . ($order->getDeliveryMethod() === 'inpost' && !$shipment?->isSent() ? '<label class="parcel-size-label">Gabaryt paczkomatu
-                            <select name="parcel_size" class="parcel-size-dropdown">' . implode('', array_map(fn ($size) => '<option value="' . htmlspecialchars($size, ENT_QUOTES, 'UTF-8') . '"' . ($size === ($shipment?->getSize() ?? $defaultParcelSize) ? ' selected' : '') . '>' . htmlspecialchars($size, ENT_QUOTES, 'UTF-8') . '</option>', $parcelSizes)) . '</select>
-                        </label>
-                        <button name="action" value="saveParcelSize" class="btn">Zapisz gabaryt</button>' : '') . '
+                        <div class="order-form-row">
+                            <select name="status" class="order-form-control status-dropdown">
+                                <option value="preparation" ' . ($order->getOrderStatus() == 'preparation' ? 'selected' : '') . '>W przygotowaniu</option>
+                                <option value="packed" ' . ($order->getOrderStatus() == 'packed' ? 'selected' : '') . '>Spakowane</option>
+                                <option value="shipped" ' . ($order->getOrderStatus() == 'shipped' ? 'selected' : '') . '>Wysłane</option>
+                                <option value="delivered" ' . ($order->getOrderStatus() == 'delivered' ? 'selected' : '') . '>Dostarczone</option>
+                            </select>
+                            <select name="paymentStatus" class="order-form-control paymentStatus-dropdown">
+                                <option value="paid" ' . ($order->getPaymentStatus() == 'paid' ? 'selected' : '') . '>Zapłacono</option>
+                                <option value="unpaid" ' . ($order->getPaymentStatus() == 'unpaid' ? 'selected' : '') . '>Niezapłacono</option>
+                            </select>
+                            <button name="action" value="changeStatus" class="btn">Zmień status</button>
+                        </div>
+                        ' . ($order->getDeliveryMethod() === 'inpost' && !$shipment?->isSent() ? '
+                        <div class="order-form-row">
+                            <label class="order-form-field">Gabaryt paczkomatu
+                                <select name="parcel_size" class="order-form-control parcel-size-dropdown">' . implode('', array_map(fn ($size) => '<option value="' . htmlspecialchars($size, ENT_QUOTES, 'UTF-8') . '"' . ($size === ($shipment?->getSize() ?? $suggestedSize) ? ' selected' : '') . '>' . htmlspecialchars($size, ENT_QUOTES, 'UTF-8') . ($size === $suggestedSize ? ' (sugerowany)' : '') . '</option>', $parcelSizes)) . '</select>
+                            </label>
+                            <button name="action" value="saveParcelSize" class="btn">Zapisz gabaryt</button>
+                            ' . ($order->getOrderStatus() === 'packed' && $order->getParcelPointCode() ? '<button name="action" value="sendShipment" class="btn">' . ($shipment && !$shipment->isPending() ? 'Ponów wysyłkę do Furgonetki' : 'Wyślij do Furgonetki') . '</button>' : '') . '
+                        </div>' : '') . '
                         <input type="hidden" name="orderId" value="' . $order->getId() . '">
-
-                        <button name="action" value="changeStatus" class="btn">Zmień status</button>
-                        ' . ($order->getDeliveryMethod() === 'inpost' && $order->getOrderStatus() === 'packed' && $order->getParcelPointCode() && !$shipment?->isSent() ? '<button name="action" value="sendShipment" class="btn">' . ($shipment ? 'Ponów wysyłkę do Furgonetki' : 'Wyślij do Furgonetki') . '</button>' : '') . '
                     </form>
-                </p>
+                    
             </div>
 
         <div class="order-products">

@@ -11,6 +11,8 @@ class ShippingManager
 {
     public const PARCEL_SIZES = ['A', 'B', 'C'];
     public const DEFAULT_SIZE = 'B';
+    public const LARGE_SIZE = 'C';
+    public const MAX_ROOTS_FOR_DEFAULT_SIZE = 2;
 
     public function __construct(
         private ShipmentRepository $shipmentRepository,
@@ -26,6 +28,23 @@ class ShippingManager
         $size = is_string($size) ? strtoupper(trim($size)) : '';
 
         return in_array($size, self::PARCEL_SIZES, true) ? $size : null;
+    }
+
+    public static function sizeForRoots(int $roots): string
+    {
+        return $roots > self::MAX_ROOTS_FOR_DEFAULT_SIZE ? self::LARGE_SIZE : self::DEFAULT_SIZE;
+    }
+
+    public function suggestedSizes(array $orderIds): array
+    {
+        $counts = $this->orderManager->getRootCounts($orderIds);
+        $sizes = [];
+
+        foreach ($orderIds as $orderId) {
+            $sizes[(int) $orderId] = self::sizeForRoots($counts[(int) $orderId] ?? 0);
+        }
+
+        return $sizes;
     }
 
     public function saveSize(int $orderId, mixed $size): void
@@ -65,6 +84,7 @@ class ShippingManager
         }
 
         $sizeOverride = self::parseSize($size);
+        $suggestedSizes = $this->suggestedSizes($orderIds);
         $labels = [];
         $labelOrders = [];
 
@@ -79,7 +99,7 @@ class ShippingManager
             }
 
             $number = $order->getOrderId() . '/' . $order->getOrderYear();
-            $size = $sizeOverride ?? $existing?->getSize() ?? self::DEFAULT_SIZE;
+            $size = $sizeOverride ?? $existing?->getSize() ?? $suggestedSizes[$orderId] ?? self::DEFAULT_SIZE;
             $result = $this->furgonetka->send($order, $customer, $size, $existing?->getFurgonetkaPackageId());
 
             if ($result['error'] !== null) {

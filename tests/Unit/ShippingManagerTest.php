@@ -82,6 +82,12 @@ class ShippingManagerTest extends TestCase
         $this->orders = new class extends OrderManager {
             public array $orders = [];
             public array $customers = [];
+            public array $roots = [];
+
+            public function getRootCounts(array $orderIds): array
+            {
+                return array_intersect_key($this->roots, array_flip(array_map('intval', $orderIds)));
+            }
 
             public function __construct()
             {
@@ -244,13 +250,18 @@ class ShippingManagerTest extends TestCase
         $this->assertSame('C', $this->repository->rows[1]->getSize());
     }
 
-    public function testDefaultSizeWithoutSavedOne(): void
+    public function testDefaultSizeDependsOnRootCount(): void
     {
         $this->addOrder(4);
+        $this->addOrder(5);
+        $this->orders->roots = [4 => 2, 5 => 3];
 
-        $this->manager()->shipOrders([4]);
+        $this->manager()->shipOrders([4, 5]);
 
         $this->assertSame('B', $this->gateway->requests[0]['size']);
+        $this->assertSame('C', $this->gateway->requests[1]['size']);
+        $this->assertSame('B', ShippingManager::sizeForRoots(0));
+        $this->assertSame('C', ShippingManager::sizeForRoots(10));
     }
 
     public function testTrackingUrlOnlyForInpost(): void

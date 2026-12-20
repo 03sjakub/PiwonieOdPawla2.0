@@ -86,6 +86,13 @@ class OrderRepository extends BaseRepository {
         return $affected > 0;
     }
 
+    public function updateParcelPoint(int $id, string $code, string $name): bool {
+        return $this->updateQuery(
+                "UPDATE orders SET parcelPointCode = ?, parcelPointName = ? WHERE id = ? AND deliveryMethod = 'inpost'",
+                [$code, $name, $id]
+            ) > 0;
+    }
+
     public function updatePaymentStatus(int $id, string $paymentStatus): bool {
         $sql = "
             UPDATE orders

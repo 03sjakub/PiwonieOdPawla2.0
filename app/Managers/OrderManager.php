@@ -41,6 +41,11 @@ class OrderManager
         return $this->orderingCustomerRepository->findByOrderId($orderId);
     }
 
+    public function getRootCounts(array $orderIds): array
+    {
+        return $this->orderItemsRepository->getRootCounts($orderIds);
+    }
+
     public function getOrder(int $id): ?Order {
         return $this->orderRepository->findOneOrderById($id);
     }
@@ -253,6 +258,11 @@ class OrderManager
             $endPrice,
             $orderId
         );
+    }
+
+    public function updateParcelPoint(int $orderId, string $code, string $name): bool
+    {
+        return $this->orderRepository->updateParcelPoint($orderId, $code, $name);
     }
 
     public function updatePaymentStatus(int $orderId, string $paymentStatus): bool {
