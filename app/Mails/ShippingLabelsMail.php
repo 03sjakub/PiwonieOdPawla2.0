@@ -12,6 +12,9 @@
                 <?php if (!empty($labelOrder['tracking'])): ?>
                     (nr przesyłki <?= htmlspecialchars((string) $labelOrder['tracking'], ENT_QUOTES, 'UTF-8') ?>)
                 <?php endif; ?>
+                <?php if (empty($labelOrder['label'])): ?>
+                    – etykieta nie była jeszcze gotowa, pobierz ją z panelu Furgonetki
+                <?php endif; ?>
             </li>
         <?php endforeach; ?>
     </ul>

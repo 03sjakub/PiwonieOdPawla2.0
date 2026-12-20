@@ -4,13 +4,8 @@ namespace App\Managers;
 
 use App\Core\LanguageManager;
 use App\Entities\Order;
-use App\Entities\OrderingCustomer;
 use App\Entities\Shipment;
 use App\Repositories\ShipmentRepository;
-use App\Shipping\ShipmentException;
-use App\Shipping\ShipmentGateway;
-use App\Shipping\ShipmentRequestData;
-use App\Shipping\ShipmentResult;
 
 class ShippingManager
 {
@@ -19,7 +14,7 @@ class ShippingManager
 
     public function __construct(
         private ShipmentRepository $shipmentRepository,
-        private ShipmentGateway $gateway,
+        private FurgonetkaManager $furgonetka,
         private OrderManager $orderManager,
         private MailManager $mailManager,
         private LanguageManager $languageManager,
@@ -53,7 +48,7 @@ class ShippingManager
 
     public function shipOrders(array $orderIds, mixed $size): array
     {
-        $report = ['sent' => [], 'failed' => [], 'skipped' => 0, 'configured' => $this->gateway->isConfigured()];
+        $report = ['sent' => [], 'failed' => [], 'skipped' => 0, 'configured' => $this->furgonetka->isConfigured()];
 
         if (!$report['configured']) {
             return $report;
@@ -66,34 +61,29 @@ class ShippingManager
         foreach (array_unique(array_map('intval', $orderIds)) as $orderId) {
             $order = $this->orderManager->getOrder($orderId);
             $customer = $order ? $this->orderManager->getOrderingCustomer($orderId) : null;
+            $existing = $this->shipmentRepository->findByOrderId($orderId);
 
-            if (!$order || !$customer || !$this->canShip($order, $this->shipmentRepository->findByOrderId($orderId))) {
+            if (!$order || !$customer || !$this->canShip($order, $existing)) {
                 $report['skipped']++;
                 continue;
             }
 
             $number = $order->getOrderId() . '/' . $order->getOrderYear();
+            $result = $this->furgonetka->send($order, $customer, $size, $existing?->getFurgonetkaPackageId());
 
-            try {
-                $result = $this->gateway->send($this->buildRequest($order, $customer, $size));
-            } catch (ShipmentException $e) {
-                $this->shipmentRepository->save(Shipment::failed($orderId, 'inpost', $size, $e->getMessage()));
-                $report['failed'][$number] = $e->getMessage();
-                continue;
-            } catch (\Throwable $e) {
-                error_log('Furgonetka: ' . $e->getMessage());
-                $this->shipmentRepository->save(Shipment::failed($orderId, 'inpost', $size, 'Nieoczekiwany błąd połączenia z Furgonetką.'));
-                $report['failed'][$number] = 'Nieoczekiwany błąd połączenia z Furgonetką.';
+            if ($result['error'] !== null) {
+                $this->shipmentRepository->save(Shipment::failed($orderId, 'inpost', $size, $result['error'], $result['packageId']));
+                $report['failed'][$number] = $result['error'];
                 continue;
             }
 
             $this->shipmentRepository->save(
-                Shipment::sent($orderId, 'inpost', $size, $result->packageId, $result->trackingNumber)
+                Shipment::sent($orderId, 'inpost', $size, (string) $result['packageId'], $result['trackingNumber'])
             );
 
-            $report['sent'][$number] = $result->trackingNumber;
+            $report['sent'][$number] = $result['trackingNumber'];
 
-            $labelPath = $this->storeLabel($result, $number);
+            $labelPath = $this->storeLabel($result['label'], $number);
 
             if ($labelPath !== null) {
                 $labels[$labelPath] = 'etykieta-' . str_replace('/', '-', $number) . '.pdf';
@@ -104,7 +94,8 @@ class ShippingManager
                 'receiver' => trim($customer->getName() . ' ' . $customer->getSurname()),
                 'point' => $order->getParcelPointCode(),
                 'size' => $size,
-                'tracking' => $result->trackingNumber,
+                'tracking' => $result['trackingNumber'],
+                'label' => $labelPath !== null,
             ];
         }
 
@@ -115,39 +106,15 @@ class ShippingManager
         return $report;
     }
 
-    public function buildRequest(Order $order, OrderingCustomer $customer, string $size): ShipmentRequestData
+    private function storeLabel(?string $label, string $number): ?string
     {
-        return new ShipmentRequestData(
-            reference: $order->getOrderId() . '/' . $order->getOrderYear(),
-            carrier: 'inpost',
-            size: self::normalizeSize($size),
-            receiverName: trim($customer->getName() . ' ' . $customer->getSurname()),
-            receiverEmail: $customer->getEmail(),
-            receiverPhone: self::nationalPhone($customer->getPhoneNumber()),
-            parcelPointCode: (string) $order->getParcelPointCode(),
-        );
-    }
-
-    public static function nationalPhone(string $phone): string
-    {
-        $digits = preg_replace('/\D+/', '', $phone) ?? '';
-
-        if (strlen($digits) === 11 && str_starts_with($digits, '48')) {
-            return substr($digits, 2);
-        }
-
-        return $digits;
-    }
-
-    private function storeLabel(ShipmentResult $result, string $number): ?string
-    {
-        if ($result->labelPdf === null || $result->labelPdf === '') {
+        if ($label === null || $label === '') {
             return null;
         }
 
         $path = tempnam(sys_get_temp_dir(), 'label_');
 
-        if ($path === false || file_put_contents($path, $result->labelPdf) === false) {
+        if ($path === false || file_put_contents($path, $label) === false) {
             error_log('Furgonetka: nie zapisano etykiety ' . $number);
             return null;
         }

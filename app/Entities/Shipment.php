@@ -58,13 +58,14 @@ class Shipment extends BaseEntity
         ]);
     }
 
-    public static function failed(int $orderId, string $carrier, string $size, string $error): self
+    public static function failed(int $orderId, string $carrier, string $size, string $error, ?string $packageId = null): self
     {
         return new self([
             'orderId' => $orderId,
             'carrier' => $carrier,
             'size' => $size,
             'status' => self::STATUS_ERROR,
+            'furgonetkaPackageId' => $packageId,
             'error' => mb_substr($error, 0, 255),
         ]);
     }

@@ -259,6 +259,9 @@ class AdminController extends BaseController
                     <p><strong>Łączna cena:</strong>
                         <?= htmlspecialchars(number_format($order->getTotalPrice(), 2, '.', '')) ?> <?= htmlspecialchars($order->getCurrency()) ?>
                     </p>
+                    <p><strong>Dostawa:</strong>
+                        <?= htmlspecialchars($this->getHistoryTranslation((string) $order->getDeliveryMethod())) ?>
+                    </p>
                     <p><strong>Metoda płatności:</strong>
                         <?= htmlspecialchars($this->getHistoryTranslation($paymentMethod)) ?>
                     </p>
@@ -319,6 +322,7 @@ class AdminController extends BaseController
 
     private function showOrderDetailsOwner(): void{
         $this->page->assets()->loadCss("Public/css/orderDetails.css");
+        $this->page->assets()->loadJs("Public/js/orderDetailsOwner.js");
 
         $orderId = $this->getOrderId();
 

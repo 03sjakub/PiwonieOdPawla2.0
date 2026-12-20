@@ -6,14 +6,11 @@ use App\Core\LanguageManager;
 use App\Entities\Order;
 use App\Entities\OrderingCustomer;
 use App\Entities\Shipment;
+use App\Managers\FurgonetkaManager;
 use App\Managers\MailManager;
 use App\Managers\OrderManager;
 use App\Managers\ShippingManager;
 use App\Repositories\ShipmentRepository;
-use App\Shipping\ShipmentException;
-use App\Shipping\ShipmentGateway;
-use App\Shipping\ShipmentRequestData;
-use App\Shipping\ShipmentResult;
 use PHPUnit\Framework\TestCase;
 
 class ShippingManagerTest extends TestCase
@@ -50,7 +47,7 @@ class ShippingManagerTest extends TestCase
             }
         };
 
-        $this->gateway = new class implements ShipmentGateway {
+        $this->gateway = new class extends FurgonetkaManager {
             public bool $configured = true;
             public array $requests = [];
             public array $failFor = [];
@@ -60,15 +57,16 @@ class ShippingManagerTest extends TestCase
                 return $this->configured;
             }
 
-            public function send(ShipmentRequestData $request): ShipmentResult
+            public function send(Order $order, OrderingCustomer $customer, string $size, ?string $previousPackageId): array
             {
-                $this->requests[] = $request;
+                $reference = $order->getOrderId() . '/' . $order->getOrderYear();
+                $this->requests[] = ['reference' => $reference, 'size' => $size, 'point' => $order->getParcelPointCode(), 'previous' => $previousPackageId];
 
-                if (in_array($request->reference, $this->failFor, true)) {
-                    throw new ShipmentException('Brak paczkomatu');
+                if (in_array($reference, $this->failFor, true)) {
+                    return ['packageId' => 'pkg-' . $reference, 'trackingNumber' => null, 'label' => null, 'error' => 'Brak paczkomatu'];
                 }
 
-                return new ShipmentResult('pkg-' . $request->reference, '6800' . count($this->requests), '%PDF-label');
+                return ['packageId' => 'pkg-' . $reference, 'trackingNumber' => '6800' . count($this->requests), 'label' => '%PDF-label', 'error' => null];
             }
         };
 
@@ -147,8 +145,8 @@ class ShippingManagerTest extends TestCase
         $this->assertCount(2, $report['sent']);
         $this->assertSame('C', $this->repository->rows[1]->getSize());
         $this->assertTrue($this->repository->rows[2]->isSent());
-        $this->assertSame('KRA01M', $this->gateway->requests[0]->parcelPointCode);
-        $this->assertSame('600100200', $this->gateway->requests[0]->receiverPhone);
+        $this->assertSame('KRA01M', $this->gateway->requests[0]['point']);
+        $this->assertSame('C', $this->gateway->requests[0]['size']);
         $this->assertCount(1, $this->mail->sent);
         $this->assertSame('owner@example.test', $this->mail->sent[0]['customerEmail']);
         $this->assertSame('%PDF-label', $this->mail->sent[0]['files']['etykieta-1-27.pdf']);
@@ -184,6 +182,13 @@ class ShippingManagerTest extends TestCase
 
         $this->assertCount(1, $report['sent']);
         $this->assertTrue($this->repository->rows[5]->isSent());
+        $this->assertSame('pkg-5/27', $this->gateway->requests[1]['previous']);
+    }
+
+    public function testPhoneIsSentWithoutPolishPrefix(): void
+    {
+        $this->assertSame('600100200', FurgonetkaManager::nationalPhone('+48 600-100-200'));
+        $this->assertSame('600100200', FurgonetkaManager::nationalPhone('600 100 200'));
     }
 
     public function testDoesNothingWhenGatewayIsNotConfigured(): void
