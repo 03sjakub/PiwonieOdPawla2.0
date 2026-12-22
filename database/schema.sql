@@ -134,6 +134,15 @@ CREATE TABLE `shipments` (
 
 
 
+CREATE TABLE `homecontent` (
+                               `name` varchar(30) NOT NULL,
+                               `content` text NOT NULL,
+                               `updatedAt` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+                               PRIMARY KEY (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+
+
 CREATE TABLE `storage` (
                            `peonyId` int(11) NOT NULL,
                            `peonyName` varchar(40) NOT NULL,

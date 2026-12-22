@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Core\BaseController;
 use App\Managers\AdminPanelManager;
+use App\Managers\HomeContentManager;
 use App\Managers\MailPreviewManager;
 use App\Managers\StorageManager;
 
@@ -11,19 +12,22 @@ class AdminPanelController extends BaseController
 {
     private AdminPanelManager $adminPanelManager;
     private MailPreviewManager $mailPreviewManager;
+    private HomeContentManager $homeContentManager;
 
     public function __construct(
         \App\Core\Page            $page,
         \App\Core\LanguageManager $langManager,
         \App\Core\CurrencyManager $currencyManager,
         AdminPanelManager $adminPanelManager,
-        MailPreviewManager $mailPreviewManager
+        MailPreviewManager $mailPreviewManager,
+        HomeContentManager $homeContentManager
     )
     {
         parent::__construct($page, $langManager, $currencyManager);
 
         $this->adminPanelManager = $adminPanelManager;
         $this->mailPreviewManager = $mailPreviewManager;
+        $this->homeContentManager = $homeContentManager;
     }
 
     public function handle(string $action): void {
@@ -46,6 +50,8 @@ class AdminPanelController extends BaseController
         $this->page->assets()->loadCss('Public/css/panel.css');
         $this->page->assets()->loadJs('Public/js/panel.js');
         $this->page->assets()->loadJs('Public/js/mailPreview.js');
+        $this->page->assets()->loadJs('Public/js/imageResize.js');
+        $this->page->assets()->loadJs('Public/js/homeContent.js');
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             $this->handleRequest();
@@ -55,7 +61,12 @@ class AdminPanelController extends BaseController
 
         $mailLabels = $this->mailPreviewManager->getLabels();
 
-        $this->render('Pages/Admin/panel.php', compact('orderYears', 'mailLabels'));
+        $homeSlides = $this->homeContentManager->getSlides();
+        $homeSections = $this->homeContentManager->getEditableSections();
+        $homeMessage = $_SESSION['app']['homeMessage'] ?? null;
+        unset($_SESSION['app']['homeMessage']);
+
+        $this->render('Pages/Admin/panel.php', compact('orderYears', 'mailLabels', 'homeSlides', 'homeSections', 'homeMessage'));
     }
 
 
@@ -79,7 +90,40 @@ class AdminPanelController extends BaseController
             case 'PrintCashOnDelivery':
                 $this->adminPanelManager->printOrders('cash_on_delivery',  $this->getTranslations());
                 break;
+
+            case 'SaveHomeSlides':
+                $this->saveHome(fn() => $this->homeContentManager->saveSlides(
+                    (array) ($_POST['slides'] ?? []),
+                    (array) ($_POST['removeSlides'] ?? []),
+                    $_FILES['newSlides'] ?? []
+                ));
+                break;
+
+            case 'SaveHomeSection':
+                $this->saveHome(fn() => $this->homeContentManager->saveSection(
+                    post_string('section'),
+                    (array) ($_POST['texts'] ?? []),
+                    $_FILES['sectionImage'] ?? []
+                ));
+                break;
         }
+    }
+
+    private function saveHome(callable $save): void
+    {
+        try {
+            $save();
+            $message = ['success' => true, 'text' => 'Zapisano zmiany na stronie głównej.'];
+        } catch (\DomainException $e) {
+            $message = ['success' => false, 'text' => $e->getMessage()];
+        } catch (\Throwable $e) {
+            error_log('Home content: ' . $e->getMessage());
+            $message = ['success' => false, 'text' => 'Nie udało się zapisać zmian. Zdjęcia muszą być w formacie JPG, PNG lub WebP.'];
+        }
+
+        $_SESSION['app']['homeMessage'] = $message;
+
+        redirect('panel#glowna');
     }
 
     private function previewMail(): void

@@ -1,11 +1,10 @@
 <?php
-function wyswietl_slide($translations) {
-    $slajdy = [
-        ["src" => "Public/img/slider/slide1.jpg", "alt" => $translations['home']['slide1_alt']],
-        ["src" => "Public/img/slider/slide2.jpg", "alt" => $translations['home']['slide2_alt']],
-        ["src" => "Public/img/slider/slide3.jpg", "alt" => $translations['home']['slide3_alt']],
-        ["src" => "Public/img/slider/slide4.jpg", "alt" => $translations['home']['slide4_alt']]
-    ];
+function wyswietl_slide($slides, $translations) {
+    $slajdy = [];
+
+    foreach ($slides as $i => $slide) {
+        $slajdy[] = ["src" => $slide, "alt" => $translations['home']['slide' . ($i + 1) . '_alt'] ?? $translations['home']['slide1_alt']];
+    }
 
     $output = '<div class="slideshow-container">';
     foreach ($slajdy as $index => $slajd) {
@@ -48,40 +47,29 @@ function wyswietl_sekcje($id, $obraz, $alt, $tytul, $podtytul, $nr, $opis, $przy
     </div>";
 }
 
-$payload = wyswietl_slide($translations);
-$payload .= wyswietl_sekcje(
-    'kwiaty',
-    'Public/img/home/roots.jpg',
-    $translations['roots']['title'],
-    $translations['roots']['title'],
-    $translations['roots']['subtitle'],
-    '1',
-    $translations['roots']['description'],
-    'button1',
-    $translations
-);
-$payload .= wyswietl_sekcje(
-    'korzenie',
-    'Public/img/home/cut_flowers.jpg',
-    $translations['flowers']['title'],
-    $translations['flowers']['title'],
-    $translations['flowers']['subtitle'],
-    '2',
-    $translations['flowers']['description'],
-    'button2',
-    $translations,
-    true
-);
-$payload .= wyswietl_sekcje(
-    'plantpassport',
-    'Public/img/home/plant-passport.png',
-    $translations['plant']['title'],
-    $translations['plant']['title'],
-    $translations['plant']['subtitle'],
-    '3',
-    $translations['plant']['description'],
-    'button2',
-    $translations
-);
+$e = fn(string $text) => htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
+
+$payload = wyswietl_slide($slides, $translations);
+
+foreach ([
+             'roots' => ['kwiaty', '1', 'button1', false],
+             'flowers' => ['korzenie', '2', 'button2', true],
+             'plant' => ['plantpassport', '3', 'button2', false],
+         ] as $key => [$id, $nr, $przycisk_klasa, $odwrocony]) {
+    $section = $sections[$key];
+
+    $payload .= wyswietl_sekcje(
+        $id,
+        $e($section['image']),
+        $e($section['title']),
+        $e($section['title']),
+        $e($section['subtitle']),
+        $nr,
+        nl2br($e($section['description'])),
+        $przycisk_klasa,
+        $translations,
+        $odwrocony
+    );
+}
 
 echo $payload;

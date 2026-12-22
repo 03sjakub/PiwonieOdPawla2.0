@@ -93,6 +93,8 @@
         <div id="glowna" class="page" style="display:none;">
             <div class="card">
                 <h1>Główna</h1>
+
+                <?php include __DIR__ . '/homeContent.php'; ?>
             </div>
         </div>
 

@@ -7,6 +7,7 @@ use App\Core\OrderPricing;
 use App\Core\ShoppingCartManager;
 use App\Helpers\Csrf;
 use App\Managers\CountryManager;
+use App\Managers\HomeContentManager;
 use App\Managers\MailDataManager;
 use App\Managers\MailManager;
 use App\Managers\OrderManager;
@@ -26,6 +27,7 @@ class MainController extends BaseController
     private ShoppingCartManager $shoppingCartManager;
     private OrderPricing $orderPricing;
     private RateLimiter $rateLimiter;
+    private HomeContentManager $homeContentManager;
 
     public function __construct(
         \App\Core\Page $page,
@@ -39,7 +41,8 @@ class MainController extends BaseController
         CountryManager $countryManager,
         ShoppingCartManager $shoppingCartManager,
         OrderPricing $orderPricing,
-        RateLimiter $rateLimiter
+        RateLimiter $rateLimiter,
+        HomeContentManager $homeContentManager
     ) {
         parent::__construct($page, $langManager, $currencyManager);
 
@@ -53,6 +56,7 @@ class MainController extends BaseController
         $this->mailDataManager = $mailDataManager;
         $this->countryManager = $countryManager;
         $this->rateLimiter = $rateLimiter;
+        $this->homeContentManager = $homeContentManager;
     }
 
     public function handle(string $action, array $params): void
@@ -110,7 +114,10 @@ class MainController extends BaseController
         $this->page->setTitleKey('home.title');
         $this->page->setDescriptionKey('meta.home');
 
-        $this->render("Pages/Main/home.php");
+        $slides = $this->homeContentManager->getSlides();
+        $sections = $this->homeContentManager->getSections($this->langManager->getLanguage());
+
+        $this->render("Pages/Main/home.php", compact('slides', 'sections'));
     }
 
     private function showOrderPage(): void {

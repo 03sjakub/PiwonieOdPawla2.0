@@ -25,7 +25,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    async function resizeFile(file) {
+    async function resizeFile(file, maxSize) {
         if (!EXTENSIONS[file.type]) {
             return file;
         }
@@ -35,7 +35,7 @@ document.addEventListener("DOMContentLoaded", function () {
         try {
             const width = loaded.image.naturalWidth;
             const height = loaded.image.naturalHeight;
-            const scale = Math.min(MAX_SIZE / width, MAX_SIZE / height, 1);
+            const scale = Math.min(maxSize / width, maxSize / height, 1);
 
             if (scale === 1) {
                 return file;
@@ -74,7 +74,7 @@ document.addEventListener("DOMContentLoaded", function () {
         return (bytes / 1048576).toFixed(1).replace(".", ",") + " MB";
     }
 
-    document.querySelectorAll("#dodajProduktForm, #edytujProduktForm").forEach(function (form) {
+    document.querySelectorAll("#dodajProduktForm, #edytujProduktForm, form[data-resize-images]").forEach(function (form) {
         const submitButton = form.querySelector('[type="submit"]');
         let active = 0;
 
@@ -83,6 +83,7 @@ document.addEventListener("DOMContentLoaded", function () {
             status.setAttribute("role", "status");
             input.after(status);
 
+            const maxSize = Number(input.dataset.maxSize) || MAX_SIZE;
             let run = 0;
 
             input.addEventListener("change", async function () {
@@ -105,7 +106,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         status.textContent = "Zmniejszanie zdjęć: " + (results.length + 1) + " z " + originals.length + "…";
 
                         try {
-                            results.push(await resizeFile(file));
+                            results.push(await resizeFile(file, maxSize));
                         } catch (error) {
                             results.push(file);
                             failed.push(file.name);
@@ -124,7 +125,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
                     status.textContent = failed.length
                         ? "Nie udało się zmniejszyć: " + failed.join(", ") + ". Zostanie wysłany oryginał."
-                        : "Gotowe do wysłania: " + formatSize(originals) + " → " + formatSize(results);
+                        : "Gotowe do wysłania (" + results.length + "): " + formatSize(originals) + " → " + formatSize(results);
                 } finally {
                     active--;
                     submitButton.disabled = active > 0;

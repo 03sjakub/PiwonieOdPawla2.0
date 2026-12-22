@@ -6,6 +6,8 @@ use finfo;
 
 class FileService
 {
+    private const PAGE_IMAGE_PREFIX = 'upload';
+
     public function __construct(
         private ImageService $imageService
     ) {}
@@ -25,7 +27,6 @@ class FileService
         $images = [];
 
         try {
-            // MAIN IMAGE
             if (isset($files['mainImage']) && is_uploaded_file($files['mainImage']['tmp_name'])) {
 
                 $mainFile = $this->storeImage(
@@ -46,7 +47,6 @@ class FileService
                 );
             }
 
-            // GALLERY IMAGES
             if (!empty($files['galleryImages']['tmp_name'][0])) {
 
                 foreach ($files['galleryImages']['tmp_name'] as $i => $tmp) {
@@ -101,7 +101,19 @@ class FileService
         }
     }
 
-    private function storeImage(array $file, string $dir, ?string $prefix = null, ?string $slug = null): string
+    public function storePageImage(array $file, string $dir, int $maxSize): string
+    {
+        return $dir . "/" . $this->storeImage($file, $dir, null, self::PAGE_IMAGE_PREFIX, $maxSize);
+    }
+
+    public function deletePageImage(string $path): void
+    {
+        if (preg_match('~\APublic/img/(slider|home)/' . self::PAGE_IMAGE_PREFIX . '_[0-9a-f]{24}\.(jpg|png|webp)\z~', $path) === 1) {
+            $this->safeDelete($path);
+        }
+    }
+
+    private function storeImage(array $file, string $dir, ?string $prefix = null, ?string $slug = null, int $maxSize = ImageService::MAX_PHOTO_SIZE): string
     {
         $this->validateImage($file['tmp_name']);
 
@@ -122,7 +134,7 @@ class FileService
         }
 
         try {
-            $this->imageService->limitSize($path);
+            $this->imageService->limitSize($path, $maxSize);
         } catch (\Throwable $e) {
             $this->safeDelete($path);
             throw $e;
