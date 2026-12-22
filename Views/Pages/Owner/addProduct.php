@@ -46,12 +46,12 @@ $payload .= '
 
     <div class="form-group">
         <label for="mainImage">Zdjęcie główne:</label>
-        <input type="file" id="mainImage" name="mainImage" required>
+        <input type="file" id="mainImage" name="mainImage" accept="image/jpeg,image/png,image/webp" required>
     </div>
 
     <div class="form-group">
         <label for="galleryImages">Galeria (wiele zdjęć):</label>
-        <input type="file" id="galleryImages" name="galleryImages[]" multiple>
+         <input type="file" id="galleryImages" name="galleryImages[]" accept="image/jpeg,image/png,image/webp" multiple>
     </div>
 
     <div class="form-group">

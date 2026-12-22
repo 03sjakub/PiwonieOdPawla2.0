@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Validator\ImageService;
+use App\Services\ImageService;
 use PHPUnit\Framework\TestCase;
 
 class ImageServiceTest extends TestCase

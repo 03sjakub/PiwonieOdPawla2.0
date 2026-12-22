@@ -6,6 +6,7 @@ use App\Entities\Client;
 use App\Entities\DiggingEntry;
 use App\Entities\LoggedClients;
 use App\Entities\Order;
+use App\Entities\Shipment;
 use App\Entities\OrderingCustomer;
 use App\Entities\OrderItems;
 use App\Entities\Storage;
@@ -50,6 +51,7 @@ class EntitySchemaTest extends TestCase
             'diggingentries' => [DiggingEntry::class, 'diggingentries'],
             'loggedclients' => [LoggedClients::class, 'loggedclients'],
             'orders' => [Order::class, 'orders'],
+            'shipments' => [Shipment::class, 'shipments'],
             'orderitems' => [OrderItems::class, 'orderitems'],
             'orderingcustomers' => [OrderingCustomer::class, 'orderingcustomers'],
             'storage' => [Storage::class, 'storage'],

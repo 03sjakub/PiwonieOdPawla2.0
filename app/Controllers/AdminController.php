@@ -367,12 +367,13 @@ class AdminController extends BaseController
         $orderId = $this->getOrderId();
 
         $customer = $this->orderingCustomerManager->getOrderingCustomerByOrderId($orderId);
-        $customer->setOrderId($orderId);
 
         if ($customer === null) {
             http_response_code(404);
             die("Nie znaleziono zamówienia.");
         }
+
+        $customer->setOrderId($orderId);
 
         if (isset($_POST['zapiszDane'])) {
             $customer->setName($_POST['name']);
@@ -676,6 +677,7 @@ class AdminController extends BaseController
         $this->page->assets()->loadCss('Public/vendor/quill/quill.snow.css');
         $this->page->assets()->loadJs('Public/vendor/quill/quill.js');
         $this->page->assets()->loadCss("Public/css/addProduct.css");
+        $this->page->assets()->loadJs("Public/js/imageResize.js");
         $this->page->assets()->loadJs("Public/js/addProduct.js");
 
 
@@ -714,6 +716,7 @@ class AdminController extends BaseController
         $this->page->assets()->loadCss('Public/vendor/quill/quill.snow.css');
         $this->page->assets()->loadJs('Public/vendor/quill/quill.js');
         $this->page->assets()->loadCss("Public/css/editProduct.css");
+        $this->page->assets()->loadJs("Public/js/imageResize.js");
         $this->page->assets()->loadJs("Public/js/editProduct.js");
 
 

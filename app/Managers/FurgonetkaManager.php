@@ -128,14 +128,23 @@ class FurgonetkaManager
                     }
                 }
 
-                $toOrder[$orderId] = $client->createPackage($this->buildRequest($serviceId, $item['order'], $item['customer'], $item['size']));
-
-                if ($onCreated !== null) {
-                    $onCreated($orderId, (string) $toOrder[$orderId]->id);
-                }
+                $package = $client->createPackage($this->buildRequest($serviceId, $item['order'], $item['customer'], $item['size']));
             } catch (\Throwable $e) {
                 $results[$orderId] = $this->failure(null, $this->describe($e));
+                continue;
             }
+
+            try {
+                if ($onCreated !== null) {
+                    $onCreated($orderId, (string) $package->id);
+                }
+            } catch (\Throwable $e) {
+                error_log('Furgonetka: nie zapisano przesyłki ' . $package->id . ': ' . $e->getMessage());
+                $results[$orderId] = $this->failure(null, $this->discardUnsaved($client, $package));
+                continue;
+            }
+
+            $toOrder[$orderId] = $package;
         }
 
         foreach (array_chunk($toOrder, self::ORDER_CHUNK, true) as $chunk) {
@@ -279,6 +288,17 @@ class FurgonetkaManager
         }
 
         return null;
+    }
+
+    private function discardUnsaved(FurgonetkaApiClient $client, Package $package): string
+    {
+        try {
+            $client->deletePackage($package);
+
+            return 'Nie udało się zapisać przesyłki w bazie sklepu, więc została usunięta z Furgonetki. Sprawdź, czy wykonano migracje bazy, i ponów wysyłkę.';
+        } catch (FurgonetkaApiException) {
+            return 'Nie udało się zapisać przesyłki ' . $package->id . ' w bazie sklepu ani usunąć jej z Furgonetki. Usuń ją ręcznie z koszyka Furgonetki przed ponowieniem.';
+        }
     }
 
     private static function uuid(): string

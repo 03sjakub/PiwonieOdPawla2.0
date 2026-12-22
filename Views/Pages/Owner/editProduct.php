@@ -150,6 +150,7 @@ $payload .= '
                 type="file"
                 id="galleryImages"
                 name="galleryImages[]"
+                accept="image/jpeg,image/png,image/webp"
                 multiple
             >
         </div>

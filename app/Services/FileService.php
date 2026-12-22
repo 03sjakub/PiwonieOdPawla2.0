@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Validator\ImageService;
 use finfo;
 
 class FileService

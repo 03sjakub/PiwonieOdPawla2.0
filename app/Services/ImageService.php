@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Validator;
+namespace App\Services;
 
 class ImageService
 {
