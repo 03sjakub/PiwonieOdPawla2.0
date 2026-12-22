@@ -119,6 +119,28 @@
         <div id="email" class="page" style="display:none;">
             <div class="card">
                 <h1>Emaile podgląd</h1>
+
+                <div class="mail-preview-controls">
+                    <div class="form-group">
+                        <label for="mailTemplate">Szablon</label>
+                        <select id="mailTemplate">
+                            <?php foreach ($mailLabels as $key => $label): ?>
+                                <option value="<?= htmlspecialchars($key, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="mailLang">Język</label>
+                        <select id="mailLang">
+                            <option value="pl">Polski</option>
+                            <option value="en">Angielski</option>
+                        </select>
+                    </div>
+                </div>
+
+                <p class="mail-preview-subject" id="mailSubject" role="status"></p>
+
+                <iframe class="mail-preview-frame" id="mailFrame" title="Podgląd maila" sandbox></iframe>
             </div>
         </div>
 

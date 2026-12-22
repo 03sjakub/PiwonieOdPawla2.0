@@ -421,7 +421,7 @@ return [
 
     'paymentStatusMail' => [
         'hi' => 'Dzień dobry,',
-        'heading' => 'Twoje płatność wpłynęła na moje konto!',
+        'heading' => 'Twoja płatność wpłynęła na moje konto!',
         'firstSentence' => 'Uprzejmie informuję, że płatność została zaksięgowana i wartość zaliczki w zamówieniu została zaktualizowana!',
         'paymentConfirmation' => 'Potwierdzenie wpłynięcia płatności!',
         'attachment' => 'W załączniku jest podsumowanie Twojego zamówienia!'

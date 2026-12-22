@@ -75,6 +75,7 @@ class Router
             // ADMIN PANEL
             'panel' => \App\Controllers\AdminPanelController::class,
             'filterCash' => \App\Controllers\AdminPanelController::class,
+            'podgladMaila' => \App\Controllers\AdminPanelController::class,
         ];
     }
 

@@ -4,22 +4,26 @@ namespace App\Controllers;
 
 use App\Core\BaseController;
 use App\Managers\AdminPanelManager;
+use App\Managers\MailPreviewManager;
 use App\Managers\StorageManager;
 
 class AdminPanelController extends BaseController
 {
     private AdminPanelManager $adminPanelManager;
+    private MailPreviewManager $mailPreviewManager;
 
     public function __construct(
         \App\Core\Page            $page,
         \App\Core\LanguageManager $langManager,
         \App\Core\CurrencyManager $currencyManager,
-        AdminPanelManager $adminPanelManager
+        AdminPanelManager $adminPanelManager,
+        MailPreviewManager $mailPreviewManager
     )
     {
         parent::__construct($page, $langManager, $currencyManager);
 
         $this->adminPanelManager = $adminPanelManager;
+        $this->mailPreviewManager = $mailPreviewManager;
     }
 
     public function handle(string $action): void {
@@ -32,12 +36,16 @@ class AdminPanelController extends BaseController
             case 'filterCash':
                 $this->filterCash();
                 break;
+            case 'podgladMaila':
+                $this->previewMail();
+                break;
         }
     }
 
     private function panel(): void {
         $this->page->assets()->loadCss('Public/css/panel.css');
         $this->page->assets()->loadJs('Public/js/panel.js');
+        $this->page->assets()->loadJs('Public/js/mailPreview.js');
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             $this->handleRequest();
@@ -45,7 +53,9 @@ class AdminPanelController extends BaseController
 
         $orderYears = $this->adminPanelManager->getOrderYears();
 
-        $this->render('Pages/Admin/panel.php', compact('orderYears'));
+        $mailLabels = $this->mailPreviewManager->getLabels();
+
+        $this->render('Pages/Admin/panel.php', compact('orderYears', 'mailLabels'));
     }
 
 
@@ -70,6 +80,22 @@ class AdminPanelController extends BaseController
                 $this->adminPanelManager->printOrders('cash_on_delivery',  $this->getTranslations());
                 break;
         }
+    }
+
+    private function previewMail(): void
+    {
+        $template = is_string($_GET['template'] ?? null) ? $_GET['template'] : '';
+        $lang = is_string($_GET['lang'] ?? null) ? $_GET['lang'] : 'pl';
+
+        $preview = $this->mailPreviewManager->preview($template, $lang);
+
+        if ($preview === null) {
+            http_response_code(404);
+        }
+
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($preview, JSON_UNESCAPED_UNICODE);
+        exit;
     }
 
     private function filterCash(): void

@@ -945,7 +945,7 @@ class AdminController extends BaseController
                 $this->shippingReport = $this->shippingManager->shipOrders([$orderId]);
                 break;
             case 'SendPaymentStatus':
-                $this->sendOrderMail('PaymentStatusMail', 'statusMail.heading', $orderId, $order, $orderingCustomer);
+                $this->sendOrderMail('PaymentStatusMail', 'paymentStatusMail.heading', $orderId, $order, $orderingCustomer);
                 break;
         }
     }
