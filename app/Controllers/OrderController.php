@@ -134,13 +134,15 @@ class OrderController extends BaseController
             $login = post_string('login');
             $password = post_string('password');
 
-            $client = $this->clientManager->login($login, $password);
+            $client = $this->clientManager->login($login, $password, $this->getTranslations());
             $error = SessionHelper::getLoginError();
 
             if ($error === 'invalid') {
                 $this->page->assets()->addJsInline('window.wrongLogin = true;');
             }  elseif ($error === 'blocked') {
                 $this->page->assets()->addJsInline('window.tooManyAttempts = true;');
+            }  elseif ($error === 'accountBlocked') {
+                $this->page->assets()->addJsInline('window.accountBlocked = true;');
             }
 
             if ($client) {

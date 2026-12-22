@@ -477,6 +477,21 @@ return [
         'team' => 'Zespół Piwonie Od Pawła',
     ],
 
+    'loginUnlockMail' => [
+        'title' => 'Odblokowanie logowania',
+        'heading' => 'Odblokuj logowanie do konta',
+        'hello' => 'Witaj,',
+        's1' => 'Ktoś wielokrotnie próbował zalogować się na Twoje konto błędnym hasłem, więc logowanie zostało tymczasowo zablokowane. Przed chwilą podano poprawne hasło. Jeśli to Ty, kliknij link poniżej, aby zalogować się od razu:',
+        's2' => 'Link działa jednorazowo przez 30 minut. Jeśli to nie Ty, zignoruj tę wiadomość i rozważ zmianę hasła.',
+        's3p1' => 'Pozdrawiamy,',
+        's3p2' => 'Zespół Piwonie Od Pawła'
+    ],
+    'loginUnlock' => [
+        'title' => 'Odblokowanie logowania',
+        'text' => 'Kliknij przycisk, aby zalogować się na swoje konto. To urządzenie zostanie zapamiętane jako zaufane.',
+        'button' => 'Zaloguj się'
+    ],
+
     'resetPasswordMail' => [
         'title' => 'Resetowanie hasła',
         'heading' => 'Prośba o zresetowanie hasła',

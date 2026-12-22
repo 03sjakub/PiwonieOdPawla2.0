@@ -8,6 +8,9 @@ class TrustedDevice
 {
     public const COOKIE = 'pp_device';
     public const LIFETIME_SECONDS = 2592000;
+    public const UNLOCK_SECONDS = 1800;
+    private const PURPOSE_DEVICE = 'pp_device-v1';
+    private const PURPOSE_UNLOCK = 'login-unlock-v1';
 
     private string $keyFile;
 
@@ -20,29 +23,24 @@ class TrustedDevice
     {
         $value = $_COOKIE[self::COOKIE] ?? null;
 
-        if (!is_string($value) || strlen($value) > 200) {
-            return false;
-        }
+        return is_string($value) && $this->verify($value, $client, self::PURPOSE_DEVICE) !== null;
+    }
 
-        $parts = explode('.', $value);
+    public function issueUnlockToken(Client $client): ?string
+    {
+        return $this->issueToken($client, self::UNLOCK_SECONDS, self::PURPOSE_UNLOCK);
+    }
 
-        if (count($parts) !== 4 || !ctype_digit($parts[0]) || !ctype_digit($parts[1]) || !ctype_xdigit($parts[2])) {
-            return false;
-        }
+    public function verifyUnlockToken(string $token, Client $client): ?string
+    {
+        return $this->verify($token, $client, self::PURPOSE_UNLOCK);
+    }
 
-        [$clientId, $expires, $nonce, $signature] = $parts;
+    public static function tokenClientId(string $token): ?int
+    {
+        $parts = self::parse($token);
 
-        if ((int) $clientId !== $client->getId() || (int) $expires < time()) {
-            return false;
-        }
-
-        $key = $this->key();
-
-        if ($key === null) {
-            return false;
-        }
-
-        return hash_equals($this->sign($key, $client, (int) $expires, $nonce), $signature);
+        return $parts === null ? null : (int) $parts[0];
     }
 
     public function remember(Client $client): void
@@ -68,25 +66,68 @@ class TrustedDevice
 
     public function issue(Client $client): ?string
     {
+        return $this->issueToken($client, self::LIFETIME_SECONDS, self::PURPOSE_DEVICE);
+    }
+
+    private function issueToken(Client $client, int $lifetime, string $purpose): ?string
+    {
         $key = $this->key();
 
         if ($key === null) {
             return null;
         }
 
-        $expires = time() + self::LIFETIME_SECONDS;
+        $expires = time() + $lifetime;
         $nonce = bin2hex(random_bytes(16));
 
-        return $client->getId() . '.' . $expires . '.' . $nonce . '.' . $this->sign($key, $client, $expires, $nonce);
+        return $client->getId() . '.' . $expires . '.' . $nonce . '.' . $this->sign($key, $client, $expires, $nonce, $purpose);
     }
 
-    private function sign(string $key, Client $client, int $expires, string $nonce): string
+    private function verify(string $token, Client $client, string $purpose): ?string
+    {
+        $parts = self::parse($token);
+
+        if ($parts === null) {
+            return null;
+        }
+
+        [$clientId, $expires, $nonce, $signature] = $parts;
+
+        if ((int) $clientId !== $client->getId() || (int) $expires < time()) {
+            return null;
+        }
+
+        $key = $this->key();
+
+        if ($key === null || !hash_equals($this->sign($key, $client, (int) $expires, $nonce, $purpose), $signature)) {
+            return null;
+        }
+
+        return $nonce;
+    }
+
+    private static function parse(string $token): ?array
+    {
+        if (strlen($token) > 200) {
+            return null;
+        }
+
+        $parts = explode('.', $token);
+
+        if (count($parts) !== 4 || !ctype_digit($parts[0]) || !ctype_digit($parts[1]) || !ctype_xdigit($parts[2]) || !ctype_xdigit($parts[3])) {
+            return null;
+        }
+
+        return $parts;
+    }
+
+    private function sign(string $key, Client $client, int $expires, string $nonce, string $purpose): string
     {
         $passwordBinding = hash('sha256', (string) $client->getPassword());
 
-        $deviceKey = hash_hmac('sha256', 'pp_device-v1', $key, true);
+        $purposeKey = hash_hmac('sha256', $purpose, $key, true);
 
-        return hash_hmac('sha256', $client->getId() . '|' . $expires . '|' . $nonce . '|' . $passwordBinding, $deviceKey);
+        return hash_hmac('sha256', $client->getId() . '|' . $expires . '|' . $nonce . '|' . $passwordBinding, $purposeKey);
     }
 
     private function key(): ?string

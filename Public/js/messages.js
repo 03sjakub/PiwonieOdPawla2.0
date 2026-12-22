@@ -87,6 +87,10 @@ window.messages = {
         pl: 'Jeśli konto z tym adresem e-mail istnieje, wysłaliśmy na nie wiadomość.',
         en: 'If an account with this email address exists, we have sent it a message.'
     },
+    accountBlocked: {
+        pl: 'Logowanie na to konto jest tymczasowo zablokowane z powodu wielu nieudanych prób. Jeśli podane hasło jest poprawne, wysłaliśmy na adres e-mail konta link, który pozwoli zalogować się od razu.',
+        en: 'Logging in to this account is temporarily blocked because of many failed attempts. If the password you entered is correct, we have sent a link to the account email address that lets you log in right away.'
+    },
     tooManyAttempts: {
         pl: 'Zbyt wiele nieudanych prób logowania. Spróbuj ponownie za 15 minut.',
         en: 'Too many failed login attempts. Please try again in 15 minutes.'
@@ -168,7 +172,7 @@ document.addEventListener("DOMContentLoaded", function() {
             Toastify({
                 escapeMarkup: true,
                 text: message,
-                duration: key === 'googleLinked' ? 12000 : 5000,
+                duration: key === 'googleLinked' || key === 'accountBlocked' ? 12000 : 5000,
                 close: true,
                 gravity: "top",
                 position: "right",

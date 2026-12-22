@@ -475,6 +475,21 @@ return [
         'team' => 'Piwonie Od Pawła Team',
     ],
 
+    'loginUnlockMail' => [
+        'title' => 'Login unlock',
+        'heading' => 'Unlock logging in to your account',
+        'hello' => 'Hello,',
+        's1' => 'Someone repeatedly tried to log in to your account with a wrong password, so logging in has been temporarily blocked. The correct password was just entered. If this was you, click the link below to log in right away:',
+        's2' => 'The link works once for 30 minutes. If this was not you, ignore this message and consider changing your password.',
+        's3p1' => 'Kind regards,',
+        's3p2' => 'The Piwonie od Pawła team'
+    ],
+    'loginUnlock' => [
+        'title' => 'Login unlock',
+        'text' => 'Click the button to log in to your account. This device will be remembered as trusted.',
+        'button' => 'Log in'
+    ],
+
     'resetPasswordMail' => [
         'title' => 'Password reset',
         'heading' => 'Password reset request',

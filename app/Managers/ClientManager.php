@@ -17,6 +17,8 @@ class ClientManager
     public const LOGIN_ACCOUNT_MAX_ATTEMPTS = 50;
     public const LOGIN_IP_MAX_ATTEMPTS = 20;
     public const LOGIN_DECAY_SECONDS = 900;
+    public const UNLOCK_MAX_MAILS = 3;
+    public const UNLOCK_MAIL_DECAY_SECONDS = 3600;
     public const RESET_MAX_MAILS = 3;
     public const RESET_IP_MAX_MAILS = 10;
     public const RESET_DECAY_SECONDS = 3600;
@@ -79,7 +81,7 @@ class ClientManager
         ];
     }
 
-    public function login(string $login, string $password): ?Client {
+    public function login(string $login, string $password, array $translations = []): ?Client {
         $ipKey = 'login-ip:' . RateLimiter::clientIp();
 
         if (!$this->rateLimiter->reserve($ipKey, self::LOGIN_IP_MAX_ATTEMPTS, self::LOGIN_DECAY_SECONDS)) {
@@ -105,7 +107,12 @@ class ClientManager
 
         if (!$accountAllReserved && !$this->trustedDevice->isTrusted($client)) {
             $this->rateLimiter->release($accountKey);
-            $_SESSION['app']['loginError'] = 'blocked';
+
+            if (password_verify($password, (string) $client->getPassword())) {
+                $this->sendLoginUnlockLink($client, $translations);
+            }
+
+            $_SESSION['app']['loginError'] = 'accountBlocked';
             return null;
         }
 
@@ -121,6 +128,25 @@ class ClientManager
         }
 
         $this->rateLimiter->release($ipKey);
+
+        return $this->completePasswordLogin($client);
+    }
+
+    public function unlockLogin(string $token): ?Client {
+        $clientId = TrustedDevice::tokenClientId($token);
+        $client = $clientId !== null ? $this->clientRepository->findById($clientId) : null;
+        $nonce = $client ? $this->trustedDevice->verifyUnlockToken($token, $client) : null;
+
+        if ($nonce === null || !$this->rateLimiter->reserve('login-unlock-used:' . $nonce, 1, TrustedDevice::UNLOCK_SECONDS)) {
+            return null;
+        }
+
+        $this->rateLimiter->clear(self::loginKeys($client->getId())[0]);
+
+        return $this->completePasswordLogin($client);
+    }
+
+    private function completePasswordLogin(Client $client): Client {
         $this->trustedDevice->remember($client);
 
         unset($_SESSION['user']['isGoogle'], $_SESSION['googleRegister'], $_SESSION['after_google_login']);
@@ -136,6 +162,32 @@ class ClientManager
         $this->registerSession($client->getId());
 
         return $client;
+    }
+
+    private function sendLoginUnlockLink(Client $client, array $translations): void {
+        if (!$translations || !$this->rateLimiter->reserve('login-unlock-mail:' . $client->getId(), self::UNLOCK_MAX_MAILS, self::UNLOCK_MAIL_DECAY_SECONDS)) {
+            return;
+        }
+
+        $token = $this->trustedDevice->issueUnlockToken($client);
+
+        if ($token === null) {
+            return;
+        }
+
+        try {
+            $this->mailManager->send(
+                'LoginUnlockMail',
+                [
+                    'unlockLink' => rtrim(env('APP_URL', ''), '/') . '/odblokujLogowanie?' . http_build_query(['token' => $token]),
+                    'translations' => $translations,
+                ],
+                $client->getEmail(),
+                $translations['loginUnlockMail']['title']
+            );
+        } catch (\Throwable $e) {
+            error_log('Login unlock mail: ' . $e->getMessage());
+        }
     }
 
     public function logout(): void {

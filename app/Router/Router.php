@@ -32,6 +32,7 @@ class Router
             'logowanie' => \App\Controllers\AuthController::class,
             'rejestracja' => \App\Controllers\AuthController::class,
             'resetPassword' => \App\Controllers\AuthController::class,
+            'odblokujLogowanie' => \App\Controllers\AuthController::class,
             'wyloguj' => \App\Controllers\AuthController::class,
             'googleAuth' => \App\Controllers\AuthController::class,
             'googleCallback' => \App\Controllers\AuthController::class,

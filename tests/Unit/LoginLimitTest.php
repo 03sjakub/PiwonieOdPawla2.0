@@ -13,6 +13,8 @@ use PHPUnit\Framework\TestCase;
 
 class LoginLimitTest extends TestCase
 {
+    private object $mail;
+
     private string $dir;
     private static ?string $hash = null;
 
@@ -35,6 +37,11 @@ class LoginLimitTest extends TestCase
             {
             }
 
+            public function findById(int $id): ?Client
+            {
+                return $id === LoginLimitTest::sharedClient()->getId() ? LoginLimitTest::sharedClient() : null;
+            }
+
             public function findByLogin(string $login): ?Client
             {
                 return in_array($login, ['jan', 'ján', 'JÄN', 'jàn'], true) ? LoginLimitTest::sharedClient() : null;
@@ -51,13 +58,16 @@ class LoginLimitTest extends TestCase
             public function deleteOlderThan(\DateTime $date): bool { return true; }
         };
 
-        $mail = new class extends MailManager {
+        $this->mail = new class extends MailManager {
+            public array $sent = [];
+
             public function send(string $template, array $data, string $customerEmail, string $subject, ?string $pdfPath = null): void
             {
+                $this->sent[] = compact('template', 'data', 'customerEmail');
             }
         };
 
-        return new ClientManager($clients, $sessions, $mail, new RateLimiter($this->dir), $this->device());
+        return new ClientManager($clients, $sessions, $this->mail, new RateLimiter($this->dir), $this->device());
     }
 
     public static function sharedClient(): Client
@@ -175,7 +185,51 @@ class LoginLimitTest extends TestCase
 
         $_SERVER['REMOTE_ADDR'] = '198.51.100.99';
         $this->assertSame(null, $manager->login('jan', 'Secretpass1'));
-        $this->assertSame('blocked', $_SESSION['app']['loginError']);
+        $this->assertSame('accountBlocked', $_SESSION['app']['loginError']);
+    }
+
+    private const TRANSLATIONS = ['loginUnlockMail' => ['title' => 'Odblokowanie logowania']];
+
+    public function testBlockedAccountMailsAnUnlockLinkOnlyForTheCorrectPassword(): void
+    {
+        $manager = $this->manager();
+        $this->exhaustAccountWideLimit($manager);
+
+        $this->assertSame(null, $manager->login('jan', 'wrong', self::TRANSLATIONS));
+        $this->assertSame('accountBlocked', $_SESSION['app']['loginError']);
+        $this->assertSame([], $this->mail->sent);
+
+        $this->assertSame(null, $manager->login('jan', 'Secretpass1', self::TRANSLATIONS));
+        $this->assertSame('accountBlocked', $_SESSION['app']['loginError']);
+        $this->assertCount(1, $this->mail->sent);
+        $this->assertSame('LoginUnlockMail', $this->mail->sent[0]['template']);
+    }
+
+    public function testUnlockLinkLogsInOnceAndOnlyForItsAccount(): void
+    {
+        $manager = $this->manager();
+        $this->exhaustAccountWideLimit($manager);
+        $manager->login('jan', 'Secretpass1', self::TRANSLATIONS);
+
+        parse_str((string) parse_url($this->mail->sent[0]['data']['unlockLink'], PHP_URL_QUERY), $query);
+        $token = $query['token'];
+
+        $this->assertSame(null, $manager->unlockLogin(str_replace('.', '.0', $token)));
+        $this->assertTrue($manager->unlockLogin($token) instanceof Client);
+        $this->assertSame(null, $manager->unlockLogin($token));
+    }
+
+    public function testUnlockMailsAreLimited(): void
+    {
+        $manager = $this->manager();
+        $this->exhaustAccountWideLimit($manager);
+
+        for ($i = 0; $i < ClientManager::UNLOCK_MAX_MAILS + 2; $i++) {
+            $_SERVER['REMOTE_ADDR'] = '198.51.100.' . (10 + $i);
+            $manager->login('jan', 'Secretpass1', self::TRANSLATIONS);
+        }
+
+        $this->assertCount(ClientManager::UNLOCK_MAX_MAILS, $this->mail->sent);
     }
 
     private function exhaustAccountWideLimit(ClientManager $manager): void
@@ -230,7 +284,7 @@ class LoginLimitTest extends TestCase
             $_COOKIE[TrustedDevice::COOKIE] = $token;
             $_SESSION = [];
             $this->assertSame(null, $manager->login('jan', 'Secretpass1'));
-            $this->assertSame('blocked', $_SESSION['app']['loginError']);
+            $this->assertSame('accountBlocked', $_SESSION['app']['loginError']);
         }
     }
 
