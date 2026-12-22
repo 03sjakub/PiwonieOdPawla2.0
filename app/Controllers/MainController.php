@@ -95,6 +95,18 @@ class MainController extends BaseController
         $this->page->assets()->loadJs('Public/js/slide.js');
         $this->page->assets()->loadJs('Public/js/home.js');
 
+        if (empty($_COOKIE['splashShown'])) {
+            setcookie('splashShown', '1', [
+                'path' => '/',
+                'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ]);
+            $this->page->assets()->loadCss('Public/css/splash.css');
+            $this->page->assets()->loadJs('Public/js/splash.js');
+            $this->page->setShowSplash(true);
+        }
+
         $this->page->setTitleKey('home.title');
         $this->page->setDescriptionKey('meta.home');
 

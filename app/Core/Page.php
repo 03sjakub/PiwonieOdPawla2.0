@@ -10,6 +10,7 @@ class Page
     protected ?array $menuButtons = null;
     protected bool $showMenuToggle = true;
     protected bool $showCart = true;
+    protected bool $showSplash = false;
     protected ShoppingCart $cart;
     protected AssetManager $assetManager;
     protected LanguageManager $languageManager;
@@ -75,6 +76,11 @@ class Page
         $this->showCart = $show;
     }
 
+    public function setShowSplash(bool $show): void
+    {
+        $this->showSplash = $show;
+    }
+
     public function assets(): AssetManager
     {
         return $this->assetManager;
@@ -105,6 +111,7 @@ class Page
         $showMenuToggle = $this->showMenuToggle;
         $cartHtml = $this->showCart ? $this->cart->render() : '';
         $content = $this->content;
+        $showSplash = $this->showSplash;
 
         include __DIR__ . "/../../Views/Layout/Content.php";
     }
