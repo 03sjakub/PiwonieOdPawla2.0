@@ -84,7 +84,9 @@ class TrustedDevice
     {
         $passwordBinding = hash('sha256', (string) $client->getPassword());
 
-        return hash_hmac('sha256', $client->getId() . '|' . $expires . '|' . $nonce . '|' . $passwordBinding, $key);
+        $deviceKey = hash_hmac('sha256', 'pp_device-v1', $key, true);
+
+        return hash_hmac('sha256', $client->getId() . '|' . $expires . '|' . $nonce . '|' . $passwordBinding, $deviceKey);
     }
 
     private function key(): ?string

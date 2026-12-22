@@ -287,7 +287,7 @@ class PdfManager
                 throw new \RuntimeException('Cannot create directory ' . $dir);
             }
 
-            $path = realpath($dir) . DIRECTORY_SEPARATOR . $fileName;
+            $path = realpath($dir) . DIRECTORY_SEPARATOR . bin2hex(random_bytes(8)) . '_' . $fileName;
 
             if (file_put_contents($path, $rawPdf, LOCK_EX) === false) {
                 throw new \RuntimeException('Cannot write PDF ' . $path);

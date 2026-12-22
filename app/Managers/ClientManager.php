@@ -678,6 +678,7 @@ class ClientManager
 
         $this->registerSession($client->getId());
         $this->loginSession($client);
+        $this->trustedDevice->remember($client);
 
         if ($linked) {
             $_SESSION['app']['googleLinked'] = true;

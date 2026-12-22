@@ -315,7 +315,7 @@ class DiggingManager
             $year -= 2000;
         }
 
-        if ($year === null || $year > 99) {
+        if ($year === null || $year < 1 || $year > 99) {
             throw new InvalidArgumentException('Wybierz poprawny rok.');
         }
 

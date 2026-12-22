@@ -369,6 +369,11 @@ class AdminController extends BaseController
         $customer = $this->orderingCustomerManager->getOrderingCustomerByOrderId($orderId);
         $customer->setOrderId($orderId);
 
+        if ($customer === null) {
+            http_response_code(404);
+            die("Nie znaleziono zamówienia.");
+        }
+
         if (isset($_POST['zapiszDane'])) {
             $customer->setName($_POST['name']);
             $customer->setSurname($_POST['surname']);

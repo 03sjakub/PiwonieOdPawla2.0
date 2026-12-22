@@ -33,7 +33,7 @@ class MailManager
         $mail->addAddress($customerEmail);
 
         if($pdfPath) {
-            $mail->addAttachment($pdfPath);
+            $mail->addAttachment($pdfPath, preg_replace('/^[0-9a-f]{16}_/', '', basename($pdfPath)));
         }
 
         foreach ($attachments as $path => $name) {

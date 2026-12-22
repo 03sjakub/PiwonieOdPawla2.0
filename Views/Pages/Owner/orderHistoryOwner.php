@@ -36,7 +36,7 @@ if (!empty($orders)) {
 
         echo "
         <a href='" . url_with_params('szczegolyZamowieniaOwner', [
-                'id' => $order->getOrderId()
+                'id' => $order->getId()
             ]) . "' class='order-card'>
 
             <div class='order-card-header'>

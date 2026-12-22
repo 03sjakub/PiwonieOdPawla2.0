@@ -1,6 +1,6 @@
 <?php
 
-$payload = $message;
+$payload = $message !== '' && $message !== null ? '<p class="add-product-message">' . htmlspecialchars((string) $message, ENT_QUOTES, 'UTF-8') . '</p>' : '';
 
 $payload .= '
 <div class="add-product-header">
