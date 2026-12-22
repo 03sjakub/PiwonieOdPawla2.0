@@ -9,7 +9,10 @@
             <?php foreach ($shippingReport['failed'] as $number => $message): ?>
                 <p class="shipping-report-error">Zamówienie <?= htmlspecialchars((string) $number) ?>: <?= htmlspecialchars((string) $message) ?></p>
             <?php endforeach; ?>
-            <?php if (!$shippingReport['sent'] && !$shippingReport['failed']): ?>
+            <?php if (!empty($shippingReport['busy'])): ?>
+                <p>Pominięto, bo wysyłka już trwa (np. w drugiej karcie): <?= htmlspecialchars(implode(', ', $shippingReport['busy'])) ?>. Odśwież stronę za chwilę.</p>
+            <?php endif; ?>
+            <?php if (!$shippingReport['sent'] && !$shippingReport['failed'] && empty($shippingReport['busy'])): ?>
                 <p>Brak zamówień do wysłania do Furgonetki (tylko paczkomaty InPost bez utworzonej przesyłki).</p>
             <?php endif; ?>
         <?php endif; ?>

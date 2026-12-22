@@ -7,6 +7,7 @@ use App\Core\BaseEntity;
 class Shipment extends BaseEntity
 {
     public const STATUS_PENDING = 'pending';
+    public const STATUS_SENDING = 'sending';
     public const STATUS_SENT = 'sent';
     public const STATUS_ERROR = 'error';
 
@@ -16,6 +17,7 @@ class Shipment extends BaseEntity
     private ?string $size = null;
     private string $status = self::STATUS_PENDING;
     private ?string $furgonetkaPackageId = null;
+    private ?string $orderCommandUuid = null;
     private ?string $trackingNumber = null;
     private ?string $error = null;
     private ?\DateTime $createdAt = null;
@@ -27,6 +29,7 @@ class Shipment extends BaseEntity
     public function getSize(): ?string { return $this->size; }
     public function getStatus(): string { return $this->status; }
     public function getFurgonetkaPackageId(): ?string { return $this->furgonetkaPackageId; }
+    public function getOrderCommandUuid(): ?string { return $this->orderCommandUuid; }
     public function getTrackingNumber(): ?string { return $this->trackingNumber; }
     public function getError(): ?string { return $this->error; }
     public function getCreatedAt(): ?\DateTime { return $this->createdAt; }
@@ -35,6 +38,11 @@ class Shipment extends BaseEntity
     public function isSent(): bool
     {
         return $this->status === self::STATUS_SENT;
+    }
+
+    public function isSending(): bool
+    {
+        return $this->status === self::STATUS_SENDING;
     }
 
     public function isPending(): bool
@@ -64,7 +72,19 @@ class Shipment extends BaseEntity
         ]);
     }
 
-    public static function failed(int $orderId, string $carrier, string $size, string $error, ?string $packageId = null): self
+    public static function created(int $orderId, string $carrier, string $size, string $packageId): self
+    {
+        return new self([
+            'orderId' => $orderId,
+            'carrier' => $carrier,
+            'size' => $size,
+            'status' => self::STATUS_SENDING,
+            'furgonetkaPackageId' => $packageId,
+            'error' => null,
+        ]);
+    }
+
+    public static function failed(int $orderId, string $carrier, string $size, string $error, ?string $packageId = null, ?string $orderCommandUuid = null): self
     {
         return new self([
             'orderId' => $orderId,
@@ -72,6 +92,7 @@ class Shipment extends BaseEntity
             'size' => $size,
             'status' => self::STATUS_ERROR,
             'furgonetkaPackageId' => $packageId,
+            'orderCommandUuid' => $orderCommandUuid,
             'error' => mb_substr($error, 0, 255),
         ]);
     }
@@ -84,6 +105,7 @@ class Shipment extends BaseEntity
             $this->size,
             $this->status,
             $this->furgonetkaPackageId,
+            $this->orderCommandUuid,
             $this->trackingNumber,
             $this->error,
         ];

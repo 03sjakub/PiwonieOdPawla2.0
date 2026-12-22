@@ -830,6 +830,11 @@ class AdminController extends BaseController
         $code = is_string($_GET['code'] ?? null) ? $_GET['code'] : '';
         $state = is_string($_GET['state'] ?? null) ? $_GET['state'] : '';
 
+        if ($expectedState === '' || $state === '' || !hash_equals($expectedState, $state)) {
+            $_SESSION['furgonetkaNotice'] = 'Nieprawidłowa odpowiedź z Furgonetki (brak lub niezgodny parametr state). Kliknij „Połącz z Furgonetką” ponownie.';
+            redirect('orders');
+        }
+
         if ($code === '') {
             $reason = is_string($_GET['error_description'] ?? null) ? $_GET['error_description'] : (is_string($_GET['error'] ?? null) ? $_GET['error'] : '');
             $_SESSION['furgonetkaNotice'] = 'Furgonetka nie udzieliła dostępu' . ($reason !== '' ? ': ' . mb_substr($reason, 0, 200) : '') . '. Spróbuj połączyć ponownie.';

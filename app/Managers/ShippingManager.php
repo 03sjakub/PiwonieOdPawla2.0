@@ -13,6 +13,7 @@ class ShippingManager
     public const DEFAULT_SIZE = 'B';
     public const LARGE_SIZE = 'C';
     public const MAX_ROOTS_FOR_DEFAULT_SIZE = 2;
+    private const CLAIM_STALE_SECONDS = 900;
 
     public function __construct(
         private ShipmentRepository $shipmentRepository,
@@ -72,12 +73,12 @@ class ShippingManager
         return $order->getDeliveryMethod() === 'inpost'
             && $order->getParcelPointCode() !== null
             && $order->getParcelPointCode() !== ''
-            && ($shipment === null || !$shipment->isSent());
+            && ($shipment === null || (!$shipment->isSent() && !$shipment->isSending()));
     }
 
     public function shipOrders(array $orderIds, mixed $size = null): array
     {
-        $report = ['sent' => [], 'failed' => [], 'skipped' => 0, 'configured' => $this->furgonetka->isConfigured()];
+        $report = ['sent' => [], 'failed' => [], 'busy' => [], 'skipped' => 0, 'configured' => $this->furgonetka->isConfigured()];
 
         if (!$report['configured']) {
             return $report;
@@ -85,9 +86,6 @@ class ShippingManager
 
         $sizeOverride = self::parseSize($size);
         $suggestedSizes = $this->suggestedSizes($orderIds);
-        $labels = [];
-        $labelOrders = [];
-
         $batch = [];
 
         foreach (array_unique(array_map('intval', $orderIds)) as $orderId) {
@@ -95,59 +93,99 @@ class ShippingManager
             $customer = $order ? $this->orderManager->getOrderingCustomer($orderId) : null;
             $existing = $this->shipmentRepository->findByOrderId($orderId);
 
-            if (!$order || !$customer || !$this->canShip($order, $existing)) {
+            if (!$order || !$customer || $order->getDeliveryMethod() !== 'inpost' || !$order->getParcelPointCode() || $existing?->isSent()) {
                 $report['skipped']++;
+                continue;
+            }
+
+            $orderSize = $sizeOverride ?? $existing?->getSize() ?? $suggestedSizes[$orderId] ?? self::DEFAULT_SIZE;
+
+            if (!$this->shipmentRepository->claim($orderId, $orderSize, self::CLAIM_STALE_SECONDS)) {
+                $report['busy'][] = $order->getOrderId() . '/' . $order->getOrderYear();
                 continue;
             }
 
             $batch[$orderId] = [
                 'order' => $order,
                 'customer' => $customer,
-                'size' => $sizeOverride ?? $existing?->getSize() ?? $suggestedSizes[$orderId] ?? self::DEFAULT_SIZE,
+                'size' => $orderSize,
                 'previousPackageId' => $existing?->getFurgonetkaPackageId(),
+                'previousCommandUuid' => $existing?->getOrderCommandUuid(),
             ];
         }
 
-        if ($batch) {
-            set_time_limit(max(120, 30 + 5 * count($batch)));
+        if (!$batch) {
+            return $report;
         }
 
-        foreach ($batch ? $this->furgonetka->sendMany($batch) : [] as $orderId => $result) {
-            $order = $batch[$orderId]['order'];
-            $customer = $batch[$orderId]['customer'];
-            $size = $batch[$orderId]['size'];
-            $number = $order->getOrderId() . '/' . $order->getOrderYear();
+        set_time_limit(max(120, 30 + 5 * count($batch)));
 
-            if ($result['error'] !== null) {
-                $this->shipmentRepository->save(Shipment::failed($orderId, 'inpost', $size, $result['error'], $result['packageId']));
-                $report['failed'][$number] = $result['error'];
-                continue;
-            }
+        $labels = [];
+        $labelOrders = [];
+        $finished = [];
 
-            $this->shipmentRepository->save(
-                Shipment::sent($orderId, 'inpost', $size, (string) $result['packageId'], $result['trackingNumber'])
+        try {
+            $results = $this->furgonetka->sendMany(
+                $batch,
+                fn (int $orderId, string $packageId) => $this->shipmentRepository->save(
+                    Shipment::created($orderId, 'inpost', $batch[$orderId]['size'], $packageId)
+                ),
+                fn (int $orderId, string $uuid) => $this->shipmentRepository->setOrderCommand($orderId, $uuid)
             );
 
-            $report['sent'][$number] = $result['trackingNumber'];
+            foreach ($results as $orderId => $result) {
+                $order = $batch[$orderId]['order'];
+                $customer = $batch[$orderId]['customer'];
+                $orderSize = $batch[$orderId]['size'];
+                $number = $order->getOrderId() . '/' . $order->getOrderYear();
 
-            $labelPath = $this->storeLabel($result['label'], $number);
+                if ($result['error'] !== null) {
+                    $this->shipmentRepository->save(
+                        Shipment::failed($orderId, 'inpost', $orderSize, $result['error'], $result['packageId'], $result['commandUuid'] ?? null)
+                    );
+                    $finished[$orderId] = true;
+                    $report['failed'][$number] = $result['error'];
+                    continue;
+                }
 
-            if ($labelPath !== null) {
-                $labels[$labelPath] = 'etykieta-' . str_replace('/', '-', $number) . '.pdf';
+                $this->shipmentRepository->save(
+                    Shipment::sent($orderId, 'inpost', $orderSize, (string) $result['packageId'], $result['trackingNumber'])
+                );
+                $finished[$orderId] = true;
+
+                $report['sent'][$number] = $result['trackingNumber'];
+
+                $labelPath = $this->storeLabel($result['label'], $number);
+
+                if ($labelPath !== null) {
+                    $labels[$labelPath] = 'etykieta-' . str_replace('/', '-', $number) . '.pdf';
+                }
+
+                $labelOrders[] = [
+                    'number' => $number,
+                    'receiver' => trim($customer->getName() . ' ' . $customer->getSurname()),
+                    'point' => $order->getParcelPointCode(),
+                    'size' => $orderSize,
+                    'tracking' => $result['trackingNumber'],
+                    'label' => $labelPath !== null,
+                ];
             }
 
-            $labelOrders[] = [
-                'number' => $number,
-                'receiver' => trim($customer->getName() . ' ' . $customer->getSurname()),
-                'point' => $order->getParcelPointCode(),
-                'size' => $size,
-                'tracking' => $result['trackingNumber'],
-                'label' => $labelPath !== null,
-            ];
-        }
+            if ($labelOrders || $report['failed']) {
+                $this->mailOwner($labelOrders, $report['failed'], $labels);
+            }
+        } finally {
+            foreach (array_keys($batch) as $orderId) {
+                if (!isset($finished[$orderId])) {
+                    $this->shipmentRepository->releaseClaim($orderId, 'Wysyłka została przerwana. Kliknij „Ponów wysyłkę do Furgonetki”.');
+                }
+            }
 
-        if ($labelOrders || $report['failed']) {
-            $this->mailOwner($labelOrders, $report['failed'], $labels);
+            foreach (array_keys($labels) as $path) {
+                if (is_file($path)) {
+                    @unlink($path);
+                }
+            }
         }
 
         return $report;
@@ -189,12 +227,6 @@ class ShippingManager
             }
         } catch (\Throwable $e) {
             error_log('Furgonetka: nie wysłano maila z etykietami: ' . $e->getMessage());
-        } finally {
-            foreach (array_keys($labels) as $path) {
-                if (is_file($path)) {
-                    @unlink($path);
-                }
-            }
         }
     }
 }

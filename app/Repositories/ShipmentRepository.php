@@ -44,7 +44,7 @@ class ShipmentRepository extends BaseRepository
         $this->insertQuery(
             "INSERT INTO shipments (orderId, carrier, size, status)
              VALUES (?, 'inpost', ?, 'pending')
-             ON DUPLICATE KEY UPDATE size = IF(status = 'sent', size, VALUES(size))",
+             ON DUPLICATE KEY UPDATE size = IF(status IN ('sent', 'sending'), size, VALUES(size))",
             [$orderId, $size],
             'is'
         );
@@ -53,17 +53,54 @@ class ShipmentRepository extends BaseRepository
     public function save(Shipment $shipment): void
     {
         $this->insertQuery(
-            "INSERT INTO shipments (orderId, carrier, size, status, furgonetkaPackageId, trackingNumber, error)
-             VALUES (?, ?, ?, ?, ?, ?, ?)
+            "INSERT INTO shipments (orderId, carrier, size, status, furgonetkaPackageId, orderCommandUuid, trackingNumber, error)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
              ON DUPLICATE KEY UPDATE
                 carrier = VALUES(carrier),
                 size = VALUES(size),
                 status = VALUES(status),
                 furgonetkaPackageId = VALUES(furgonetkaPackageId),
+                orderCommandUuid = VALUES(orderCommandUuid),
                 trackingNumber = VALUES(trackingNumber),
                 error = VALUES(error)",
             $shipment->toSaveArray(),
-            'issssss'
+            'isssssss'
+        );
+    }
+
+    public function claim(int $orderId, string $size, int $staleSeconds): bool
+    {
+        $this->updateQuery(
+            "INSERT IGNORE INTO shipments (orderId, carrier, size, status) VALUES (?, 'inpost', ?, 'pending')",
+            [$orderId, $size],
+            'is'
+        );
+
+        return $this->updateQuery(
+                "UPDATE shipments
+             SET status = 'sending', size = ?, error = NULL, updatedAt = NOW()
+             WHERE orderId = ?
+               AND (status IN ('pending', 'error') OR (status = 'sending' AND updatedAt < NOW() - INTERVAL ? SECOND))",
+                [$size, $orderId, $staleSeconds],
+                'sii'
+            ) > 0;
+    }
+
+    public function setOrderCommand(int $orderId, string $uuid): void
+    {
+        $this->updateQuery(
+            "UPDATE shipments SET orderCommandUuid = ? WHERE orderId = ? AND status = 'sending'",
+            [$uuid, $orderId],
+            'si'
+        );
+    }
+
+    public function releaseClaim(int $orderId, string $error): void
+    {
+        $this->updateQuery(
+            "UPDATE shipments SET status = 'error', error = ? WHERE orderId = ? AND status = 'sending'",
+            [$error, $orderId],
+            'si'
         );
     }
 }

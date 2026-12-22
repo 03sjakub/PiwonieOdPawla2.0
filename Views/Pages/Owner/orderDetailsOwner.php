@@ -42,8 +42,8 @@ $payload = ' <div class="order-details">' . $shippingReportHtml . '
                                     <input type="hidden" name="action" value="changeParcelPoint">
                                 </form>' : '') . '
                             </div>' : '') . '
-                            ' . ($shipment !== null ? '<p><strong>Furgonetka:</strong> ' . ($shipment->isPending()
-            ? 'gabaryt ' . htmlspecialchars((string) $shipment->getSize(), ENT_QUOTES, 'UTF-8') . ', jeszcze nie wysłano'
+                             ' . ($shipment !== null ? '<p><strong>Furgonetka:</strong> ' . ($shipment->isPending() || $shipment->isSending()
+            ? 'gabaryt ' . htmlspecialchars((string) $shipment->getSize(), ENT_QUOTES, 'UTF-8') . ($shipment->isSending() ? ', trwa wysyłka' : ', jeszcze nie wysłano')
             : ($shipment->isSent()
                 ? 'przesyłka utworzona, gabaryt ' . htmlspecialchars((string) $shipment->getSize(), ENT_QUOTES, 'UTF-8') . ($shipment->getTrackingNumber() ? ', nr ' . ($shipment->getTrackingUrl() ? '<a href="' . htmlspecialchars($shipment->getTrackingUrl(), ENT_QUOTES, 'UTF-8') . '" target="_blank" rel="noopener">' . htmlspecialchars($shipment->getTrackingNumber(), ENT_QUOTES, 'UTF-8') . '</a>' : htmlspecialchars($shipment->getTrackingNumber(), ENT_QUOTES, 'UTF-8')) : '')
                 : '<span class="shipment-error-text">błąd: ' . htmlspecialchars((string) $shipment->getError(), ENT_QUOTES, 'UTF-8') . '</span>')) . '</p>' : '') . '
