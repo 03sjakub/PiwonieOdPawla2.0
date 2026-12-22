@@ -136,6 +136,10 @@ class PdfManager
             $translations['order_details_labels']['to_pay'] . ': ' . self::money($order->getFullPrice(), $currency),
         ];
 
+        if ($order->getParcelPointLabel() !== null) {
+            array_splice($details, 2, 0, [$translations['DoP']['parcel_point'] . ': ' . $order->getParcelPointLabel()]);
+        }
+
         if ($order->getDeposit() > 0) {
             $details[] = $translations['order_details_labels']['deposit'] . ': ' . self::money($order->getDeposit(), $currency);
         }

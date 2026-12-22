@@ -1,5 +1,9 @@
 <?php
-$payload = ' <div class="order-details">
+ob_start();
+require __DIR__ . '/shippingReport.php';
+$shippingReportHtml = ob_get_clean();
+
+$payload = ' <div class="order-details">' . $shippingReportHtml . '
             <h1>Szczegóły zamówienia</h1>
 
             <div class="order-info">
@@ -13,13 +17,13 @@ $payload = ' <div class="order-details">
                         ' . ($order->getDeposit() > 0 ? '<p><strong>' . $translations['order_details_labels']['deposit'] . ':</strong> ' . $order->getDeposit(). ' ' . $order->getCurrency() . '</p>' : '') . '
                         ' . ($order->getDiscount() > 0 ? '<p><strong>' . $translations['order_details_labels']['discount'] . ':</strong> ' . $order->getDiscount() . ' ' . $order->getCurrency() . '</p>' : '') . '
                         ' . (($order->getDiscount() > 0 || $order->getDeposit() > 0) ? '<p><strong>' . $translations['order_details_labels']['final_price'] . ':</strong> ' .
-                            number_format($order->getEndPrice(), 2) . ' ' . $order->getCurrency() . '</p>' : '') . '
+        number_format($order->getEndPrice(), 2) . ' ' . $order->getCurrency() . '</p>' : '') . '
 
 
 
                             <p><strong>' . $translations['order_details_labels']['payment_method'] . ':</strong> 
                                 <span class="paymentMethod ' . $paymentMethod . '">
-                                   ' . ($translations['payment_method'][$paymentMethod] ?? htmlspecialchars((string) $order->getPaymentMethod(), ENT_QUOTES, 'UTF-8')) . '
+                                    ' . ($translations['payment_method'][$paymentMethod] ?? htmlspecialchars((string) $order->getPaymentMethod(), ENT_QUOTES, 'UTF-8')) . '
                                 </span>
                             </p>
 
@@ -28,6 +32,11 @@ $payload = ' <div class="order-details">
                                     ' . ($translations['delivery_method'][$deliveryMethod] ?? htmlspecialchars((string) $order->getDeliveryMethod(), ENT_QUOTES, 'UTF-8')) . '
                                 </span>
                             </p>
+
+                            ' . ($order->getParcelPointLabel() !== null ? '<p><strong>' . $translations['DoP']['parcel_point'] . ':</strong> ' . htmlspecialchars($order->getParcelPointLabel(), ENT_QUOTES, 'UTF-8') . '</p>' : '') . '
+                            ' . ($shipment !== null ? '<p><strong>Furgonetka:</strong> ' . ($shipment->isSent()
+            ? 'przesyłka utworzona, gabaryt ' . htmlspecialchars((string) $shipment->getSize(), ENT_QUOTES, 'UTF-8') . ($shipment->getTrackingNumber() ? ', nr ' . ($shipment->getTrackingUrl() ? '<a href="' . htmlspecialchars($shipment->getTrackingUrl(), ENT_QUOTES, 'UTF-8') . '" target="_blank" rel="noopener">' . htmlspecialchars($shipment->getTrackingNumber(), ENT_QUOTES, 'UTF-8') . '</a>' : htmlspecialchars($shipment->getTrackingNumber(), ENT_QUOTES, 'UTF-8')) : '')
+            : '<span class="shipment-error-text">błąd: ' . htmlspecialchars((string) $shipment->getError(), ENT_QUOTES, 'UTF-8') . '</span>') . '</p>' : '') . '
 
                             <p><strong>' . $translations['order_details_labels']['order_status'] . ':</strong> 
                                 <span class="orderStatus' . $orderStatus . '">
@@ -58,9 +67,15 @@ $payload = ' <div class="order-details">
                             <option value="paid" ' . ($order->getPaymentStatus() == 'paid' ? 'selected' : '') . '>Zapłacono</option>
                             <option value="unpaid" ' . ($order->getPaymentStatus() == 'unpaid' ? 'selected' : '') . '>Niezapłacono</option>
                         </select>
+                                ' . ($order->getDeliveryMethod() === 'inpost' && !$shipment?->isSent() ? '<label class="parcel-size-label"' . ($order->getOrderStatus() === 'packed' ? '' : ' hidden') . '>Gabaryt paczkomatu
+                            <select name="parcel_size" class="parcel-size-dropdown">' . implode('', array_map(fn ($size) => '<option value="' . htmlspecialchars($size, ENT_QUOTES, 'UTF-8') . '"'
+                                . ($size === ($shipment?->getSize() ?? $defaultParcelSize) ? ' selected' : '') . '>' . htmlspecialchars($size, ENT_QUOTES, 'UTF-8') . '</option>', $parcelSizes)) . '</select>
+                        </label>' : '') . '
                         <input type="hidden" name="orderId" value="' . $order->getId() . '">
 
                         <button name="action" value="changeStatus" class="btn">Zmień status</button>
+                        ' . ($order->getDeliveryMethod() === 'inpost' && $order->getOrderStatus() === 'packed' && $order->getParcelPointCode() && !$shipment?->isSent() ?
+                            '<button name="action" value="sendShipment" class="btn">' . ($shipment ? 'Ponów wysyłkę do Furgonetki' : 'Wyślij do Furgonetki') . '</button>' : '') . '
                     </form>
                 </p>
             </div>
@@ -76,10 +91,10 @@ $payload = ' <div class="order-details">
 if ($items) {
     foreach ($items as $product) {
         $payload .= '<div class="product-item">
-                        <div class="product-column product-name">' . htmlspecialchars($product->getPeonyName()) . '</div>
-                        <div class="product-column product-quantity">' . $product->getQuantity() . '</div>
-                        <div class="product-column product-price">' . $product->getTotalPrice() . " " . $product->getCurrency() . '</div>
-                    </div>';
+                    <div class="product-column product-name">' . htmlspecialchars($product->getPeonyName()) . '</div>
+                    <div class="product-column product-quantity">' . $product->getQuantity() . '</div>
+                    <div class="product-column product-price">' . number_format($product->getTotalPrice(), 2, '.', '') . " " . $product->getCurrency() . '</div>
+                  </div>';
     }
 } else {
     $payload .= "<p>Brak produktów w zamówieniu.</p>";

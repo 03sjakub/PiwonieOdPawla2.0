@@ -35,7 +35,8 @@ class DeliveryFormValidatorTest extends TestCase
         return [
             'personal pickup' => ['own_pickup', 'bank_transfer', true],
             'dpd cash on delivery in Poland' => ['dpd', 'cash_on_delivery', true],
-            'inpost is switched off in countries.json' => ['inpost', 'cash_on_delivery', false],
+            'inpost with bank transfer in Poland' => ['inpost', 'bank_transfer', true],
+            'inpost cannot be paid on delivery' => ['inpost', 'cash_on_delivery', false],
             'unknown delivery' => ['drone', 'bank_transfer', false],
             'empty delivery' => ['', 'bank_transfer', false],
             'unknown payment' => ['dpd', 'bitcoin', false],

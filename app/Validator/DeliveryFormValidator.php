@@ -19,8 +19,11 @@ class DeliveryFormValidator
     ];
 
     public const DELIVERY_METHODS = ['own_pickup', 'dpd', 'inpost'];
-
     public const PAYMENT_METHODS = ['bank_transfer', 'cash_on_delivery'];
+    public const PARCEL_POINT_CODE_MAX = 20;
+
+    public const PARCEL_POINT_NAME_MAX = 150;
+
 
     public static function isValid(array $data, string $deliveryMethod, string $paymentMethod): bool
     {
@@ -68,6 +71,10 @@ class DeliveryFormValidator
 
         $zipRegex = $country['postalCode']['regex'] ?? null;
 
+        if ($paymentMethod === 'cash_on_delivery' && $deliveryMethod === 'inpost') {
+            return false;
+        }
+
         if ($zipRegex && !preg_match('/' . str_replace('/', '\\/', $zipRegex) . '/u', $data['zipCode'])) {
             return false;
         }
@@ -84,6 +91,27 @@ class DeliveryFormValidator
 
         return $validator->validate($data);
     }
+
+    public static function parcelPoint(mixed $code, mixed $name): ?array
+    {
+        if (!is_string($code) || !is_string($name)) {
+            return null;
+        }
+
+        $code = strtoupper(trim($code));
+        $name = trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $name));
+
+        if (!preg_match('/\A[A-Z0-9]{2,}(?:-[A-Z0-9]+)*\z/', $code) || strlen($code) > self::PARCEL_POINT_CODE_MAX) {
+            return null;
+        }
+
+        if (mb_strlen($name) > self::PARCEL_POINT_NAME_MAX) {
+            $name = mb_substr($name, 0, self::PARCEL_POINT_NAME_MAX);
+        }
+
+        return ['code' => $code, 'name' => $name];
+    }
+
 
     private static function countries(): array
     {

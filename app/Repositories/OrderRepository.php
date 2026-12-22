@@ -52,9 +52,10 @@ class OrderRepository extends BaseRepository {
     public function insertOrder(Order $order): int {
         $sql = "INSERT INTO orders
                 (orderId, clientId, guestId, orderYear, deliveryCost, fullPrice, 
+                 
                  totalPrice, currency, orderStatus, paymentStatus, paymentMethod, 
-                 deliveryMethod, orderDate, deposit, discount, endPrice, printed)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                 deliveryMethod, parcelPointCode, parcelPointName, orderDate, deposit, discount, endPrice, printed)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         return $this->insertQuery($sql, $order->toInsertArray());
     }
@@ -105,7 +106,7 @@ class OrderRepository extends BaseRepository {
         $query =
             "SELECT DISTINCT orders.id, orders.orderId, orders.orderYear, orders.orderDate, 
                 orders.totalPrice, orders.orderStatus, orders.clientId, orders.guestId, 
-                orders.paymentStatus, orders.paymentMethod, orders.currency,
+                orders.paymentStatus, orders.paymentMethod, orders.deliveryMethod, orders.parcelPointCode, orders.currency,
                 COALESCE(oc1.name, oc2.name) AS customerName,
                 COALESCE(oc1.surname, oc2.surname) AS customerSurname
             FROM orders  
@@ -123,6 +124,11 @@ class OrderRepository extends BaseRepository {
     if (!empty($filters['paymentMethod'])) {
         $query .= " AND orders.paymentMethod = ?";
         $params[] = $filters['paymentMethod'];
+    }
+
+    if (!empty($filters['deliveryMethod'])) {
+        $query .= " AND orders.deliveryMethod = ?";
+        $params[] = $filters['deliveryMethod'];
     }
 
     if (!empty($filters['statusPayment'])) {

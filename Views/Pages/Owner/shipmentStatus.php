@@ -1,0 +1,16 @@
+<?php if ($order->getDeliveryMethod() === 'inpost'): ?>
+    <?php $orderShipment = $shipments[$order->getId()] ?? null; ?>
+    <p class="shipment-status">
+        <strong>Furgonetka:</strong>
+        <?php if ($orderShipment === null): ?>
+            <span class="shipment-badge shipment-none">nie wysłano</span>
+        <?php elseif ($orderShipment->isSent()): ?>
+            <span class="shipment-badge shipment-sent">utworzono (<?= htmlspecialchars((string) $orderShipment->getSize()) ?>)</span>
+            <?php if ($orderShipment->getTrackingNumber()): ?>
+                <?= htmlspecialchars($orderShipment->getTrackingNumber()) ?>
+            <?php endif; ?>
+        <?php else: ?>
+            <span class="shipment-badge shipment-error" title="<?= htmlspecialchars((string) $orderShipment->getError()) ?>">błąd</span>
+        <?php endif; ?>
+    </p>
+<?php endif; ?>

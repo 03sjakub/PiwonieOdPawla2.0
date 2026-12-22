@@ -1,0 +1,153 @@
+<?php
+
+namespace App\Managers;
+
+use App\Core\LanguageManager;
+use App\Entities\Order;
+use App\Entities\Shipment;
+use App\Repositories\ShipmentRepository;
+
+class ShippingManager
+{
+    public const PARCEL_SIZES = ['A', 'B', 'C'];
+    public const DEFAULT_SIZE = 'B';
+
+    public function __construct(
+        private ShipmentRepository $shipmentRepository,
+        private FurgonetkaManager $furgonetka,
+        private OrderManager $orderManager,
+        private MailManager $mailManager,
+        private LanguageManager $languageManager,
+    ) {
+    }
+
+    public static function normalizeSize(mixed $size): string
+    {
+        $size = is_string($size) ? strtoupper(trim($size)) : '';
+
+        return in_array($size, self::PARCEL_SIZES, true) ? $size : self::DEFAULT_SIZE;
+    }
+
+    public function getShipment(int $orderId): ?Shipment
+    {
+        return $this->shipmentRepository->findByOrderId($orderId);
+    }
+
+    public function getShipments(array $orderIds): array
+    {
+        return $this->shipmentRepository->findByOrderIds($orderIds);
+    }
+
+    public function canShip(Order $order, ?Shipment $shipment): bool
+    {
+        return $order->getDeliveryMethod() === 'inpost'
+            && $order->getParcelPointCode() !== null
+            && $order->getParcelPointCode() !== ''
+            && ($shipment === null || !$shipment->isSent());
+    }
+
+    public function shipOrders(array $orderIds, mixed $size): array
+    {
+        $report = ['sent' => [], 'failed' => [], 'skipped' => 0, 'configured' => $this->furgonetka->isConfigured()];
+
+        if (!$report['configured']) {
+            return $report;
+        }
+
+        $size = self::normalizeSize($size);
+        $labels = [];
+        $labelOrders = [];
+
+        foreach (array_unique(array_map('intval', $orderIds)) as $orderId) {
+            $order = $this->orderManager->getOrder($orderId);
+            $customer = $order ? $this->orderManager->getOrderingCustomer($orderId) : null;
+            $existing = $this->shipmentRepository->findByOrderId($orderId);
+
+            if (!$order || !$customer || !$this->canShip($order, $existing)) {
+                $report['skipped']++;
+                continue;
+            }
+
+            $number = $order->getOrderId() . '/' . $order->getOrderYear();
+            $result = $this->furgonetka->send($order, $customer, $size, $existing?->getFurgonetkaPackageId());
+
+            if ($result['error'] !== null) {
+                $this->shipmentRepository->save(Shipment::failed($orderId, 'inpost', $size, $result['error'], $result['packageId']));
+                $report['failed'][$number] = $result['error'];
+                continue;
+            }
+
+            $this->shipmentRepository->save(
+                Shipment::sent($orderId, 'inpost', $size, (string) $result['packageId'], $result['trackingNumber'])
+            );
+
+            $report['sent'][$number] = $result['trackingNumber'];
+
+            $labelPath = $this->storeLabel($result['label'], $number);
+
+            if ($labelPath !== null) {
+                $labels[$labelPath] = 'etykieta-' . str_replace('/', '-', $number) . '.pdf';
+            }
+
+            $labelOrders[] = [
+                'number' => $number,
+                'receiver' => trim($customer->getName() . ' ' . $customer->getSurname()),
+                'point' => $order->getParcelPointCode(),
+                'size' => $size,
+                'tracking' => $result['trackingNumber'],
+                'label' => $labelPath !== null,
+            ];
+        }
+
+        if ($labelOrders || $report['failed']) {
+            $this->mailOwner($labelOrders, $report['failed'], $labels);
+        }
+
+        return $report;
+    }
+
+    private function storeLabel(?string $label, string $number): ?string
+    {
+        if ($label === null || $label === '') {
+            return null;
+        }
+
+        $path = tempnam(sys_get_temp_dir(), 'label_');
+
+        if ($path === false || file_put_contents($path, $label) === false) {
+            error_log('Furgonetka: nie zapisano etykiety ' . $number);
+            return null;
+        }
+
+        return $path;
+    }
+
+    private function mailOwner(array $labelOrders, array $failedOrders, array $labels): void
+    {
+        $ownerEmail = env('SHOP_OWNER_EMAIL', env('MAIL_FROM_ADDRESS', env('MAIL_USERNAME')));
+
+        try {
+            if ($ownerEmail) {
+                $this->mailManager->sendWithAttachments(
+                    'ShippingLabelsMail',
+                    [
+                        'labelOrders' => $labelOrders,
+                        'failedOrders' => $failedOrders,
+                        'translations' => $this->languageManager->getTranslationsForLanguage('pl'),
+                    ],
+                    $ownerEmail,
+                    'Etykiety przesyłek InPost (' . count($labelOrders) . ')',
+                    $labels
+                );
+            }
+        } catch (\Throwable $e) {
+            error_log('Furgonetka: nie wysłano maila z etykietami: ' . $e->getMessage());
+        } finally {
+            foreach (array_keys($labels) as $path) {
+                if (is_file($path)) {
+                    @unlink($path);
+                }
+            }
+        }
+    }
+}

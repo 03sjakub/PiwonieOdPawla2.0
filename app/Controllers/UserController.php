@@ -8,6 +8,7 @@ use App\Managers\ClientManager;
 use App\Managers\OrderManager;
 use App\Managers\OrderItemsManager;
 use App\Managers\PdfManager;
+use App\Managers\ShippingManager;
 
 class UserController extends BaseController
 {
@@ -15,6 +16,7 @@ class UserController extends BaseController
     private OrderManager $orderManager;
     private OrderItemsManager $orderItemsManager;
     private PdfManager $pdfManager;
+    private ShippingManager $shippingManager;
 
     public function __construct(
         \App\Core\Page $page,
@@ -24,6 +26,7 @@ class UserController extends BaseController
         OrderManager $orderManager,
         OrderItemsManager $orderItemsManager,
         PdfManager $pdfManager,
+        ShippingManager $shippingManager,
     ) {
         parent::__construct($page, $langManager, $currencyManager);
 
@@ -31,6 +34,7 @@ class UserController extends BaseController
         $this->orderManager = $orderManager;
         $this->orderItemsManager = $orderItemsManager;
         $this->pdfManager = $pdfManager;
+        $this->shippingManager = $shippingManager;
     }
 
     public function handle(string $action) {
@@ -120,8 +124,8 @@ class UserController extends BaseController
                     $flag = match ($resultEmail['error']) {
                         'wrongPassword' => 'wrongPassword',
                         'tooManyAttempts' => 'tooManyPasswordAttempts',
-                        'emailExists' => 'emailTaken',
                         'tooManyEmailChanges' => 'tooManyEmailChanges',
+                        'emailExists' => 'emailTaken',
                         'sameEmail' => 'sameEmail',
                         default => 'invalidEmail',
                     };
@@ -253,7 +257,9 @@ class UserController extends BaseController
 
         $this->page->setTitleKey("order_details.title");
 
-        $this->render("Pages/User/orderDetails.php", compact('order', 'productsResult'));
+        $shipment = $this->shippingManager->getShipment($order->getId());
+
+        $this->render("Pages/User/orderDetails.php", compact('order', 'productsResult', 'shipment'));
     }
 
     private function showPdf() {

@@ -202,16 +202,26 @@ class OrderController extends BaseController
 
             $deliveryMethod = (string)($_POST['deliveryMethod'] ?? '');
             $paymentMethod = (string)($_POST['paymentMethod'] ?? '');
+            $parcelPoint = DeliveryFormValidator::parcelPoint($_POST['parcelPointCode'] ?? null, $_POST['parcelPointName'] ?? null);
+            $parcelPointValid = $deliveryMethod !== 'inpost' || $parcelPoint !== null;
 
-            if (DeliveryFormValidator::isValid($posted, $deliveryMethod, $paymentMethod)) {
+            if ($parcelPointValid && DeliveryFormValidator::isValid($posted, $deliveryMethod, $paymentMethod)) {
                 $_SESSION['app']['dostawa'] = $posted;
                 $_SESSION['app']['dostawaOwner'] = (int) ($_SESSION['user']['userId'] ?? 0);
                 $_SESSION['app']['deliveryMethod'] = $deliveryMethod;
                 $_SESSION['app']['paymentMethod'] = $paymentMethod;
+
+                if ($deliveryMethod === 'inpost') {
+                    $_SESSION['app']['parcelPoint'] = $parcelPoint;
+                } else {
+                    unset($_SESSION['app']['parcelPoint']);
+                }
+
                 redirect('podsumowanie');
             }
 
             $dane = $posted;
+            $dane['parcelPoint'] = $parcelPoint;
             $this->page->assets()->addJsInline('window.aktualizacjadanychF = true;');
         }
 

@@ -195,6 +195,73 @@
     font-weight: 700;
 }
 
+#inpostPointContainer {
+    margin: 2px 0 6px;
+    padding: 14px;
+    border: 1px solid rgba(116, 0, 0, .14);
+    border-radius: 14px;
+    background: #fff;
+}
+
+#inpostPointContainer .inpost-choose-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 20px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #740000, #a30000);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 14px rgba(116, 0, 0, .18);
+    transition: background .2s ease, transform .2s ease;
+}
+
+#inpostPointContainer .inpost-choose-btn:hover {
+    background: linear-gradient(135deg, #9e0000, #d10000);
+    transform: translateY(-1px);
+}
+
+#inpostPointContainer .inpost-choose-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(116, 0, 0, .25);
+}
+
+#inpostPointContainer .inpost-selected:empty {
+    display: none;
+}
+
+#inpostPointContainer .inpost-selected {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #fdf8f8;
+    color: #333;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+#inpostPointContainer .error {
+    display: block;
+    margin: 8px 0 0;
+    color: #a3000f;
+    font-weight: 400;
+}
+
+@media screen and (max-width: 768px) {
+
+    #inpostPointContainer {
+        padding: 10px;
+    }
+
+    #inpostPointContainer .inpost-choose-btn {
+        width: 100%;
+    }
+}
+
 #payment_form .bank-account {
     margin: 4px 0 14px;
     padding: 14px 16px;

@@ -91,6 +91,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 '[name="paymentMethod"]'
             )?.value || "",
 
+            deliveryMethod: filterForm.querySelector(
+                '[name="deliveryMethod"]'
+            )?.value || "",
+
             statusPayment: filterForm.querySelector(
                 '[name="statusPayment"]'
             )?.value || "",
@@ -153,6 +157,15 @@ document.addEventListener("DOMContentLoaded", function () {
             if (paymentMethod) {
                 paymentMethod.value =
                     filters.paymentMethod ?? "";
+            }
+
+            const deliveryMethod = filterForm.querySelector(
+                '[name="deliveryMethod"]'
+            );
+
+            if (deliveryMethod) {
+                deliveryMethod.value =
+                    filters.deliveryMethod ?? "";
             }
 
             if (statusPayment) {
@@ -250,6 +263,14 @@ document.addEventListener("DOMContentLoaded", function () {
                 paymentMethod.value = "";
             }
 
+            const deliveryMethod = filterForm.querySelector(
+                '[name="deliveryMethod"]'
+            );
+
+            if (deliveryMethod) {
+                deliveryMethod.value = "";
+            }
+
             if (statusPayment) {
                 statusPayment.value = "";
             }
@@ -301,6 +322,18 @@ document.addEventListener("DOMContentLoaded", function () {
             rememberScroll();
         }
     });
+
+    const bulkStatusSelect = document.querySelector(".bulk-status-select");
+    const bulkParcelSize = document.querySelector(".bulk-parcel-size");
+
+    if (bulkStatusSelect && bulkParcelSize) {
+        const syncParcelSize = () => {
+            bulkParcelSize.hidden = bulkStatusSelect.value !== "packed";
+        };
+
+        bulkStatusSelect.addEventListener("change", syncParcelSize);
+        syncParcelSize();
+    }
 
     const hasSavedFilters = loadSavedFilters();
 

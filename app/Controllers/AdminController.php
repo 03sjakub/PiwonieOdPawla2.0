@@ -9,10 +9,12 @@ use App\Entities\OrderingCustomer;
 use App\Managers\ClientManager;
 use App\Managers\CountryManager;
 use App\Managers\DiggingManager;
+use App\Validator\DeliveryFormValidator;
 use App\Managers\MailDataManager;
 use App\Managers\MailManager;
 use App\Managers\OrderManager;
 use App\Managers\OrderingCustomerManager;
+use App\Managers\ShippingManager;
 use App\Managers\OrderItemsManager;
 use App\Managers\PdfManager;
 use App\Managers\StorageManager;
@@ -31,6 +33,8 @@ class AdminController extends BaseController
     private ClientManager $clientManager;
     private CountryManager $countryManager;
     private DiggingManager $diggingManager;
+    private ShippingManager $shippingManager;
+    private ?array $shippingReport = null;
 
     public function __construct(
             \App\Core\Page $page,
@@ -45,7 +49,8 @@ class AdminController extends BaseController
             MailDataManager $mailDataManager,
             ClientManager $clientManager,
             CountryManager $countryManager,
-            DiggingManager $diggingManager
+            DiggingManager $diggingManager,
+            ShippingManager $shippingManager
     ) {
         parent::__construct($page, $langManager, $currencyManager);
 
@@ -59,6 +64,7 @@ class AdminController extends BaseController
         $this->clientManager = $clientManager;
         $this->countryManager = $countryManager;
         $this->diggingManager = $diggingManager;
+        $this->shippingManager = $shippingManager;
     }
     public function handle(string $action): void
     {
@@ -116,6 +122,7 @@ class AdminController extends BaseController
         $filters = [
                 'statusOrder'  => $_POST['statusOrder'] ?? '',
                 'paymentMethod' => $_POST['paymentMethod'] ?? '',
+                'deliveryMethod' => in_array($_POST['deliveryMethod'] ?? '', DeliveryFormValidator::DELIVERY_METHODS, true) ? $_POST['deliveryMethod'] : '',
                 'statusPayment' => $_POST['statusPayment'] ?? '',
                 'orderYear'     => is_string($_POST['orderYear'] ?? null) ? $_POST['orderYear'] : $this->orderManager->getDefaultOrderYear(),
                 'search'        => $_POST['search'] ?? ''
@@ -145,6 +152,7 @@ class AdminController extends BaseController
             ) {
 
                 $status = $_POST['bulk_status'];
+                $packedOrderIds = [];
 
                 foreach ($_POST['selected_orders'] as $orderId) {
 
@@ -157,6 +165,10 @@ class AdminController extends BaseController
 
                     if (!$changed) {
                         continue;
+                    }
+
+                    if ($status === 'packed') {
+                        $packedOrderIds[] = $orderId;
                     }
 
                     $order = $this->orderManager->getOrder($orderId);
@@ -176,10 +188,23 @@ class AdminController extends BaseController
                         );
                     }
                 }
+
+                if ($packedOrderIds) {
+                    $this->shippingReport = $this->shippingManager->shipOrders(
+                            $packedOrderIds,
+                            $_POST['parcel_size'] ?? null
+                    );
+                }
             }
         }
 
         $result = $this->orderManager->getAllOrders($filters);
+        $shipments = $this->shippingManager->getShipments(
+                array_map(fn ($order) => $order->getId(), $result)
+        );
+        $shippingReport = $this->shippingReport;
+        $parcelSizes = ShippingManager::PARCEL_SIZES;
+        $defaultParcelSize = ShippingManager::DEFAULT_SIZE;
 
         $this->page->setTitle("Wszystkie zamówienia");
 
@@ -187,12 +212,16 @@ class AdminController extends BaseController
 
         $this->render(
                 "Pages/Owner/orders.php",
-                compact("filters", "result", "orderYears")
+                compact("filters", "result", "orderYears", "shipments", "shippingReport", "parcelSizes", "defaultParcelSize")
         );
     }
 
     private function renderOrdersListAjax(array $result): void
     {
+        $shipments = $this->shippingManager->getShipments(
+                array_map(fn ($order) => $order->getId(), $result)
+        );
+
         ob_start();
 
         ?>
@@ -230,6 +259,9 @@ class AdminController extends BaseController
                     <p><strong>Łączna cena:</strong>
                         <?= htmlspecialchars(number_format($order->getTotalPrice(), 2, '.', '')) ?> <?= htmlspecialchars($order->getCurrency()) ?>
                     </p>
+                    <p><strong>Dostawa:</strong>
+                        <?= htmlspecialchars($this->getHistoryTranslation((string) $order->getDeliveryMethod())) ?>
+                    </p>
                     <p><strong>Metoda płatności:</strong>
                         <?= htmlspecialchars($this->getHistoryTranslation($paymentMethod)) ?>
                     </p>
@@ -238,6 +270,8 @@ class AdminController extends BaseController
                     </p>
                     <p><strong>Status zamówienia:</strong>
                         <?= htmlspecialchars($this->getHistoryTranslation($orderStatus)) ?></p>
+
+                    <?php require dirname(__DIR__, 2) . '/Views/Pages/Owner/shipmentStatus.php'; ?>
 
                     <?php if (
                             !empty($order->getCustomerName()) &&
@@ -288,6 +322,7 @@ class AdminController extends BaseController
 
     private function showOrderDetailsOwner(): void{
         $this->page->assets()->loadCss("Public/css/orderDetails.css");
+        $this->page->assets()->loadJs("Public/js/orderDetailsOwner.js");
 
         $orderId = $this->getOrderId();
 
@@ -304,7 +339,11 @@ class AdminController extends BaseController
                 'orderStatus' => htmlspecialchars(strtolower((string) $order->getOrderStatus()), ENT_QUOTES, 'UTF-8'),
                 'paymentStatus' => htmlspecialchars(strtolower((string) $order->getPaymentStatus()), ENT_QUOTES, 'UTF-8'),
                 'paymentMethod' => htmlspecialchars(strtolower((string) $order->getPaymentMethod()), ENT_QUOTES, 'UTF-8'),
-                'deliveryMethod' => htmlspecialchars(strtolower((string) $order->getDeliveryMethod()), ENT_QUOTES, 'UTF-8')
+                'deliveryMethod' => htmlspecialchars(strtolower((string) $order->getDeliveryMethod()), ENT_QUOTES, 'UTF-8'),
+                'shipment' => $this->shippingManager->getShipment($orderId),
+                'shippingReport' => $this->shippingReport,
+                'parcelSizes' => ShippingManager::PARCEL_SIZES,
+                'defaultParcelSize' => ShippingManager::DEFAULT_SIZE,
         ]);
     }
 
@@ -820,6 +859,12 @@ class AdminController extends BaseController
                         $orderingCustomer
                 );
                 break;
+            case 'sendShipment':
+                $this->shippingReport = $this->shippingManager->shipOrders(
+                        [$orderId],
+                        $_POST['parcel_size'] ?? null
+                );
+                break;
             case 'SendPaymentStatus':
                 $this->sendOrderMail('PaymentStatusMail', 'statusMail.heading', $orderId, $order, $orderingCustomer);
                 break;
@@ -863,6 +908,13 @@ class AdminController extends BaseController
                 $order,
                 $orderingCustomer
         );
+
+        if ($status === 'packed') {
+            $this->shippingReport = $this->shippingManager->shipOrders(
+                    [$order->getId()],
+                    $_POST['parcel_size'] ?? null
+            );
+        }
     }
 
     private function changePaymentStatus(Order $order, OrderingCustomer $orderingCustomer): void {

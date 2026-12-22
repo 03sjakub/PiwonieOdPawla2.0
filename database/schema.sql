@@ -107,11 +107,28 @@ CREATE TABLE `orders` (
                           `paymentStatus` enum('paid','unpaid') NOT NULL,
                           `paymentMethod` varchar(255) NOT NULL,
                           `deliveryMethod` varchar(255) NOT NULL,
+                          `parcelPointCode` varchar(20) DEFAULT NULL,
+                          `parcelPointName` varchar(150) DEFAULT NULL,
                           `orderDate` datetime DEFAULT current_timestamp(),
                           `deposit` decimal(10,2) NOT NULL,
                           `discount` decimal(10,2) NOT NULL,
                           `endPrice` decimal(10,2) NOT NULL,
                           `printed` tinyint(1) NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+
+
+CREATE TABLE `shipments` (
+                             `id` int(11) NOT NULL,
+                             `orderId` int(11) NOT NULL,
+                             `carrier` varchar(20) NOT NULL,
+                             `size` enum('A','B','C') DEFAULT NULL,
+                             `status` enum('sent','error') NOT NULL,
+                             `furgonetkaPackageId` varchar(64) DEFAULT NULL,
+                             `trackingNumber` varchar(64) DEFAULT NULL,
+                             `error` varchar(255) DEFAULT NULL,
+                             `createdAt` datetime NOT NULL DEFAULT current_timestamp(),
+                             `updatedAt` datetime DEFAULT NULL ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 
@@ -147,6 +164,10 @@ ALTER TABLE `clients`
   ADD UNIQUE KEY `unique_email` (`email`),
   ADD UNIQUE KEY `unique_login` (`login`),
   ADD UNIQUE KEY `unique_googleId` (`googleId`);
+
+ALTER TABLE `shipments`
+    ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uniq_shipments_order` (`orderId`);
 
 ALTER TABLE `diggingentries`
     ADD PRIMARY KEY (`id`),
@@ -184,6 +205,9 @@ ALTER TABLE `clients`
 ALTER TABLE `diggingentries`
     MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
+ALTER TABLE `shipments`
+    MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
 ALTER TABLE `orderingcustomers`
     MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
@@ -207,6 +231,9 @@ ALTER TABLE `orderingcustomers`
 
 ALTER TABLE `orderitems`
     ADD CONSTRAINT `fk_order` FOREIGN KEY (`orderId`) REFERENCES `orders` (`id`) ON DELETE CASCADE;
+
+ALTER TABLE `shipments`
+    ADD CONSTRAINT `fk_shipments_order` FOREIGN KEY (`orderId`) REFERENCES `orders` (`id`) ON DELETE CASCADE;
 
 ALTER TABLE `diggingentries`
     ADD CONSTRAINT `fk_diggingentries_peony` FOREIGN KEY (`peonyId`) REFERENCES `storage` (`peonyId`) ON DELETE CASCADE;

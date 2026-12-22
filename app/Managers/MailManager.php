@@ -8,6 +8,14 @@ use PHPMailer\PHPMailer\PHPMailer;
 class MailManager
 {
     public function send(string $template, array $data, string $customerEmail, string $subject, ?string $pdfPath = null): void {
+        $this->deliver($template, $data, $customerEmail, $subject, $pdfPath, []);
+    }
+
+    public function sendWithAttachments(string $template, array $data, string $email, string $subject, array $attachments): void {
+        $this->deliver($template, $data, $email, $subject, null, $attachments);
+    }
+
+    private function deliver(string $template, array $data, string $customerEmail, string $subject, ?string $pdfPath, array $attachments): void {
         $mail = new PHPMailer(true);
 
         $logoPath = 'Public/img/piw-paw.png';
@@ -26,6 +34,10 @@ class MailManager
 
         if($pdfPath) {
             $mail->addAttachment($pdfPath);
+        }
+
+        foreach ($attachments as $path => $name) {
+            $mail->addAttachment($path, $name);
         }
 
         extract($data, EXTR_SKIP);

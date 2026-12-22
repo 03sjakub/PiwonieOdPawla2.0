@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8e65ac76bc181fb3ef2cc5f756f0ec44",
+    "content-hash": "33f994ba56d20aac34cc47e012b16c49",
     "packages": [
         {
             "name": "firebase/php-jwt",
@@ -2262,6 +2262,79 @@
             ],
             "time": "2026-12-12T10:55:48+00:00",
             "published-time": "2026-12-12T10:55:54+00:00"
+        },
+        {
+            "name": "very-code-com/furgonetka-api-php",
+            "version": "v1.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/very-code-com/furgonetka-api-php.git",
+                "reference": "0ccd6bccae68c922c14c5f18029316d5d73edec4"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/very-code-com/furgonetka-api-php/zipball/0ccd6bccae68c922c14c5f18029316d5d73edec4",
+                "reference": "0ccd6bccae68c922c14c5f18029316d5d73edec4",
+                "shasum": ""
+            },
+            "require": {
+                "ext-curl": "*",
+                "ext-json": "*",
+                "ext-libxml": "*",
+                "ext-mbstring": "*",
+                "ext-simplexml": "*",
+                "php": "^8.2",
+                "psr/log": "^2.0|^3.0"
+            },
+            "require-dev": {
+                "ext-zlib": "*",
+                "phpstan/phpstan": "^2.0",
+                "phpunit/phpunit": "^10.5|^11.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "VeryCodeCom\\FurgonetkaApi\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "Apache-2.0"
+            ],
+            "authors": [
+                {
+                    "name": "Very Code",
+                    "homepage": "https://very-code.com"
+                }
+            ],
+            "description": "PHP client for the Furgonetka.pl REST API: OAuth2, price comparison, shipments, labels, pickups, tracking, pickup points, returns, address book, notifications and webhooks. One API for DPD, InPost, DHL, UPS, GLS, FedEx, Poczta Polska, ORLEN Paczka and more.",
+            "homepage": "https://github.com/very-code-com/furgonetka-api-php",
+            "keywords": [
+                "api",
+                "client",
+                "courier",
+                "dhl",
+                "dpd",
+                "furgonetka",
+                "gls",
+                "inpost",
+                "labels",
+                "logistics",
+                "oauth2",
+                "parcel",
+                "poczta-polska",
+                "rest",
+                "shipping",
+                "tracking",
+                "ups",
+                "webhook"
+            ],
+            "support": {
+                "issues": "https://github.com/very-code-com/furgonetka-api-php/issues",
+                "source": "https://github.com/very-code-com/furgonetka-api-php/tree/v1.0.0"
+            },
+            "time": "2026-09-29T14:17:47+00:00",
+            "published-time": "2026-09-29T14:22:17+00:00"
         }
     ],
     "packages-dev": [

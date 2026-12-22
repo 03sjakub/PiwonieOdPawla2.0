@@ -25,6 +25,62 @@ class OrderPricing
         ];
     }
 
+    public const DELIVERY_PRICES = [
+        'dpd' => [
+            'PL' => ['PLN' => 22, 'EUR' => 5],
+            'abroad' => ['PLN' => 85, 'EUR' => 20],
+        ],
+        'inpost' => [
+            'PL' => ['PLN' => 22, 'EUR' => 5],
+        ],
+        'own_pickup' => [
+            'PL' => ['PLN' => 0, 'EUR' => 0],
+            'abroad' => ['PLN' => 0, 'EUR' => 0],
+        ],
+    ];
+
+    public const CASH_ON_DELIVERY_FEE = ['PLN' => 8, 'EUR' => 2];
+
+    public static function deliveryPrice(string $deliveryMethod, string $country, string $currency): ?int
+    {
+        $zone = $country === 'PL' ? 'PL' : 'abroad';
+
+        return self::DELIVERY_PRICES[$deliveryMethod][$zone][$currency] ?? null;
+    }
+
+    public static function cashOnDeliveryFee(string $deliveryMethod, string $country, string $currency): int
+    {
+        if ($deliveryMethod !== 'dpd' || $country !== 'PL') {
+            return 0;
+        }
+
+        return self::CASH_ON_DELIVERY_FEE[$currency] ?? 0;
+    }
+
+    public static function pricesForForm(string $currency): array
+    {
+        $currency = $currency === 'EUR' ? 'EUR' : 'PLN';
+        $prices = [];
+
+        foreach (self::DELIVERY_PRICES as $method => $zones) {
+            foreach ($zones as $zone => $amounts) {
+                $prices[$method][$zone] = $amounts[$currency];
+            }
+        }
+
+        return [
+            'currency' => $currency,
+            'symbol' => $currency === 'EUR' ? '€' : 'zł',
+            'delivery' => $prices,
+            'cashOnDelivery' => self::CASH_ON_DELIVERY_FEE[$currency],
+        ];
+    }
+
+    public static function format(int $amount, string $currency, bool $signed = false): string
+    {
+        return ($signed && $amount > 0 ? '+' : '') . $amount . ' ' . ($currency === 'EUR' ? '€' : 'zł');
+    }
+
     public function deliveryCost(array $session): int
     {
         if (!isset(
@@ -35,23 +91,11 @@ class OrderPricing
             return 0;
         }
 
-        $delivery = $session['app']['deliveryMethod'];
-        $currency = $session['user']['currency'];
-        $country = $session['app']['dostawa']['country'];
-
-        if ($delivery === 'own_pickup') {
-            return 0;
-        }
-
-        if ($currency === 'PLN') {
-            return $country === 'PL' ? 22 : 85;
-        }
-
-        if ($currency === 'EUR') {
-            return $country === 'PL' ? 6 : 20;
-        }
-
-        return 0;
+        return self::deliveryPrice(
+            (string) $session['app']['deliveryMethod'],
+            (string) $session['app']['dostawa']['country'],
+            $session['user']['currency'] === 'EUR' ? 'EUR' : 'PLN'
+        ) ?? 0;
     }
 
     public function additionalFee(array $session): int
@@ -65,15 +109,15 @@ class OrderPricing
             return 0;
         }
 
-        if (
-            $session['app']['paymentMethod'] === 'cash_on_delivery' &&
-            $session['app']['deliveryMethod'] === 'dpd' &&
-            $session['app']['dostawa']['country'] === 'PL'
-        ) {
-            return $session['user']['currency'] === 'PLN' ? 8 : 2;
+        if ($session['app']['paymentMethod'] !== 'cash_on_delivery') {
+            return 0;
         }
 
-        return 0;
+        return self::cashOnDeliveryFee(
+            (string) $session['app']['deliveryMethod'],
+            (string) $session['app']['dostawa']['country'],
+            $session['user']['currency'] === 'EUR' ? 'EUR' : 'PLN'
+        );
     }
 
     public function storeInSession(array $pricing): void
