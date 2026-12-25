@@ -22,6 +22,8 @@ class RouterTest extends TestCase
         $_SESSION = [];
         $this->calls = new \ArrayObject();
         putenv('MAINTENANCE_MODE');
+        putenv('MAINTENANCE_UNTIL');
+        unset($_ENV['MAINTENANCE_MODE'], $_ENV['MAINTENANCE_UNTIL']);
         putenv('MAINTENANCE_BYPASS_TOKEN');
     }
 
@@ -30,6 +32,8 @@ class RouterTest extends TestCase
         $_SESSION = [];
         $_SERVER['REQUEST_URI'] = '/';
         putenv('MAINTENANCE_MODE');
+        putenv('MAINTENANCE_UNTIL');
+        unset($_ENV['MAINTENANCE_MODE'], $_ENV['MAINTENANCE_UNTIL']);
         putenv('MAINTENANCE_BYPASS_TOKEN');
     }
 

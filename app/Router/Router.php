@@ -90,7 +90,7 @@ class Router
 
         $route = trim($route, '/');
 
-        if (env_bool('MAINTENANCE_MODE')) {
+        if (\App\Helpers\Maintenance::isActive()) {
             $bypassToken = env('MAINTENANCE_BYPASS_TOKEN');
 
             if ($bypassToken && hash_equals((string) $bypassToken, $route)) {
