@@ -33,8 +33,12 @@
 #order-filter-form .filter-group {
     display: flex;
     flex-direction: column;
-    min-width: 160px;
+    min-width: 100px;
     flex: 1;
+}
+
+#order-filter-form .filter-group:has(#search) {
+    flex: 1 1 calc(100% - 160px);
 }
 
 #order-filter-form label {
@@ -607,6 +611,16 @@ body.bulk-mode .order-item:has(
     }
 }
 
+@media screen and (min-width: 769px) and (max-width: 900px) {
+    #order-filter-form {
+        gap: 12px 8px;
+    }
+
+    #order-filter-form select {
+        padding: 0 6px;
+    }
+}
+
 @media screen and (max-width: 768px) {
 
     #filtrowanieDanych,
@@ -630,6 +644,10 @@ body.bulk-mode .order-item:has(
     #order-filter-form .filter-group {
         width: 100%;
         min-width: 0;
+    }
+
+    #order-filter-form .filter-group:has(#search) {
+        flex: 1;
     }
 
     #order-filter-form select,
