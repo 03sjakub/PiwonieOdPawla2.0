@@ -61,7 +61,7 @@ class BaseRepository
         $types = '';
 
         foreach ($params as $param) {
-            if (is_int($param)) {
+            if (is_int($param) || is_bool($param)) {
                 $types .= 'i';
             } elseif (is_float($param)) {
                 $types .= 'd';

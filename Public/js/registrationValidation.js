@@ -87,6 +87,17 @@ function getCountryByDialCode(dialCode) {
     return null;
 }
 
+function hasDialCode(phone, countryCode, parsedPhone) {
+    if (/^(\+|00)/.test(phone)) {
+        return true;
+    }
+
+    const digits = phone.replace(/\D/g, "");
+
+    return Boolean(parsedPhone) &&
+        digits === countryCode.replace(/\D/g, "") + parsedPhone.nationalNumber;
+}
+
 function showError(form, field, message) {
     const errorElement = form.querySelector(`[id="${field}Error"]`);
 
@@ -130,6 +141,7 @@ function validateAddressForm(form) {
             apartmentNumber: "Niepoprawny format.",
             zip: "Niepoprawny format kodu pocztowego.",
             phone: "Niepoprawny numer telefonu.",
+            phonePrefix: "Wpisz numer bez kierunkowego (np. bez +48). Kierunkowy wybierz z listy.",
             invalidCountry: "Wybierz poprawny kraj."
         },
 
@@ -146,6 +158,7 @@ function validateAddressForm(form) {
             apartmentNumber: "Invalid format.",
             zip: "Invalid postal code format.",
             phone: "Invalid phone number.",
+            phonePrefix: "Enter the number without the country code (e.g. without +48). Choose the code from the list.",
             invalidCountry: "Please select a valid country."
         }
     };
@@ -288,7 +301,14 @@ function validateAddressForm(form) {
                 phoneCountry
             );
 
-        if (!parsedPhone || !parsedPhone.isValid()) {
+        if (hasDialCode(phone, countryCode, parsedPhone)) {
+            showError(form, "phoneNumber", messages.phonePrefix);
+            errors = true;
+        } else if (
+            !validationRule('phoneNumber').test(phone) ||
+            !parsedPhone ||
+            !parsedPhone.isValid()
+        ) {
             showError(form, "phoneNumber", messages.phone);
             errors = true;
         }

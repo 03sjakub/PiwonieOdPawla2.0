@@ -248,6 +248,11 @@ class OrderController extends BaseController
             $this->page->assets()->addJsInline('window.orderLimit = true;');
         }
 
+        if (!empty($_SESSION['app']['orderFailed'])) {
+            unset($_SESSION['app']['orderFailed']);
+            $this->page->assets()->addJsInline('window.orderFailed = true;');
+        }
+
         $this->page->setTitleKey('summary.title');
 
         $this->render(

@@ -107,6 +107,10 @@ window.messages = {
         pl: 'Złożono zbyt wiele zamówień w krótkim czasie. Spróbuj ponownie później lub skontaktuj się z nami.',
         en: 'Too many orders have been placed in a short time. Please try again later or contact us.'
     },
+    orderFailed: {
+        pl: 'Nie udało się złożyć zamówienia. Spróbuj ponownie, a jeśli problem się powtórzy, skontaktuj się z nami.',
+        en: 'Your order could not be placed. Please try again, and if the problem persists, contact us.'
+    },
     emptyCart: {
         pl: 'Twój koszyk jest pusty.',
         en: 'Your cart is empty.'
@@ -172,7 +176,7 @@ document.addEventListener("DOMContentLoaded", function() {
             Toastify({
                 escapeMarkup: true,
                 text: message,
-                duration: key === 'googleLinked' || key === 'accountBlocked' ? 12000 : 5000,
+                duration: key === 'googleLinked' || key === 'accountBlocked' || key === 'orderFailed' ? 12000 : 5000,
                 close: true,
                 gravity: "top",
                 position: "right",

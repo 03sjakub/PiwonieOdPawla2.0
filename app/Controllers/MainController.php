@@ -324,7 +324,8 @@ class MainController extends BaseController
                 $this->rateLimiter->release($recipientKey);
             }
 
-            redirect('glowna');
+            $_SESSION['app']['orderFailed'] = true;
+            redirect('podsumowanie');
         }
 
         $app = $_SESSION['app'];

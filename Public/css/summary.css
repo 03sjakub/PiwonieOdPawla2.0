@@ -95,11 +95,24 @@
 }
 
 .produktInfo {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) 80px 100px;
+    display: flex;
     align-items: center;
     gap: 15px;
     width: 100%;
+    min-width: 0;
+}
+
+.produktInfo p {
+    flex: 0 0 80px;
+}
+
+.produktInfo p:first-child {
+    flex: 1;
+    min-width: 0;
+}
+
+.produktInfo p:last-child {
+    flex-basis: 100px;
 }
 
 .produktNazwa {

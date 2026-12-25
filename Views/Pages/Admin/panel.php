@@ -24,7 +24,7 @@
                 <h1>Kasa</h1>
 
                 <form id="cash-filter-form" >
-                    <div class="form-grid">
+                    <div class="cash-filters">
                         <div class="form-group">
                             <label for="currencyPanel">Waluta</label>
                             <select name="currencyPanel" id="currencyPanel">

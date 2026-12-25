@@ -257,9 +257,8 @@
     }
 }
 .digging-filters {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
-    align-items: end;
+    display: flex;
+    align-items: flex-end;
     gap: 14px;
     margin-bottom: 14px;
     padding: 18px;
@@ -274,6 +273,7 @@
 
 .digging-filter {
     display: flex;
+    flex: 1;
     flex-direction: column;
     gap: 6px;
     min-width: 0;
@@ -573,9 +573,13 @@
 }
 
 .digging-form-row {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 220px));
+    display: flex;
     gap: 14px;
+}
+
+.digging-form-row .digging-field {
+    flex: 0 1 220px;
+    min-width: 0;
 }
 
 .digging-field {
@@ -692,42 +696,49 @@
 
 @media screen and (min-width: 993px) {
 
-.digging-filters {
-    position: sticky;
-    top: 70px;
-    z-index: 40;
-    box-shadow:
-            0 -10px 0 10px #fff,
-            0 8px 20px rgba(0, 0, 0, .05),
-            0 3px 10px rgba(0, 0, 0, .02);
-}
+    .digging-filters {
+        position: sticky;
+        top: 70px;
+        z-index: 40;
+        box-shadow:
+                0 -10px 0 10px #fff,
+                0 8px 20px rgba(0, 0, 0, .05),
+                0 3px 10px rgba(0, 0, 0, .02);
+    }
 
-.digging-page .peonies-header {
-    position: sticky;
-    top: calc(82px + var(--digging-filters-height, 101px));
-    z-index: 30;
-    box-shadow:
-            0 -10px 0 6px #fff,
-            0 8px 18px rgba(116, 0, 0, .16);
-}
+    .digging-page .peonies-header {
+        position: sticky;
+        top: calc(82px + var(--digging-filters-height, 101px));
+        z-index: 30;
+        box-shadow:
+                0 -10px 0 6px #fff,
+                0 8px 18px rgba(116, 0, 0, .16);
+    }
 }
 
 @media screen and (max-width: 992px) {
 
     .digging-filters {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        flex-wrap: wrap;
+    }
+
+    .digging-filter {
+        flex: 0 0 calc(50% - 7px);
     }
 
     .digging-filter-actions {
-        grid-column: 1 / -1;
+        width: 100%;
     }
 }
 
 @media screen and (max-width: 768px) {
 
     .digging-filters {
-        grid-template-columns: 1fr;
         padding: 16px;
+    }
+
+    .digging-filter {
+        flex-basis: 100%;
     }
 
     .digging-filter-actions .digging-btn {
@@ -777,8 +788,8 @@
         padding: 0 14px 14px;
     }
 
-    .digging-form-row {
-        grid-template-columns: 1fr 1fr;
+    .digging-form-row .digging-field {
+        flex: 1;
     }
 
     .digging-form-actions .digging-btn {
@@ -838,7 +849,7 @@
 @media screen and (max-width: 480px) {
 
     .digging-form-row {
-        grid-template-columns: 1fr;
+        flex-direction: column;
     }
 
     .digging-choice-option {

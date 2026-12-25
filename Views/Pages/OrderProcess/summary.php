@@ -192,13 +192,3 @@
         </div>
     </div>
 </div>
-
-<div id="phpCart"
-     data-items="<?= htmlspecialchars(json_encode($items), ENT_QUOTES, 'UTF-8') ?>"
-     data-total-pln="<?= htmlspecialchars((string)$totalPLN, ENT_QUOTES, 'UTF-8') ?>"
-     data-total-eur="<?= htmlspecialchars((string)$totalEUR, ENT_QUOTES, 'UTF-8') ?>">
-</div>
-
-<div id="phpMessage"
-     data-komunikaty='<?= htmlspecialchars(json_encode($komunikaty ?? []), ENT_QUOTES, "UTF-8") ?>'>
-</div>

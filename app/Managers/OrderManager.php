@@ -184,6 +184,8 @@ class OrderManager
 
             $this->db->rollBack();
 
+            error_log('Order not saved: ' . $e->getMessage());
+
             return [
                 'success' => false,
                 'error' => $e->getMessage()

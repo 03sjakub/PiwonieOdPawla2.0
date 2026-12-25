@@ -182,6 +182,7 @@ class ClientValidator
             'houseNumber' => self::HOUSE_NUMBER_REGEX,
             'login' => self::LOGIN_REGEX,
             'password' => self::PASSWORD_REGEX,
+            'phoneNumber' => self::PHONE_REGEX,
         ];
 
         return array_map(
