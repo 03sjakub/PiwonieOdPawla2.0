@@ -115,7 +115,7 @@ class StorageRepository extends BaseRepository
             $params[] = $filters['max_cena'];
         }
 
-        $query .= " ORDER BY s.peonyName ASC";
+        $query .= " ORDER BY s.peonyName ASC, s.peonyId ASC";
 
         return self::toEntities($this->select($query, $params));
     }
@@ -197,4 +197,16 @@ class StorageRepository extends BaseRepository
         return self::toEntity($this->selectOne($sql, [$slug]));
     }
 
+    public function getNeighbour(Storage $product, bool $next, bool $includeHidden = false): ?Storage {
+        $sign = $next ? '>' : '<';
+        $direction = $next ? 'ASC' : 'DESC';
+
+        return self::toEntity($this->selectOne(
+            "SELECT * FROM storage
+             WHERE (peonyName $sign ? OR (peonyName = ? AND peonyId $sign ?))"
+            . ($includeHidden ? '' : ' AND visibility = 1')
+            . " ORDER BY peonyName $direction, peonyId $direction LIMIT 1",
+            [$product->getPeonyName(), $product->getPeonyName(), $product->getPeonyId()]
+        ));
+    }
 }

@@ -141,6 +141,8 @@ return [
     ],
 
     'product' => [
+        'prev' => 'Poprzedni produkt',
+        'next' => 'Następny produkt',
         'title_suffix' => ' – sadzonka piwonii | Piwonie od Pawła',
         'price_per_piece' => 'Cena za sztukę',
         'estimated_length' => 'Szacowana długość',

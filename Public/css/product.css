@@ -1,3 +1,58 @@
+.product-nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    max-width: 1000px;
+    margin: 30px auto -20px;
+}
+
+.product-nav a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 10px 18px;
+    border-radius: 10px;
+    background: #ecd7be;
+    color: #740000;
+    font-size: 16px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.3s;
+}
+
+.product-nav a[hidden] {
+    display: none;
+}
+
+.product-nav a:hover {
+    background: #e2ceb6;
+}
+
+.product-nav span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.product-nav-next {
+    margin-left: auto;
+}
+
+.product-nav-prev::before,
+.product-nav-next::after {
+    font-size: 26px;
+    line-height: 1;
+}
+
+.product-nav-prev::before {
+    content: "‹";
+}
+
+.product-nav-next::after {
+    content: "›";
+}
+
 .product-detail {
     display: flex;
     max-width: 1000px;
@@ -300,6 +355,18 @@
 }
 
 @media screen and (max-width: 860px) {
+    .product-nav {
+        width: 90%;
+        gap: 10px;
+    }
+
+    .product-nav a {
+        max-width: calc(50% - 5px);
+        box-sizing: border-box;
+        padding: 10px 14px;
+        font-size: 14px;
+    }
+
     .product-detail {
         flex-direction: column;
         width: 90%;
@@ -345,9 +412,9 @@
     .product-detail button.addtocartbutton {
         width: 100%;
     }
-    
+
     .product-detail button.backbutton {
         width: 100%;
     }
-    
+
 }

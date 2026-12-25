@@ -215,6 +215,7 @@ class MainController extends BaseController
 
         $product = $data['product'];
         $images = $data['images'];
+        $neighbours = ['prev' => $data['previous'], 'next' => $data['next']];
 
         $mainImage = null;
 
@@ -244,7 +245,7 @@ class MainController extends BaseController
             $_SESSION['user']['currency'] ?? 'PLN'
         ));
 
-        $this->render('Pages/Main/product.php', compact('product', 'images', 'mainImage','lang'));
+        $this->render('Pages/Main/product.php', compact('product', 'images', 'mainImage', 'lang', 'neighbours'));
     }
 
     private function showInfo(): void

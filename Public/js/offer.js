@@ -29,6 +29,14 @@ document.addEventListener("DOMContentLoaded", function () {
             top: product.getBoundingClientRect().top,
             scroll: window.scrollY
         }));
+
+        sessionStorage.setItem("offerProducts", JSON.stringify(
+            Array.from(container.querySelectorAll(".product")).map(item => ({
+                id: item.dataset.product,
+                path: item.querySelector(".product-link").pathname,
+                name: item.querySelector(".product-title").textContent
+            }))
+        ));
     }
 
     function restorePosition() {

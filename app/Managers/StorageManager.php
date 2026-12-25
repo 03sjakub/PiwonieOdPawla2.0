@@ -72,7 +72,9 @@ class StorageManager
 
         return [
             'product' => $product,
-            'images' => $images
+            'images' => $images,
+            'previous' => $this->storageRepository->getNeighbour($product, false, $userStatus >= 2),
+            'next' => $this->storageRepository->getNeighbour($product, true, $userStatus >= 2)
         ];
     }
 

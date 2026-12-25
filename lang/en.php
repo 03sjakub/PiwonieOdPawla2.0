@@ -139,6 +139,8 @@ return [
     ],
 
     'product' => [
+        'prev' => 'Previous product',
+        'next' => 'Next product',
         'title_suffix' => ' – peony root | Piwonie od Pawła',
         'price_per_piece' => 'Price per piece',
         'estimated_length' => 'Estimated length',
