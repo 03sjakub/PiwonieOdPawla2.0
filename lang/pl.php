@@ -86,8 +86,15 @@ return [
         "contact" => "Kontakt"
     ],
 
+    'notFound' => [
+        'title' => 'Nie znaleziono strony | Piwonie od Pawła',
+        'heading' => 'Nie ma takiej strony',
+        'text' => 'Adres mógł się zmienić albo ten produkt nie jest już dostępny.',
+        'offer' => 'Zobacz ofertę',
+        'home' => 'Strona główna',
+    ],
     "home" => [
-        "title" => "Piwonie od Pawła",
+        'title' => 'Sadzonki piwonii prosto z plantacji | Piwonie od Pawła',
 
         "slide1_alt" => "widok na piwonie rosnące na polu przed ścięciem",
         "slide2_alt" => "widok na piwonie rosnące na polu przed ścięciem",
@@ -97,7 +104,7 @@ return [
     ],
 
     "roots" => [
-        "title" => "Sadzonki",
+        "title" => "Sadzonki piwonii",
 
         "subtitle" => "Sprzedaż korzeni 3/5",
         "description" => "Marzysz o bujnych piwoniach w ogrodzie? Nasze korzenie to najlepszy początek! Wysyłamy sprawdzone odmiany, które zachwycą Cię kwiatami"
@@ -118,9 +125,9 @@ return [
     ],
 
     'offer' => [
-        'title' => 'Zamówienie',
+        'title' => 'Oferta sadzonek piwonii – odmiany i ceny | Piwonie od Pawła',
 
-        'inscription' => "Wysyłkę zamówień realizujemy w październiku",
+        'inscription' => "Sadzonki piwonii – wysyłka w październiku",
 
         'search_by_name' => 'Szukaj po nazwie',
         'select_variant' => 'Wybierz kolor',
@@ -134,6 +141,7 @@ return [
     ],
 
     'product' => [
+        'title_suffix' => ' – sadzonka piwonii | Piwonie od Pawła',
         'price_per_piece' => 'Cena za sztukę',
         'estimated_length' => 'Szacowana długość',
         'variety_type' => 'Pora kwitnienia',

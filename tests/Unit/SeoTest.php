@@ -9,21 +9,36 @@ use PHPUnit\Framework\TestCase;
 
 class SeoTest extends TestCase
 {
-    private mixed $previousUrl;
+    private string|false $previousUrl;
 
     protected function setUp(): void
     {
-        $this->previousUrl = $_ENV['APP_URL'] ?? null;
-        $_ENV['APP_URL'] = 'https://sklep.test/podkatalog/';
+        $this->previousUrl = getenv('APP_URL');
+        $this->setUrl('https://sklep.test/podkatalog/');
     }
 
     protected function tearDown(): void
     {
-        if ($this->previousUrl === null) {
+        $this->setUrl($this->previousUrl);
+    }
+
+    private function setUrl(string|false $url): void
+    {
+        if ($url === false) {
+            putenv('APP_URL');
             unset($_ENV['APP_URL']);
-        } else {
-            $_ENV['APP_URL'] = $this->previousUrl;
+            return;
         }
+
+        putenv('APP_URL=' . $url);
+        $_ENV['APP_URL'] = $url;
+    }
+
+    public function testMissingSchemeIsAdded(): void
+    {
+        $this->setUrl('sklep.test');
+
+        $this->assertSame('https://sklep.test/zamow', Seo::absoluteUrl('zamow'));
     }
 
     private function product(array $data = []): Storage

@@ -143,7 +143,11 @@ class Router
             }
         }
 
-        http_response_code(404);
-        redirect('glowna');
+        if (str_starts_with($route, 'Public/')) {
+            http_response_code(404);
+            return;
+        }
+
+        $this->container->get(\App\Controllers\MainController::class)->handle('notFound', []);
     }
 }

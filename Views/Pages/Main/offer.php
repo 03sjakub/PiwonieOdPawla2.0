@@ -125,7 +125,7 @@ if ($_SESSION['user']['userStatus'] >= 2) {
 }
 $filterHTML .= '</div>';
 
-$Inscription = '<h2 class="inscription animated">'.$translations['offer']['inscription'].'</h2>';
+$Inscription = '<h1 class="inscription animated">'.$translations['offer']['inscription'].'</h1>';
 
 $payload = $Inscription;
 $payload .= $filterHTML;

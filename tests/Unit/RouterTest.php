@@ -106,6 +106,20 @@ class RouterTest extends TestCase
         $this->assertSame(['slug' => 'bartzella'], $this->calls[0][2]);
     }
 
+    public function testUnknownAddressShowsNotFoundPage(): void
+    {
+        $this->dispatch('/nie-ma-takiej-strony');
+
+        $this->assertSame([MainController::class, 'notFound', []], $this->calls[0]);
+    }
+
+    public function testMissingPublicFileDoesNotRenderPage(): void
+    {
+        $this->dispatch('/Public/img/brak.jpg');
+
+        $this->assertCount(0, $this->calls);
+    }
+
     public function testMaintenanceModeShowsMaintenancePage(): void
     {
         putenv('MAINTENANCE_MODE=true');

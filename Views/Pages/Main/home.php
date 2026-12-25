@@ -12,7 +12,9 @@ function wyswietl_slide($slides, $translations) {
         $src = htmlspecialchars($slajd['src'] . '?v=' . $ver);
         $alt = htmlspecialchars($slajd['alt']);
 
-        $output .= "<div class='mySlides fade'><img class='zdjecie' src='$src' style='width:100%' alt='$alt'></div>";
+        $loading = $index === 0 ? "fetchpriority='high'" : "loading='lazy'";
+
+        $output .= "<div class='mySlides fade'><img class='zdjecie' src='$src' style='width:100%' alt='$alt' $loading></div>";
     }
 
     $output .= '<div class="dot-container">';
@@ -31,16 +33,18 @@ function wyswietl_slide($slides, $translations) {
 function wyswietl_sekcje($id, $obraz, $alt, $tytul, $podtytul, $nr, $opis, $przycisk_klasa, $translations, $odwrócony = false) {
     $opis_klasa = $odwrócony ? 'opis-right' : 'opis-left';
     $zdjecie_klasa = $odwrócony ? 'zdjecie-right' : 'zdjecie-left';
+    $naglowek = $nr === '1' ? 'h1' : 'h2';
+    $podnaglowek = $nr === '1' ? 'h2' : 'h3';
 
     return "
     <div id='{$id}' class='sekcja'>
         <div class='sekcja-zawartosc'>
             <div class='zdjecie {$zdjecie_klasa}'>
-                <img src='{$obraz}' alt='{$alt}' style='display:block;margin:0 auto;'>
+                <img src='{$obraz}' alt='{$alt}' loading='lazy' style='display:block;margin:0 auto;'>
             </div>
             <div class='opis {$opis_klasa}'>
-                <h4>{$tytul}</h4>
-                <h5>{$podtytul}</h5>
+                <{$naglowek} class='sekcja-tytul'>{$tytul}</{$naglowek}>
+                <{$podnaglowek} class='sekcja-podtytul'>{$podtytul}</{$podnaglowek}>
                 <div id='opis{$nr}'>{$opis}</div>
                 <button class='{$przycisk_klasa}' data-href='" . url('zamow') . "'>{$translations['home']['button_text']}</button>            </div>
         </div>

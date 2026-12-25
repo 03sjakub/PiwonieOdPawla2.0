@@ -84,8 +84,15 @@ return [
         "contact" => "Contact"
     ],
 
+    'notFound' => [
+        'title' => 'Page not found | Piwonie od Pawła',
+        'heading' => 'This page does not exist',
+        'text' => 'The address may have changed or this product is no longer available.',
+        'offer' => 'See the offer',
+        'home' => 'Home page',
+    ],
     "home" => [
-        "title" => "Piwonie od Pawła",
+        'title' => 'Peony roots straight from the field | Piwonie od Pawła',
 
         "slide1_alt" => "peonies growing in the field before cutting",
         "slide2_alt" => "peonies growing in the field before cutting",
@@ -116,9 +123,9 @@ return [
     ],
 
     'offer' => [
-        'title' => 'Order',
+        'title' => 'Peony roots – varieties and prices | Piwonie od Pawła',
 
-        'inscription' => "We ship orders in October",
+        'inscription' => "Peony roots – shipping in October",
 
         'search_by_name' => 'Search by name',
         'select_variant' => 'Choose colour',
@@ -132,6 +139,7 @@ return [
     ],
 
     'product' => [
+        'title_suffix' => ' – peony root | Piwonie od Pawła',
         'price_per_piece' => 'Price per piece',
         'estimated_length' => 'Estimated length',
         'variety_type' => 'Flowering time',

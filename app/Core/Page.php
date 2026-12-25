@@ -2,6 +2,8 @@
 
 namespace App\Core;
 
+use App\Helpers\Seo;
+
 class Page
 {
     protected string $title = "Piwonie od Pawła";
@@ -12,6 +14,7 @@ class Page
     protected bool $showCart = true;
     protected bool $showSplash = false;
     protected ?array $structuredData = null;
+    protected ?string $canonicalUrl = null;
     protected ShoppingCart $cart;
     protected AssetManager $assetManager;
     protected LanguageManager $languageManager;
@@ -87,6 +90,11 @@ class Page
         $this->structuredData = $data;
     }
 
+    public function setCanonicalPath(string $path): void
+    {
+        $this->canonicalUrl = Seo::absoluteUrl($path);
+    }
+
     public function assets(): AssetManager
     {
         return $this->assetManager;
@@ -105,6 +113,7 @@ class Page
         $description = $this->description ?? $this->languageManager->t('meta.default');
         $css = $this->assetManager->renderCss();
         $structuredData = $this->structuredData;
+        $canonicalUrl = $this->canonicalUrl;
 
         include __DIR__ . "/../../Views/Layout/Header.php";
     }

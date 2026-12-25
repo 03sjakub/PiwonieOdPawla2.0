@@ -88,6 +88,9 @@ class MainController extends BaseController
             case 'FaQ':
                 $this->showFaQ();
                 break;
+            case 'notFound':
+                $this->showNotFound();
+                break;
             case 'sitemap.xml':
                 $this->showSitemap();
                 break;
@@ -95,8 +98,6 @@ class MainController extends BaseController
     }
 
     private function showHomePage(): void {
-        $this->page->setTitle("Piwonie od Pawła");
-
         $this->page->assets()->loadCss('Public/css/home.css');
         $this->page->assets()->loadCss('Public/css/slide.css');
 
@@ -117,6 +118,7 @@ class MainController extends BaseController
 
         $this->page->setTitleKey('home.title');
         $this->page->setDescriptionKey('meta.home');
+        $this->page->setCanonicalPath('');
 
         $slides = $this->homeContentManager->getSlides();
         $sections = $this->homeContentManager->getSections($this->langManager->getLanguage());
@@ -175,8 +177,19 @@ class MainController extends BaseController
 
         $this->page->setTitleKey('offer.title');
         $this->page->setDescriptionKey('meta.offer');
+        $this->page->setCanonicalPath('zamow');
 
         $this->render('Pages/Main/offer.php', compact('products', 'filters'));
+    }
+
+    private function showNotFound(): void
+    {
+        http_response_code(404);
+
+        $this->page->assets()->loadCss('Public/css/notFound.css');
+        $this->page->setTitleKey('notFound.title');
+
+        $this->render('Pages/Main/notFound.php');
     }
 
     private function showSitemap(): void
@@ -187,13 +200,15 @@ class MainController extends BaseController
     }
 
     private function showProductPage(string $slug): void {
-        $this->page->assets()->loadCss('Public/css/product.css');
-        $this->page->assets()->loadJs('Public/js/product.js');
         $data = $this->storageManager->getProduct($slug, (int) ($_SESSION['user']['userStatus'] ?? 0));
 
         if (!$data) {
-            redirect('zamow');
+            $this->showNotFound();
+            return;
         }
+
+        $this->page->assets()->loadCss('Public/css/product.css');
+        $this->page->assets()->loadJs('Public/js/product.js');
 
         $lang = $this->langManager->getLanguage();
 
@@ -213,7 +228,8 @@ class MainController extends BaseController
             $mainImage = $images[0];
         }
 
-        $this->page->setTitle($product->getPeonyName());
+        $this->page->setTitle($product->getPeonyName() . $this->langManager->t('product.title_suffix'));
+        $this->page->setCanonicalPath(Seo::productPath($product));
 
         $productDescription = $product->getDescription($lang);
         if (trim(strip_tags($productDescription)) !== '') {
@@ -365,6 +381,7 @@ class MainController extends BaseController
 
         $this->page->setTitleKey('contact.title');
         $this->page->setDescriptionKey('meta.contact');
+        $this->page->setCanonicalPath('kontakt');
 
         $this->render('Pages/Main/contact.php');
     }
@@ -375,6 +392,7 @@ class MainController extends BaseController
 
         $this->page->setTitleKey('terms.title');
         $this->page->setDescriptionKey('meta.terms');
+        $this->page->setCanonicalPath('regulamin');
 
         $this->render('Pages/Main/terms.php');
     }
@@ -391,6 +409,7 @@ class MainController extends BaseController
 
         $this->page->setTitle('FaQ');
         $this->page->setDescriptionKey('meta.faq');
+        $this->page->setCanonicalPath('FaQ');
 
         $this->render($view);
     }

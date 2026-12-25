@@ -11,7 +11,13 @@ class Seo
 
     public static function absoluteUrl(string $path = ''): string
     {
-        return rtrim((string) env('APP_URL', self::DEFAULT_URL), '/') . '/' . ltrim($path, '/');
+        $base = trim((string) env('APP_URL', self::DEFAULT_URL));
+
+        if (!preg_match('~\Ahttps?://~i', $base)) {
+            $base = 'https://' . $base;
+        }
+
+        return rtrim($base, '/') . '/' . ltrim($path, '/');
     }
 
     public static function productData(Storage $product, array $images, string $lang, string $currency): array
@@ -76,9 +82,14 @@ class Seo
         return $xml . '</urlset>' . "\n";
     }
 
+    public static function productPath(Storage $product): string
+    {
+        return 'produkt/' . rawurlencode($product->getSlug());
+    }
+
     private static function productUrl(Storage $product): string
     {
-        return self::absoluteUrl('produkt/' . rawurlencode($product->getSlug()));
+        return self::absoluteUrl(self::productPath($product));
     }
 
     private static function imageUrl(Storage $product, string $filename): string

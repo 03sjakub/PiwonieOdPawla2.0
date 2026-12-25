@@ -7,6 +7,12 @@ document.addEventListener("DOMContentLoaded", function() {
   showSlides();
 });
 
+window.addEventListener("load", function() {
+  document.querySelectorAll(".mySlides img[loading='lazy']").forEach(function(image) {
+    image.loading = "eager";
+  });
+});
+
 function showSlides(n) {
   var i;
   var slides = document.getElementsByClassName("mySlides");

@@ -102,7 +102,7 @@ class HomeContentManagerTest extends TestCase
         $this->repository->broken = true;
 
         $this->assertSame(self::SLIDES, $this->manager()->getSlides());
-        $this->assertSame('Sadzonki', $this->manager()->getSections('pl')['roots']['title']);
+        $this->assertSame('Sadzonki piwonii', $this->manager()->getSections('pl')['roots']['title']);
         $this->assertSame('Peony roots', $this->manager()->getSections('en')['roots']['title']);
     }
 
@@ -151,7 +151,7 @@ class HomeContentManagerTest extends TestCase
     public function testSectionStoresOnlyChangedTexts(): void
     {
         $this->manager()->saveSection('roots', [
-            'pl' => ['title' => 'Sadzonki', 'subtitle' => 'Nowy podtytuł', 'description' => ''],
+            'pl' => ['title' => 'Sadzonki piwonii', 'subtitle' => 'Nowy podtytuł', 'description' => ''],
             'en' => ['title' => ['array']],
         ], []);
 
@@ -159,7 +159,7 @@ class HomeContentManagerTest extends TestCase
 
         $section = $this->manager()->getSections('pl')['roots'];
         $this->assertSame('Nowy podtytuł', $section['subtitle']);
-        $this->assertSame('Sadzonki', $section['title']);
+        $this->assertSame('Sadzonki piwonii', $section['title']);
         $this->assertSame('Public/img/home/roots.jpg', $section['image']);
     }
 
