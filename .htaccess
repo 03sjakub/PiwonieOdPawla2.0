@@ -3,6 +3,9 @@ Options -Indexes
 
 RewriteEngine On
 
+RewriteCond %{HTTP_HOST} ^piwonieodpawla\.com$ [NC]
+RewriteRule ^ https://www.piwonieodpawla.com%{REQUEST_URI} [R=301,L]
+
 RewriteCond %{HTTPS} !=on
 RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$ [NC]
 RewriteCond %{HTTP_HOST} !\.(test|localhost)(:[0-9]+)?$ [NC]
