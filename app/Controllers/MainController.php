@@ -14,6 +14,7 @@ use App\Managers\OrderManager;
 use App\Managers\PdfManager;
 use App\Managers\StorageManager;
 use App\Helpers\RateLimiter;
+use App\Helpers\Seo;
 
 class MainController extends BaseController
 {
@@ -86,6 +87,9 @@ class MainController extends BaseController
                 break;
             case 'FaQ':
                 $this->showFaQ();
+                break;
+            case 'sitemap.xml':
+                $this->showSitemap();
                 break;
         }
     }
@@ -175,6 +179,13 @@ class MainController extends BaseController
         $this->render('Pages/Main/offer.php', compact('products', 'filters'));
     }
 
+    private function showSitemap(): void
+    {
+        header('Content-Type: application/xml; charset=utf-8');
+        echo Seo::sitemap($this->storageManager->getProductWithFilters([], 0, 'PLN'));
+        exit;
+    }
+
     private function showProductPage(string $slug): void {
         $this->page->assets()->loadCss('Public/css/product.css');
         $this->page->assets()->loadJs('Public/js/product.js');
@@ -208,6 +219,13 @@ class MainController extends BaseController
         if (trim(strip_tags($productDescription)) !== '') {
             $this->page->setDescription($product->getPeonyName() . ' – ' . $productDescription);
         }
+
+        $this->page->setStructuredData(Seo::productData(
+            $product,
+            $images,
+            $lang,
+            $_SESSION['user']['currency'] ?? 'PLN'
+        ));
 
         $this->render('Pages/Main/product.php', compact('product', 'images', 'mainImage','lang'));
     }

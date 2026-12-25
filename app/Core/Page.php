@@ -11,6 +11,7 @@ class Page
     protected bool $showMenuToggle = true;
     protected bool $showCart = true;
     protected bool $showSplash = false;
+    protected ?array $structuredData = null;
     protected ShoppingCart $cart;
     protected AssetManager $assetManager;
     protected LanguageManager $languageManager;
@@ -81,6 +82,11 @@ class Page
         $this->showSplash = $show;
     }
 
+    public function setStructuredData(array $data): void
+    {
+        $this->structuredData = $data;
+    }
+
     public function assets(): AssetManager
     {
         return $this->assetManager;
@@ -98,6 +104,7 @@ class Page
         $title = $this->title;
         $description = $this->description ?? $this->languageManager->t('meta.default');
         $css = $this->assetManager->renderCss();
+        $structuredData = $this->structuredData;
 
         include __DIR__ . "/../../Views/Layout/Header.php";
     }

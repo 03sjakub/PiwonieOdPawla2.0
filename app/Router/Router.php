@@ -27,6 +27,7 @@ class Router
             'kontakt' => \App\Controllers\MainController::class,
             'info' => \App\Controllers\MainController::class,
             'produkt/{slug}' => \App\Controllers\MainController::class,
+            'sitemap.xml' => \App\Controllers\MainController::class,
 
             // AUTH
             'logowanie' => \App\Controllers\AuthController::class,

@@ -13,6 +13,10 @@
             }
         </script>
 
+        <?php if ($structuredData): ?>
+            <script type="application/ld+json"><?= json_encode($structuredData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
+        <?php endif; ?>
+
         <meta name="csrf-token" content="<?= htmlspecialchars(\App\Helpers\Csrf::token()) ?>">
         <script nonce="<?= csp_nonce() ?>">window.BASE_URL = <?= json_encode(BASE_URL) ?>;</script>
         <script src="<?= asset('Public/js/app.js') ?>?v=<?= @filemtime(dirname(__DIR__, 2) . '/Public/js/app.js') ?: time() ?>" nonce="<?= csp_nonce() ?>"></script>
