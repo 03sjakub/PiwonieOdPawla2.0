@@ -69,6 +69,17 @@ $payload = '
         </div>
 
         <div class="form-group">
+            <label for="color">Kolor:</label>
+            <input
+                type="text"
+                id="color"
+                name="color"
+                required
+                value="' . htmlspecialchars($product->getColor()) . '"
+            >
+        </div>
+
+        <div class="form-group">
             <label for="quantity">Dostępna ilość:</label>
             <input
                 type="text"
@@ -168,7 +179,7 @@ $payload .= '
             <button
                 type="button"
                 class="edit-product-back-button"
-                data-back
+                data-href="' . url('zamow') . '"
             >
                 Powrót
             </button>

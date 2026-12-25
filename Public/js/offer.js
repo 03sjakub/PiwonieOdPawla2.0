@@ -12,7 +12,45 @@ document.addEventListener("DOMContentLoaded", function () {
     const searchInput = filterForm.querySelector('input[name="name"]');
     const resetButton = document.querySelector(".reset-filters-button");
 
+    const positionKey = "offerPosition";
+
     let timeout = null;
+
+    function savePosition(event) {
+        const link = event.target.closest(".product-link, .edit-button, .delete-button");
+
+        if (!link) return;
+
+        const product = link.closest("[data-product]");
+
+        sessionStorage.setItem(positionKey, JSON.stringify({
+            id: product.dataset.product,
+            top: product.getBoundingClientRect().top,
+            scroll: window.scrollY
+        }));
+    }
+
+    function restorePosition() {
+        const saved = sessionStorage.getItem(positionKey);
+        if (!saved) return;
+
+        sessionStorage.removeItem(positionKey);
+
+        const position = JSON.parse(saved);
+        const product = container.querySelector(`[data-product="${Number(position.id)}"]`);
+
+        function scrollToPosition() {
+            window.scrollTo({
+                top: product
+                    ? product.getBoundingClientRect().top + window.scrollY - position.top
+                    : position.scroll,
+                behavior: "instant"
+            });
+        }
+
+        scrollToPosition();
+        requestAnimationFrame(() => requestAnimationFrame(scrollToPosition));
+    }
 
     function saveFilters() {
         const data = Object.fromEntries(new FormData(filterForm));
@@ -140,8 +178,17 @@ document.addEventListener("DOMContentLoaded", function () {
         fetchProducts(false);
     });
 
+    container.addEventListener("click", savePosition);
+
+    if (sessionStorage.getItem(positionKey)) {
+        history.scrollRestoration = "manual";
+    }
+
     restoreFilters();
-    fetchProducts(false);
+    fetchProducts(false).then(function () {
+        restorePosition();
+        history.scrollRestoration = "auto";
+    });
 
 });
 

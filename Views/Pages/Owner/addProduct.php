@@ -72,7 +72,7 @@ $payload .= '
         <button
             type="button"
             class="add-product-back-button"
-            data-back
+            data-href="' . url('zamow') . '"
         >
             Powrót
         </button>

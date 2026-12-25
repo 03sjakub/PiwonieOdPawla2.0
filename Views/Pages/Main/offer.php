@@ -6,7 +6,7 @@ foreach ($products as $product) {
     $productPriceFormatted = number_format($productPrice, 2, '.', '');
     $productName = htmlspecialchars($product->getPeonyName(), ENT_QUOTES, 'UTF-8');
 
-    $productsHTML .= "<div class='product'>";
+    $productsHTML .= "<div class='product' data-product='{$product->getPeonyId()}'>";
     $productsHTML .= "<a href='" . url("produkt/{$product->getSlug()}") . "' class='product-link'>";
 
     $imagePath = 'Public/img/thumbnails/' . $product->getSlug() . "/" . $product->getMainImage();
