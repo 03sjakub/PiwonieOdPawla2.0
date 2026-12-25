@@ -166,7 +166,8 @@ class MainController extends BaseController
             'name' => $_POST['name'] ?? null,
             'color' => $_POST['color'] ?? null,
             'min_cena' => $_POST['min_cena'] ?? null,
-            'max_cena' => $_POST['max_cena'] ?? null
+            'max_cena' => $_POST['max_cena'] ?? null,
+            'availability' => $_POST['availability'] ?? null
         ];
 
         $products = $this->storageManager->getProductWithFilters(

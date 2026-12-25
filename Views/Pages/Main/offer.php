@@ -105,6 +105,13 @@ $filterHTML .= '<option value="biały" ' . (isset($_POST['color']) && $_POST['co
 $filterHTML .= '<option value="czerwony" ' . (isset($_POST['color']) && $_POST['color'] == 'czerwony' ? 'selected' : '') . '>' . $translations['offer']['red'] . '</option>';
 $filterHTML .= '<option value="żółty" ' . (isset($_POST['color']) && $_POST['color'] == 'żółty' ? 'selected' : '') . '>' . $translations['offer']['yellow'] . '</option>';
 $filterHTML .= '</select>';
+if ($_SESSION['user']['userStatus'] >= 2) {
+    $filterHTML .= '<select name="availability" aria-label="Dostępność">';
+    foreach (['' => 'Wszystkie', 'available' => 'Dostępne', 'sold_out' => 'Niedostępne', 'hidden' => 'Niewidoczne'] as $value => $label) {
+        $filterHTML .= '<option value="' . $value . '"' . (($filters['availability'] ?? '') === $value ? ' selected' : '') . '>' . $label . '</option>';
+    }
+    $filterHTML .= '</select>';
+}
 $filterHTML .= '<button type="button" class="reset-filters-button">' . $translations['offer']['reset-filters'] . '</button>';
 $filterHTML .= '</div>';
 $filterHTML .= "<div class='price-filter-container'>";
@@ -112,10 +119,10 @@ $filterHTML .= "<label for='price_range'>{$translations['offer']['price_range']}
 $filterHTML .= "<div class='price-wrapper'>";
 $filterHTML .= "<span id='min-cena-value'>0</span>";
 $filterHTML .= "<div id='price_range'></div>";
-$filterHTML .= "<span id='max-cena-value'>1000</span>";
+$filterHTML .= "<span id='max-cena-value'>5000</span>";
 $filterHTML .= "</div></div>";
 $filterHTML .= '<input type="hidden" name="min_cena" id="min_cena" value="' . (isset($_POST['min_cena']) ? (float) $_POST['min_cena'] : 0) . '">';
-$filterHTML .= '<input type="hidden" name="max_cena" id="max_cena" value="' . (isset($_POST['max_cena']) ? (float) $_POST['max_cena'] : 1000) . '">';
+$filterHTML .= '<input type="hidden" name="max_cena" id="max_cena" value="' . (isset($_POST['max_cena']) ? (float) $_POST['max_cena'] : 5000) . '">';
 $filterHTML .= '</form>';
 if ($_SESSION['user']['userStatus'] >= 2) {
     $filterHTML .= '<div class="add-product-button">';

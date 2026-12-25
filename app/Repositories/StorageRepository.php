@@ -82,6 +82,13 @@ class StorageRepository extends BaseRepository
 
         if ($userStatus < 2) {
             $query .= " AND s.visibility = 1";
+        } else {
+            $query .= match ($filters['availability'] ?? null) {
+                'available' => " AND s.visibility = 1 AND s.quantity > 0",
+                'sold_out' => " AND s.visibility = 1 AND s.quantity <= 0",
+                'hidden' => " AND s.visibility = 0",
+                default => "",
+            };
         }
 
         $params = [];

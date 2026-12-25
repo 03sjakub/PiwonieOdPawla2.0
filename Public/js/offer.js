@@ -8,11 +8,12 @@ document.addEventListener("DOMContentLoaded", function () {
     const minCenaValue = document.getElementById("min-cena-value");
     const maxCenaValue = document.getElementById("max-cena-value");
 
-    const color = document.querySelector('select[name="color"]');
     const searchInput = filterForm.querySelector('input[name="name"]');
     const resetButton = document.querySelector(".reset-filters-button");
 
     const positionKey = "offerPosition";
+    const filtersKey = "offerFilters";
+    const maxPrice = 5000;
 
     let timeout = null;
 
@@ -58,13 +59,13 @@ document.addEventListener("DOMContentLoaded", function () {
         data.min_cena = minCena.value;
         data.max_cena = maxCena.value;
 
-        sessionStorage.setItem("filters", JSON.stringify(data));
+        sessionStorage.setItem(filtersKey, JSON.stringify(data));
 
         history.pushState(data, "", "");
     }
 
     function restoreFilters() {
-        const saved = sessionStorage.getItem("filters");
+        const saved = sessionStorage.getItem(filtersKey);
         if (!saved) return;
 
         const data = JSON.parse(saved);
@@ -114,20 +115,21 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     noUiSlider.create(sliderEl, {
-        start: [0, 1000],
+        start: [0, maxPrice],
         connect: true,
         range: {
-            min: 0,
-            max: 1000
+            min: [0, 1],
+            "50%": [300, 5],
+            "75%": [1000, 50],
+            max: maxPrice
         },
-        step: 1,
         format: {
             to: v => Math.round(v),
             from: v => Math.round(v)
         }
     });
 
-    sliderEl.noUiSlider.on("update", function (values) {
+    sliderEl.noUiSlider.on("update", function (values, handle, unencoded, tap, positions) {
         const min = Number(values[0]);
         const max = Number(values[1]);
 
@@ -137,24 +139,21 @@ document.addEventListener("DOMContentLoaded", function () {
         minCenaValue.innerText = min;
         maxCenaValue.innerText = max;
 
-        const minPercent = (min / 1000) * 100;
-        const maxPercent = (max / 1000) * 100;
-
-        minCenaValue.style.left = minPercent + "%";
-        maxCenaValue.style.left = maxPercent + "%";
+        minCenaValue.style.left = positions[0] + "%";
+        maxCenaValue.style.left = positions[1] + "%";
     });
 
     sliderEl.noUiSlider.on("change", debounceFetch);
 
     searchInput.addEventListener("input", debounceFetch);
-    color.addEventListener("change", debounceFetch);
+    filterForm.querySelectorAll("select").forEach(select => select.addEventListener("change", debounceFetch));
 
     resetButton?.addEventListener("click", function () {
 
-        sessionStorage.removeItem("filters");
+        sessionStorage.removeItem(filtersKey);
 
         filterForm.reset();
-        sliderEl.noUiSlider.set([0, 1000]);
+        sliderEl.noUiSlider.set([0, maxPrice]);
 
         history.pushState({}, "", "");
 
