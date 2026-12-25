@@ -421,9 +421,14 @@ select[data-choices] {
         width: auto;
     }
 
+    #baner:has(.order-nav) #banerRight {
+        width: 100%;
+        flex: 0 0 100%;
+    }
+
     .order-nav a,
     .order-nav span {
-        white-space: normal;
+        padding: 10px 8px;
     }
 
     .box {
