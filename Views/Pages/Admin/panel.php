@@ -11,6 +11,7 @@
     </button>
     <aside class="sidebar" id="ownerSidebar">
         <div class="tab active" data-tab="kasa">Kasa</div>
+        <div class="tab" data-tab="ruch">Ruch</div>
         <div class="tab" data-tab="sezon">Sezon</div>
         <div class="tab" data-tab="glowna">Główna</div>
         <div class="tab" data-tab="drukuj">Drukuj</div>
@@ -80,6 +81,14 @@
                         <div class="cash-summary-value" id="discountValue"> </div>
                     </div>
                 </form>
+            </div>
+        </div>
+
+        <div id="ruch" class="page" style="display:none;">
+            <div class="card">
+                <h1>Ruch na stronie</h1>
+
+                <?php include __DIR__ . '/traffic.php'; ?>
             </div>
         </div>
 

@@ -143,6 +143,19 @@ CREATE TABLE `homecontent` (
 
 
 
+CREATE TABLE `visits` (
+                          `id` bigint(20) NOT NULL AUTO_INCREMENT,
+                          `visitor` char(16) NOT NULL,
+                          `page` varchar(40) NOT NULL,
+                          `slug` varchar(255) DEFAULT NULL,
+                          `referrer` varchar(100) DEFAULT NULL,
+                          `visitedAt` datetime NOT NULL,
+                          PRIMARY KEY (`id`),
+                          KEY `idx_visits_visitedAt` (`visitedAt`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+
+
 CREATE TABLE `storage` (
                            `peonyId` int(11) NOT NULL,
                            `peonyName` varchar(40) NOT NULL,

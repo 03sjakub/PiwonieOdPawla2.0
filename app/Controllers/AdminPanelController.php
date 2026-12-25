@@ -8,6 +8,7 @@ use App\Managers\HomeContentManager;
 use App\Managers\MailPreviewManager;
 use App\Managers\SeasonManager;
 use App\Managers\StorageManager;
+use App\Managers\TrafficManager;
 
 class AdminPanelController extends BaseController
 {
@@ -15,6 +16,7 @@ class AdminPanelController extends BaseController
     private MailPreviewManager $mailPreviewManager;
     private HomeContentManager $homeContentManager;
     private SeasonManager $seasonManager;
+    private TrafficManager $trafficManager;
 
     public function __construct(
         \App\Core\Page            $page,
@@ -23,7 +25,8 @@ class AdminPanelController extends BaseController
         AdminPanelManager $adminPanelManager,
         MailPreviewManager $mailPreviewManager,
         HomeContentManager $homeContentManager,
-        SeasonManager $seasonManager
+        SeasonManager $seasonManager,
+        TrafficManager $trafficManager
     )
     {
         parent::__construct($page, $langManager, $currencyManager);
@@ -32,6 +35,7 @@ class AdminPanelController extends BaseController
         $this->mailPreviewManager = $mailPreviewManager;
         $this->homeContentManager = $homeContentManager;
         $this->seasonManager = $seasonManager;
+        $this->trafficManager = $trafficManager;
     }
 
     public function handle(string $action): void {
@@ -47,6 +51,9 @@ class AdminPanelController extends BaseController
             case 'podgladMaila':
                 $this->previewMail();
                 break;
+            case 'ruch':
+                $this->showTraffic();
+                break;
         }
     }
 
@@ -56,6 +63,7 @@ class AdminPanelController extends BaseController
         $this->page->assets()->loadJs('Public/js/mailPreview.js');
         $this->page->assets()->loadJs('Public/js/imageResize.js');
         $this->page->assets()->loadJs('Public/js/homeContent.js');
+        $this->page->assets()->loadJs('Public/js/traffic.js');
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             $this->handleRequest();
@@ -152,6 +160,20 @@ class AdminPanelController extends BaseController
         $_SESSION['app']['seasonMessage'] = $message;
 
         redirect('panel#sezon');
+    }
+
+    private function showTraffic(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        try {
+            echo json_encode($this->trafficManager->stats(), JSON_UNESCAPED_UNICODE);
+        } catch (\Throwable $e) {
+            http_response_code(500);
+            echo json_encode(['error' => true]);
+        }
+
+        exit;
     }
 
     private function previewMail(): void

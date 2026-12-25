@@ -3,6 +3,7 @@
 namespace App\Router;
 
 use App\Core\Container;
+use App\Managers\TrafficManager;
 
 class Router
 {
@@ -19,7 +20,6 @@ class Router
     {
         $this->routes = [
 
-            // MAIN
             'glowna' => \App\Controllers\MainController::class,
             'regulamin' => \App\Controllers\MainController::class,
             'FaQ' => \App\Controllers\MainController::class,
@@ -29,7 +29,6 @@ class Router
             'produkt/{slug}' => \App\Controllers\MainController::class,
             'sitemap.xml' => \App\Controllers\MainController::class,
 
-            // AUTH
             'logowanie' => \App\Controllers\AuthController::class,
             'rejestracja' => \App\Controllers\AuthController::class,
             'resetPassword' => \App\Controllers\AuthController::class,
@@ -38,7 +37,6 @@ class Router
             'googleAuth' => \App\Controllers\AuthController::class,
             'googleCallback' => \App\Controllers\AuthController::class,
 
-            // USER
             'konto' => \App\Controllers\UserController::class,
             'historiaZamowien' => \App\Controllers\UserController::class,
             'szczegolyZamowienia' => \App\Controllers\UserController::class,
@@ -46,7 +44,6 @@ class Router
             'potwierdzEmail' => \App\Controllers\UserController::class,
             'anulujEmail' => \App\Controllers\UserController::class,
 
-            // ORDER
             'zamowienie' => \App\Controllers\OrderController::class,
             'LoR' => \App\Controllers\OrderController::class,
             'DoP' => \App\Controllers\OrderController::class,
@@ -56,7 +53,6 @@ class Router
             'ajaxAddToCart' => \App\Controllers\OrderController::class,
             'ajaxClearCart' => \App\Controllers\OrderController::class,
 
-            // ADMIN
             'uzytkownicy' => \App\Controllers\AdminController::class,
             'orders' => \App\Controllers\AdminController::class,
             'historiaZamowienOwner' => \App\Controllers\AdminController::class,
@@ -73,10 +69,10 @@ class Router
             'furgonetka' => \App\Controllers\AdminController::class,
             'furgonetkaCallback' => \App\Controllers\AdminController::class,
 
-            // ADMIN PANEL
             'panel' => \App\Controllers\AdminPanelController::class,
             'filterCash' => \App\Controllers\AdminPanelController::class,
             'podgladMaila' => \App\Controllers\AdminPanelController::class,
+            'ruch' => \App\Controllers\AdminPanelController::class,
         ];
     }
 
@@ -101,6 +97,7 @@ class Router
             if (empty($_SESSION['maintenance_bypass'])) {
                 http_response_code(503);
                 require dirname(__DIR__, 2) . '/Public/maintenance.php';
+                $this->recordVisit(TrafficManager::COUNTDOWN);
                 return;
             }
         }
@@ -139,6 +136,10 @@ class Router
 
                 $controller->handle($route, $params);
 
+                if (http_response_code() === 200) {
+                    $this->recordVisit($pattern, $params['slug'] ?? null);
+                }
+
                 return;
             }
         }
@@ -149,5 +150,18 @@ class Router
         }
 
         $this->container->get(\App\Controllers\MainController::class)->handle('notFound', []);
+    }
+
+    private function recordVisit(string $page, ?string $slug = null): void
+    {
+        if (PHP_SAPI === 'cli') {
+            return;
+        }
+
+        try {
+            $this->container->get(TrafficManager::class)->record($page, $slug);
+        } catch (\Throwable $e) {
+            error_log('Traffic: ' . $e->getMessage());
+        }
     }
 }

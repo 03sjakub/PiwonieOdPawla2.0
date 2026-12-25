@@ -467,6 +467,93 @@ p {
     color: #740000;
 }
 
+.traffic-tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+}
+
+.traffic-tile {
+    padding: 18px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.6);
+    text-align: center;
+}
+
+.traffic-tile strong {
+    display: block;
+    color: #740000;
+    font-size: 38px;
+    line-height: 1.2;
+}
+
+.traffic-tile span,
+.traffic-status,
+.traffic-note {
+    color: #3a2f25;
+    font-size: 14px;
+}
+
+.traffic-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 180px;
+    overflow-x: auto;
+}
+
+.traffic-day {
+    flex: 1 0 34px;
+    text-align: center;
+    color: #3a2f25;
+    font-size: 12px;
+}
+
+.traffic-bar {
+    max-width: 36px;
+    min-height: 2px;
+    margin: 4px auto;
+    border-radius: 4px 4px 0 0;
+    background: #740000;
+}
+
+.traffic-day:hover .traffic-bar {
+    background: #b40000;
+}
+
+.traffic-lists {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 30px;
+}
+
+#ruch h2 {
+    margin: 25px 0 10px;
+    color: #2a1f17;
+    font-size: 17px;
+}
+
+.traffic-lists ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.traffic-lists li {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(58, 47, 37, 0.15);
+    color: #2a1f17;
+    font-size: 15px;
+}
+
+.traffic-lists span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 @media (max-width: 1000px) {
     .ownerStaff {
         overflow: hidden;
@@ -565,5 +652,21 @@ p {
     .home-section-image {
         flex-direction: column;
         align-items: flex-start;
+    }
+
+    .traffic-tiles {
+        gap: 8px;
+    }
+
+    .traffic-tile {
+        padding: 12px 6px;
+    }
+
+    .traffic-tile strong {
+        font-size: 28px;
+    }
+
+    .traffic-lists {
+        grid-template-columns: 1fr;
     }
 }
