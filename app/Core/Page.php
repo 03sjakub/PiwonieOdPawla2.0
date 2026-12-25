@@ -3,6 +3,7 @@
 namespace App\Core;
 
 use App\Helpers\Seo;
+use App\Managers\SeasonManager;
 
 class Page
 {
@@ -20,7 +21,7 @@ class Page
     protected LanguageManager $languageManager;
     protected CurrencyManager $currencyManager;
 
-    public function __construct(ShoppingCart $cart, AssetManager $assetManager, LanguageManager $languageManager, CurrencyManager $currencyManager)
+    public function __construct(ShoppingCart $cart, AssetManager $assetManager, LanguageManager $languageManager, CurrencyManager $currencyManager, private SeasonManager $seasonManager)
     {
         $this->cart = $cart;
         $this->assetManager = $assetManager;
@@ -93,6 +94,11 @@ class Page
     public function setCanonicalPath(string $path): void
     {
         $this->canonicalUrl = Seo::absoluteUrl($path);
+    }
+
+    public function getOfferYear(): int
+    {
+        return $this->seasonManager->getOfferYear();
     }
 
     public function assets(): AssetManager

@@ -25,6 +25,7 @@ abstract class BaseController
 
         $this->currencyManager->setCurrency($currency);
         $data['translations'] = $this->langManager->getTranslations();
+        $data['offerYear'] = $this->page->getOfferYear();
 
         $this->loadGlobalAssets();
 
@@ -87,7 +88,7 @@ abstract class BaseController
 
     protected function getMenuManager(): MenuInterface
     {
-        return new MenuManager($this->langManager);
+        return new MenuManager($this->langManager, $this->page->getOfferYear());
     }
 
     protected function getTranslations(): array

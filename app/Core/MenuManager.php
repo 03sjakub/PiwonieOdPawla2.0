@@ -6,7 +6,7 @@ class MenuManager implements MenuInterface {
     protected $buttons = [];
     protected $translations;
 
-    public function __construct(LanguageManager $lang) {
+    public function __construct(LanguageManager $lang, private int $offerYear) {
         $this->translations = $lang->getTranslations();
         $this->buildMenu();
     }
@@ -56,7 +56,7 @@ class MenuManager implements MenuInterface {
                     'link' => "glowna",
                 ],
                 [
-                    'label' => $this->translations['menu']['offer'],
+                    'label' => $this->translations['menu']['offer'] . ' ' . $this->offerYear,
                     'link' => "zamow",
                 ],
                 [
@@ -83,7 +83,7 @@ class MenuManager implements MenuInterface {
                     'link' => "glowna",
                 ],
                 [
-                    'label' => $this->translations['menu']['offer'],
+                    'label' => $this->translations['menu']['offer'] . ' ' . $this->offerYear,
                     'link' => "zamow",
                 ],
                 [

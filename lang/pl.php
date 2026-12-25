@@ -61,7 +61,7 @@ return [
 
     'menu' => [
         'home' => 'Strona główna',
-        'offer' => 'Oferta 2027',
+        'offer' => 'Oferta',
         'contact' => 'Kontakt',
         'login' => 'Logowanie',
         'register' => 'Rejestracja',

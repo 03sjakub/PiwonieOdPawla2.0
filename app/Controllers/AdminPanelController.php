@@ -6,6 +6,7 @@ use App\Core\BaseController;
 use App\Managers\AdminPanelManager;
 use App\Managers\HomeContentManager;
 use App\Managers\MailPreviewManager;
+use App\Managers\SeasonManager;
 use App\Managers\StorageManager;
 
 class AdminPanelController extends BaseController
@@ -13,6 +14,7 @@ class AdminPanelController extends BaseController
     private AdminPanelManager $adminPanelManager;
     private MailPreviewManager $mailPreviewManager;
     private HomeContentManager $homeContentManager;
+    private SeasonManager $seasonManager;
 
     public function __construct(
         \App\Core\Page            $page,
@@ -20,7 +22,8 @@ class AdminPanelController extends BaseController
         \App\Core\CurrencyManager $currencyManager,
         AdminPanelManager $adminPanelManager,
         MailPreviewManager $mailPreviewManager,
-        HomeContentManager $homeContentManager
+        HomeContentManager $homeContentManager,
+        SeasonManager $seasonManager
     )
     {
         parent::__construct($page, $langManager, $currencyManager);
@@ -28,6 +31,7 @@ class AdminPanelController extends BaseController
         $this->adminPanelManager = $adminPanelManager;
         $this->mailPreviewManager = $mailPreviewManager;
         $this->homeContentManager = $homeContentManager;
+        $this->seasonManager = $seasonManager;
     }
 
     public function handle(string $action): void {
@@ -64,9 +68,12 @@ class AdminPanelController extends BaseController
         $homeSlides = $this->homeContentManager->getSlides();
         $homeSections = $this->homeContentManager->getEditableSections();
         $homeMessage = $_SESSION['app']['homeMessage'] ?? null;
-        unset($_SESSION['app']['homeMessage']);
+        $seasonMessage = $_SESSION['app']['seasonMessage'] ?? null;
+        unset($_SESSION['app']['homeMessage'], $_SESSION['app']['seasonMessage']);
 
-        $this->render('Pages/Admin/panel.php', compact('orderYears', 'mailLabels', 'homeSlides', 'homeSections', 'homeMessage'));
+        $savedOfferYear = $this->seasonManager->getSavedYear();
+
+        $this->render('Pages/Admin/panel.php', compact('orderYears', 'mailLabels', 'homeSlides', 'homeSections', 'homeMessage', 'seasonMessage', 'savedOfferYear'));
     }
 
 
@@ -106,6 +113,10 @@ class AdminPanelController extends BaseController
                     $_FILES['sectionImage'] ?? []
                 ));
                 break;
+
+            case 'SaveSeason':
+                $this->saveSeason();
+                break;
         }
     }
 
@@ -124,6 +135,23 @@ class AdminPanelController extends BaseController
         $_SESSION['app']['homeMessage'] = $message;
 
         redirect('panel#glowna');
+    }
+
+    private function saveSeason(): void
+    {
+        try {
+            $this->seasonManager->saveOfferYear(post_string('offerYear'));
+            $message = ['success' => true, 'text' => 'Zapisano rok oferty.'];
+        } catch (\DomainException $e) {
+            $message = ['success' => false, 'text' => $e->getMessage()];
+        } catch (\Throwable $e) {
+            error_log('Season: ' . $e->getMessage());
+            $message = ['success' => false, 'text' => 'Nie udało się zapisać roku oferty.'];
+        }
+
+        $_SESSION['app']['seasonMessage'] = $message;
+
+        redirect('panel#sezon');
     }
 
     private function previewMail(): void

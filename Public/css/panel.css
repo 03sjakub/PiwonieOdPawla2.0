@@ -442,6 +442,10 @@ p {
     outline-offset: 2px;
 }
 
+.season-year {
+    max-width: 260px;
+}
+
 .home-form p {
     color: #3a2f25;
     font-size: 14px;

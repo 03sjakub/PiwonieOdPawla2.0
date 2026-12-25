@@ -10,22 +10,15 @@
         ☰
     </button>
     <aside class="sidebar" id="ownerSidebar">
-        <div class="tab active" data-tab="panel">Panel</div>
-        <div class="tab" data-tab="kasa">Kasa</div>
+        <div class="tab active" data-tab="kasa">Kasa</div>
+        <div class="tab" data-tab="sezon">Sezon</div>
         <div class="tab" data-tab="glowna">Główna</div>
         <div class="tab" data-tab="drukuj">Drukuj</div>
         <div class="tab" data-tab="email">Emaile podgląd</div>
     </aside>
 
     <div class="content">
-        <div id="panel" class="page">
-            <div class="card">
-                <h1>Panel</h1>
-                <p>Dashboard główny systemu</p>
-            </div>
-        </div>
-
-        <div id="kasa" class="page" style="display:none;">
+        <div id="kasa" class="page">
             <div class="card">
                 <h1>Kasa</h1>
 
@@ -87,6 +80,14 @@
                         <div class="cash-summary-value" id="discountValue"> </div>
                     </div>
                 </form>
+            </div>
+        </div>
+
+        <div id="sezon" class="page" style="display:none;">
+            <div class="card">
+                <h1>Sezon</h1>
+
+                <?php include __DIR__ . '/season.php'; ?>
             </div>
         </div>
 
