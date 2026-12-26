@@ -125,7 +125,7 @@ return [
     ],
 
     'offer' => [
-        'title' => 'Oferta sadzonek piwonii – odmiany i ceny | Piwonie od Pawła',
+        'title' => 'Piwonie od Pawła',
 
         'inscription' => "Sadzonki piwonii – wysyłka w październiku",
 
