@@ -132,6 +132,10 @@ if ($_SESSION['user']['userStatus'] >= 2) {
 }
 $filterHTML .= '</div>';
 
+if (!$products) {
+    $productsHTML = '<p class="no-products">' . $translations['offer']['no_results'] . '</p>';
+}
+
 $Inscription = '<h1 class="inscription animated">'.$translations['offer']['inscription'].'</h1>';
 
 $payload = $Inscription;

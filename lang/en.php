@@ -78,7 +78,7 @@ return [
     ],
 
     "footer" => [
-        "copyright" => "&copy;2021-2026 Piwonie od Pawła. All rights reserved.",
+        "copyright" => "&copy;2021-" . date('Y') . " Piwonie od Pawła. All rights reserved.",
         "facebook_alt" => "Piwonie od Pawła on Facebook",
         "regulamin" => "Terms and Conditions",
         "contact" => "Contact"
@@ -136,6 +136,7 @@ return [
         'sort' => 'Sort',
         'price_range' => 'Price',
         'reset-filters' => 'Clear filters',
+        'no_results' => 'No varieties match your search. Change or reset the filters.',
     ],
 
     'product' => [
@@ -387,6 +388,7 @@ return [
         'paymentStatus' => 'Payment status:',
         'deliveryMethod' => 'Delivery method:',
         'accountNumber' => 'Account number:',
+        'transferTitle' => 'Transfer title:',
         'secondSentence' => 'Your order has been accepted.',
         'secondSentence2' => 'We start shipping in October. Once your order
                             has been packed, you will receive
@@ -440,6 +442,7 @@ return [
         'title' => 'Your order has been packed!',
         'heading' => 'Thank you for shopping at Piwonie od Pawła!',
         'firstSentence' => 'I would like to let you know that your order has been packed and is waiting to be collected by the courier!',
+        'pickupSentence' => 'I would like to let you know that your order has been packed and is ready for you to pick up!',
         'attachment' => 'A summary of your order is attached!'
     ],
 
@@ -456,6 +459,7 @@ return [
         'title'  => 'We have been notified that your order has been delivered!',
         'heading' => 'Thank you for shopping at Piwonie od Pawła!',
         'firstSentence' => 'I would like to let you know that your order has been delivered to the address you provided!',
+        'pickupSentence' => 'I would like to confirm that your order has been picked up!',
         'attachment' => 'A summary of your order is attached!'
     ],
 

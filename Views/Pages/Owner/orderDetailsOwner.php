@@ -62,12 +62,11 @@ $payload = ' <div class="order-details">' . $shippingReportHtml . '
                     <form action="" method="POST" class="order-admin-form">
                         <div class="order-form-row">
                             <label class="order-form-field">Rabat
-                                <input type="number" step="1.00" name="discount" placeholder="Kwota rabatu" value="' . htmlspecialchars($order->getDiscount()) . '" class="order-form-control discount-input">
+                                <input type="number" step="0.01" min="0" name="discount" placeholder="Kwota rabatu" value="' . htmlspecialchars($order->getDiscount()) . '" class="order-form-control discount-input">
                             </label>
                             <label class="order-form-field">Zaliczka
-                                <input type="number" step="1.00" name="deposit" placeholder="Kwota zaliczki" value="' . htmlspecialchars($order->getDeposit()) . '" class="order-form-control deposit-input">
+                                <input type="number" step="0.01" min="0" name="deposit" placeholder="Kwota zaliczki" value="' . htmlspecialchars($order->getDeposit()) . '" class="order-form-control deposit-input">
                             </label>
-                            <input type="hidden" name="fullPrice" value="' . htmlspecialchars($order->getFullPrice()) . '">
                             <button name="action" value="updateAmounts" class="btn">Aktualizuj kwoty</button>
                         </div>
 
@@ -123,7 +122,7 @@ if($orderingCustomer->getId()) {
 }
 
 $payload .= '
-        <a href='. url('orders') .' class="back-btn">Powrót wszystkich zamówień</a>
+        <a href='. url('orders') .' class="back-btn">Powrót do wszystkich zamówień</a>
         <a href='. url_with_params('generujPdf', ['id' => $order->getId()]).'  target="_blank" class="pdf-btn">Generuj PDF</a>
         <a href='. url_with_params('edytujZamowienie', ['id' => $order->getId()]).' class="pdf-btn">Edytuj zamówienie</a>
 

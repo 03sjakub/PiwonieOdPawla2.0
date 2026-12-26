@@ -18,6 +18,8 @@ class FileService
             throw new \InvalidArgumentException('Unsafe product folder name.');
         }
 
+        self::checkUploads($files);
+
         $uploadDir = "Public/img/photos/" . $slug;
 
         if (!is_dir($uploadDir)) {
@@ -50,6 +52,9 @@ class FileService
             if (!empty($files['galleryImages']['tmp_name'][0])) {
 
                 foreach ($files['galleryImages']['tmp_name'] as $i => $tmp) {
+                    if ($tmp === '') {
+                        continue;
+                    }
 
                     $fileData = [
                         'tmp_name' => $tmp,
@@ -82,6 +87,17 @@ class FileService
         return $images;
     }
 
+
+    private static function checkUploads(array $files): void
+    {
+        foreach (['mainImage', 'galleryImages'] as $field) {
+            foreach ((array) ($files[$field]['error'] ?? []) as $error) {
+                if ($error !== UPLOAD_ERR_OK && $error !== UPLOAD_ERR_NO_FILE) {
+                    throw new \RuntimeException('Nie udało się wysłać zdjęcia. Plik może być za duży.');
+                }
+            }
+        }
+    }
 
     public function deleteProductFiles(string $productName, array $files): void
     {
@@ -155,7 +171,7 @@ class FileService
         ];
 
         if (!in_array($mime, $allowed, true)) {
-            throw new \Exception("Invalid file type: " . $mime);
+            throw new \RuntimeException('Zdjęcie musi być w formacie JPG, PNG lub WebP.');
         }
     }
 

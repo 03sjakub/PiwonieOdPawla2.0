@@ -6,6 +6,7 @@ use App\Core\BaseController;
 use App\Core\OrderPricing;
 use App\Core\ShoppingCartManager;
 use App\Helpers\Csrf;
+use App\Helpers\Price;
 use App\Managers\CountryManager;
 use App\Managers\HomeContentManager;
 use App\Managers\MailDataManager;
@@ -19,6 +20,7 @@ use App\Helpers\Seo;
 class MainController extends BaseController
 {
     public const ORDER_MAX_PER_HOUR=5;
+    public const ORDER_MAX_PER_IP=50;
     private OrderManager $orderManager;
     private PdfManager $pdfManager;
     private MailManager $mailManager;
@@ -280,6 +282,10 @@ class MainController extends BaseController
         }
 
         if (!isset($_SESSION['app']['dostawa']) || empty($_SESSION['app']['koszyk']['items'])) {
+            if (!empty($_SESSION['orderConfirmation'])) {
+                redirect('info');
+            }
+
             redirect('glowna');
         }
 
@@ -295,9 +301,13 @@ class MainController extends BaseController
             redirect('zamowienie');
         }
 
-        $this->orderPricing->storeInSession(
-            $this->orderPricing->calculate($_SESSION)
-        );
+        $pricing = $this->orderPricing->calculate($_SESSION);
+        $this->orderPricing->storeInSession($pricing);
+
+        if (($_POST['shownTotal'] ?? '') !== Price::shown($pricing['fullPrice'], $pricing['currency'])) {
+            $_SESSION['app']['totalChanged'] = true;
+            redirect('podsumowanie');
+        }
 
         $isAdmin = ($_SESSION['user']['userStatus'] ?? 0) >= 2;
         $orderKey = 'order-ip:' . RateLimiter::clientIp();
@@ -305,7 +315,7 @@ class MainController extends BaseController
         $recipient = mb_strtolower(trim((string) ($_SESSION['app']['dostawa']['email'] ?? '')));
         $recipientKey = 'order-email:' . hash('sha256', $recipient);
 
-        if (!$isAdmin && !$this->rateLimiter->reserve($orderKey, self::ORDER_MAX_PER_HOUR, 3600)) {
+        if (!$isAdmin && !$this->rateLimiter->reserve($orderKey, self::ORDER_MAX_PER_IP, 3600)) {
             $_SESSION['app']['orderLimit'] = true;
             redirect('podsumowanie');
         }

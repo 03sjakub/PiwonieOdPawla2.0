@@ -12,11 +12,11 @@ SET time_zone = "+00:00";
 CREATE TABLE `clients` (
                            `id` int(11) NOT NULL,
                            `googleId` varchar(100) DEFAULT NULL,
-                           `name` varchar(25) DEFAULT NULL,
-                           `surname` varchar(25) DEFAULT NULL,
+                           `name` varchar(50) DEFAULT NULL,
+                           `surname` varchar(50) DEFAULT NULL,
                            `login` varchar(25) DEFAULT NULL,
                            `password` varchar(100) DEFAULT NULL,
-                           `email` varchar(40) NOT NULL,
+                           `email` varchar(100) NOT NULL,
                            `country` char(3) DEFAULT NULL,
                            `city` varchar(100) DEFAULT NULL,
                            `street` varchar(100) DEFAULT NULL,
@@ -24,12 +24,12 @@ CREATE TABLE `clients` (
                            `apartmentNumber` varchar(8) DEFAULT NULL,
                            `zipCode` varchar(9) DEFAULT NULL,
                            `countryCode` varchar(4) DEFAULT NULL,
-                           `phoneNumber` varchar(11) DEFAULT NULL,
+                           `phoneNumber` varchar(15) DEFAULT NULL,
                            `status` int(2) NOT NULL DEFAULT 1,
                            `date` datetime NOT NULL,
                            `resetToken` varchar(64) DEFAULT NULL,
                            `tokenExpires` datetime DEFAULT NULL,
-                           `pendingEmail` varchar(40) DEFAULT NULL,
+                           `pendingEmail` varchar(100) DEFAULT NULL,
                            `emailToken` varchar(64) DEFAULT NULL,
                            `emailTokenExpires` datetime DEFAULT NULL,
                            `emailCancelToken` varchar(64) DEFAULT NULL
@@ -63,9 +63,9 @@ CREATE TABLE `orderingcustomers` (
                                      `id` int(11) NOT NULL,
                                      `clientId` int(11) DEFAULT NULL,
                                      `orderId` int(11) NOT NULL,
-                                     `name` varchar(25) NOT NULL,
-                                     `surname` varchar(25) NOT NULL,
-                                     `email` varchar(40) NOT NULL,
+                                     `name` varchar(50) NOT NULL,
+                                     `surname` varchar(50) NOT NULL,
+                                     `email` varchar(100) NOT NULL,
                                      `country` char(3) NOT NULL,
                                      `city` varchar(100) NOT NULL,
                                      `street` varchar(100) DEFAULT NULL,
@@ -142,7 +142,6 @@ CREATE TABLE `homecontent` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 
-
 CREATE TABLE `visits` (
                           `id` bigint(20) NOT NULL AUTO_INCREMENT,
                           `visitor` char(16) NOT NULL,
@@ -153,7 +152,6 @@ CREATE TABLE `visits` (
                           PRIMARY KEY (`id`),
                           KEY `idx_visits_visitedAt` (`visitedAt`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
 
 
 CREATE TABLE `storage` (
@@ -203,7 +201,8 @@ ALTER TABLE `loggedclients`
 ALTER TABLE `orderingcustomers`
     ADD PRIMARY KEY (`id`),
   ADD KEY `idx_clientId` (`clientId`),
-  ADD KEY `fk_orderingcustomers_order` (`orderId`);
+  ADD KEY `fk_orderingcustomers_order` (`orderId`),
+  ADD KEY `idx_guestId` (`guestId`);
 
 ALTER TABLE `orderitems`
     ADD PRIMARY KEY (`id`),

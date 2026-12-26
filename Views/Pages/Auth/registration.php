@@ -132,7 +132,7 @@ $email = $googleData['email'] ?? '';
                 id="email"
                 name="email"
                 placeholder=" "
-                value="<?= htmlspecialchars($formData['email'] ?? '') ?>"
+                value="<?= htmlspecialchars($isGoogleRegister ? $email : ($formData['email'] ?? '')) ?>"
                     <?= $isGoogleRegister ? 'readonly' : '' ?>
                 required
             >

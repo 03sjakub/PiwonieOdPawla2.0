@@ -23,6 +23,16 @@ class Maintenance
             return null;
         }
 
-        return \DateTimeImmutable::createFromFormat('!Y-m-d H:i', $value, new \DateTimeZone('Europe/Warsaw')) ?: null;
+        foreach (['!Y-m-d H:i', '!Y-m-d H:i:s', '!Y-m-d\TH:i', '!Y-m-d\TH:i:s'] as $format) {
+            $date = \DateTimeImmutable::createFromFormat($format, trim($value), new \DateTimeZone('Europe/Warsaw'));
+
+            if ($date && !\DateTimeImmutable::getLastErrors()) {
+                return $date;
+            }
+        }
+
+        error_log('MAINTENANCE_UNTIL: wrong date, expected 2026-12-28 18:00');
+
+        return null;
     }
 }

@@ -33,6 +33,19 @@ class LoginLimitTest extends TestCase
     private function manager(): ClientManager
     {
         $clients = new class extends ClientRepository {
+            public bool $passwordChangedMeanwhile = false;
+
+            public function withUnchangedPassword(int $userId, ?string $expectedHash, callable $action): bool
+            {
+                if ($expectedHash === null || $this->passwordChangedMeanwhile) {
+                    return false;
+                }
+
+                $action();
+
+                return true;
+            }
+
             public function __construct()
             {
             }

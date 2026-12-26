@@ -72,10 +72,32 @@ class ClientValidatorTest extends TestCase
         $this->assertTrue($validator->validate($data), json_encode($validator->getErrors()));
     }
 
+    public static function realCustomers(): array
+    {
+        return [
+            ['surname', "O'Connor"], ['surname', 'O’Connor'], ['surname', 'McDonald'], ['surname', 'de Vries'],
+            ['surname', 'von Müller'], ['surname', 'Kowalska - Wiśniewska'], ['surname', 'KOWALSKI'],
+            ['name', 'Jean-Pierre'], ['name', 'Anna Maria'], ['city', 'Dublin 6'], ['city', "'s-Hertogenbosch"],
+            ['city', 'Frankfurt (Oder)'], ['city', 'Bielsko-Biała'], ['street', 'os. Jana III Sobieskiego'],
+            ['street', '3 Maja'], ['street', 'Rue de l’Église'], ['email', str_repeat('a', 45) . '@example.test'],
+        ];
+    }
+
+    #[DataProvider('realCustomers')]
+    public function testRealNamesAndPlacesAreAccepted(string $field, string $value): void
+    {
+        $data = $this->validRegistration();
+        $data[$field] = $value;
+
+        $validator = new ClientValidator('register');
+
+        $this->assertTrue($validator->validate($data), json_encode($validator->getErrors()));
+    }
+
     public static function invalidFields(): array
     {
         return [
-            'name lowercase' => ['name', 'jan'],
+            'name longer than 50 characters' => ['name', str_repeat('a', 51)],
             'name with digits' => ['name', 'Jan2'],
             'surname too short' => ['surname', 'K'],
             'login too short' => ['login', 'abc'],
@@ -83,7 +105,7 @@ class ClientValidatorTest extends TestCase
             'password without uppercase' => ['password', 'haslo1234'],
             'password too short' => ['password', 'Haslo1'],
             'email invalid' => ['email', 'jan@'],
-            'city lowercase' => ['city', 'lublin'],
+            'city with special chars' => ['city', 'Lublin!'],
             'street too short' => ['street', 'L'],
             'street with special chars' => ['street', 'Lipowa!'],
             'house number empty' => ['houseNumber', ''],
@@ -93,7 +115,7 @@ class ClientValidatorTest extends TestCase
             'zip code with markup' => ['zipCode', '<b>00-001'],
             'street as array' => ['street', ['Lipowa']],
             'apartment number as array' => ['apartmentNumber', ['x' => '5']],
-            'email longer than 40 characters' => ['email', str_repeat('a', 30) . '@example.test'],
+            'email longer than 100 characters' => ['email', str_repeat('a', 60) . '@' . str_repeat('b', 40) . '.test'],
             'phone with letters' => ['phoneNumber', '600abc700'],
             'country code with letters' => ['countryCode', '+4a'],
             'country not a code' => ['country', 'Polska'],

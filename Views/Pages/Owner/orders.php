@@ -172,7 +172,7 @@ $search =
                     </div>
                     <h3>Numer zamówienia:<?= htmlspecialchars($orderId) ?></h3>
                     <p><strong>Data zamówienia: </strong><?= htmlspecialchars($order->getOrderDate()?->format('Y-m-d H:i:s') ?? '') ?></p>
-                    <p><strong>Łączna cena: </strong><?= htmlspecialchars(number_format($order->getTotalPrice(), 2, '.', '')) ?><?= htmlspecialchars($order->getCurrency()) ?></p>
+                    <p><strong>Łączna cena: </strong><?= htmlspecialchars(number_format($order->getFullPrice(), 2, '.', '')) ?> <?= htmlspecialchars($order->getCurrency()) ?></p>
                     <p><strong>Dostawa: </strong><?= htmlspecialchars($translations['delivery_method'][(string) $order->getDeliveryMethod()] ?? (string) $order->getDeliveryMethod()) ?></p>
                     <p><strong>Metoda płatności: </strong><?= htmlspecialchars($translations['payment_method'][$paymentMethod] ?? $paymentMethod) ?></p>
                     <p><strong>Status płatności: </strong><?= htmlspecialchars($translations['payment_status'][$paymentStatus] ?? $paymentStatus) ?></p>

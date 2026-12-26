@@ -61,6 +61,23 @@ class CsrfMiddlewareTest extends TestCase
         $this->assertTrue($this->runMiddleware());
     }
 
+    public function testLanguageChangeIsSavedAndEndsWithRedirect(): void
+    {
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $_POST = ['csrf_token' => 'valid-token', 'lang' => 'en'];
+
+        $this->assertFalse($this->runMiddleware());
+        $this->assertSame('en', $_SESSION['user']['lang']);
+    }
+
+    public function testOtherFormsAreNotRedirected(): void
+    {
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $_POST = ['csrf_token' => 'valid-token', 'lang' => 'en', 'name' => 'x'];
+
+        $this->assertTrue($this->runMiddleware());
+    }
+
     public function testPostWithoutTokenIsRejected(): void
     {
         $_SERVER['REQUEST_METHOD'] = 'POST';

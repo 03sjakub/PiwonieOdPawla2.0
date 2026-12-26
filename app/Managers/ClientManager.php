@@ -22,7 +22,7 @@ class ClientManager
     public const RESET_MAX_MAILS = 3;
     public const RESET_IP_MAX_MAILS = 10;
     public const RESET_DECAY_SECONDS = 3600;
-    public const REGISTER_IP_MAX = 5;
+    public const REGISTER_IP_MAX = 20;
     public const REGISTER_DECAY_SECONDS = 3600;
     public const RESET_TOKEN_MINUTES = 60;
     public const GOOGLE_REGISTER_SECONDS = 900;
@@ -48,16 +48,22 @@ class ClientManager
     }
 
     public function registerSession(int $userId): void {
+        $this->prepareSession();
+        $this->insertSession($userId);
+    }
+
+    private function prepareSession(): void {
         $this->loggedClientsRepository->deleteBySessionId(session_id());
         $this->loggedClientsRepository->deleteOlderThan(new \DateTime('-' . \App\Middleware\UserContextMiddleware::IDLE_SECONDS . ' seconds'));
 
         self::regenerateSessionId();
 
         unset($_SESSION['csrf_token']);
+    }
 
-        $sessionId = session_id();
+    private function insertSession(int $userId): void {
         $loggedClient = new LoggedClients();
-        $loggedClient->setSessionId($sessionId);
+        $loggedClient->setSessionId(session_id());
         $loggedClient->setUserId($userId);
         $loggedClient->setLastUpdate(new \DateTime());
 
@@ -146,7 +152,21 @@ class ClientManager
         return $this->completePasswordLogin($client);
     }
 
-    private function completePasswordLogin(Client $client): Client {
+    private function completePasswordLogin(Client $client): ?Client {
+        $this->prepareSession();
+
+        $registered = $this->clientRepository->withUnchangedPassword(
+            $client->getId(),
+            $client->getPassword(),
+            fn () => $this->insertSession($client->getId())
+        );
+
+        if (!$registered) {
+            $_SESSION['app']['loginError'] = 'invalid';
+
+            return null;
+        }
+
         $this->trustedDevice->remember($client);
 
         unset($_SESSION['user']['isGoogle'], $_SESSION['googleRegister'], $_SESSION['after_google_login']);
@@ -158,8 +178,6 @@ class ClientManager
         $_SESSION['user']["userId"] = $client->getId();
         $_SESSION['user']["userStatus"] = $client->getStatus();
         $_SESSION['user']["zalogowany"] = true;
-
-        $this->registerSession($client->getId());
 
         return $client;
     }
@@ -214,7 +232,7 @@ class ClientManager
         return $this->clientRepository->getAllUsers();
     }
 
-    private function checkCurrentPassword(int $userId, string $password): ?string {
+    private function checkCurrentPassword(int $userId, string $password, ?string &$hash = null): ?string {
         $key = 'account-password:' . $userId;
 
         if (!$this->rateLimiter->reserve($key, self::ACCOUNT_PASSWORD_MAX_ATTEMPTS, self::ACCOUNT_PASSWORD_DECAY_SECONDS)) {
@@ -233,7 +251,7 @@ class ClientManager
     }
 
     public function changePassword(int $userId, string $oldPassword, string $newPassword, string $confirmPassword): array {
-        $passwordError = $this->checkCurrentPassword($userId, $oldPassword);
+        $passwordError = $this->checkCurrentPassword($userId, $oldPassword, $currentHash);
 
         if ($passwordError !== null) {
             return ['success' => false, 'error' => $passwordError === 'wrongPassword' ? 'wrongOldPassword' : $passwordError];
@@ -249,10 +267,18 @@ class ClientManager
 
         $hashedPassword = password_hash($newPassword, PASSWORD_DEFAULT);
 
-        $this->clientRepository->updatePasswordById($hashedPassword, $userId);
-        $this->loggedClientsRepository->deleteOtherSessions($userId, session_id());
+        $this->prepareSession();
 
-        $this->registerSession($userId);
+        $changed = $this->clientRepository->withUnchangedPassword($userId, $currentHash, function () use ($userId, $hashedPassword) {
+            $this->clientRepository->updatePasswordById($hashedPassword, $userId);
+            $this->insertSession($userId);
+        });
+
+        if (!$changed) {
+            return ['success' => false, 'error' => 'wrongOldPassword'];
+        }
+
+        $this->loggedClientsRepository->deleteOtherSessions($userId, session_id());
 
         return ['success' => true];
     }
@@ -290,7 +316,7 @@ class ClientManager
                 'translations' => $translations,
             ];
 
-            $this->mailManager->send(
+            $this->sendMail(
                 'GooglePasswordMail',
                 $data,
                 $client->getEmail(),
@@ -314,7 +340,7 @@ class ClientManager
             'translations' => $translations,
         ];
 
-        $this->mailManager->send(
+        $this->sendMail(
             'ResetPasswordMail',
             $data,
             $client->getEmail(),
@@ -362,7 +388,13 @@ class ClientManager
         $client->setPassword($hashedPassword);
         $client->clearResetToken();
 
-        $this->clientRepository->updatePasswordFromTokenById($client);
+        if (!$this->clientRepository->updatePasswordFromTokenById($client, $token)) {
+            return [
+                'success' => false,
+                'error' => 'wrongLink'
+            ];
+        }
+
         $this->loggedClientsRepository->deleteSessionByUserId($client->getId());
         $this->rateLimiter->clear(self::loginKeys($client->getId())[0]);
         $this->rateLimiter->clear('login-account-all:' . $client->getId());
@@ -371,6 +403,28 @@ class ClientManager
             'success' => true,
             'client' => $client
         ];
+    }
+
+    private static function trimFields(array $data): array {
+        foreach ($data as $field => $value) {
+            if (is_string($value) && !in_array($field, ['password', 'confirmPassword'], true)) {
+                $data[$field] = trim($value);
+            }
+        }
+
+        return $data;
+    }
+
+    private function sendMail(string $template, array $data, string $email, string $subject): bool {
+        try {
+            $this->mailManager->send($template, $data, $email, $subject);
+
+            return true;
+        } catch (\Throwable $e) {
+            error_log($template . ' not sent: ' . $e->getMessage());
+
+            return false;
+        }
     }
 
     private static function onlyFields(array $data, array $fields): array {
@@ -387,6 +441,7 @@ class ClientManager
             ];
         }
 
+        $data = self::trimFields($data);
         $validator = new ClientValidator('register');
         $errors = [];
 
@@ -435,7 +490,7 @@ class ClientManager
             'translations' => $translations
         ];
 
-        $this->mailManager->send('AccountMail', $mailData, $client->getEmail(), $translations['accountMail']['heading']);
+        $this->sendMail('AccountMail', $mailData, $client->getEmail(), $translations['accountMail']['heading']);
         $client->setId($id);
 
         $this->login($data['login'], $password);
@@ -466,7 +521,7 @@ class ClientManager
             ];
         }
 
-        $data = self::onlyFields($data, self::PROFILE_FIELDS);
+        $data = self::trimFields(self::onlyFields($data, self::PROFILE_FIELDS));
         $data['email'] = $email;
 
         $validator = new ClientValidator('update');
@@ -503,7 +558,7 @@ class ClientManager
             'googleRegister' => true,
         ];
 
-        $this->mailManager->send('AccountMail', $mailData, $client->getEmail(), $translations['accountMail']['heading']);
+        $this->sendMail('AccountMail', $mailData, $client->getEmail(), $translations['accountMail']['heading']);
         $client->setId($id);
 
         $this->registerSession($client->getId());
@@ -526,7 +581,7 @@ class ClientManager
             return ['success' => false, 'error' => 'userNotFound'];
         }
 
-        $data = self::onlyFields($data, self::PROFILE_FIELDS);
+        $data = self::trimFields(self::onlyFields($data, self::PROFILE_FIELDS));
         $data['email'] = $client->getEmail();
 
         $validator = new ClientValidator('update');
@@ -560,40 +615,68 @@ class ClientManager
     public function changeEmail(int $userId, string $newEmail, string $password, array $translations): array {
         $newEmail = trim($newEmail);
 
-        $passwordError = $this->checkCurrentPassword($userId, $password);
+        $passwordError = $this->checkCurrentPassword($userId, $password, $currentHash);
 
         if ($passwordError !== null) {
             return ['success' => false, 'error' => $passwordError];
         }
 
-        if (mb_strlen($newEmail) > 40 || !filter_var($newEmail, FILTER_VALIDATE_EMAIL)) {
+        if (mb_strlen($newEmail) > ClientValidator::EMAIL_MAX_LENGTH || !filter_var($newEmail, FILTER_VALIDATE_EMAIL)) {
             return ['success' => false, 'error' => 'invalidEmail'];
-        }
-
-        $existingId = $this->clientRepository->findByEmail($newEmail);
-
-        if ($existingId) {
-            return ['success' => false, 'error' => $existingId === $userId ? 'sameEmail' : 'emailExists'];
-        }
-
-        if (!$this->rateLimiter->reserve('email-change:' . $userId, self::EMAIL_CHANGE_MAX_MAILS, self::EMAIL_CHANGE_DECAY_SECONDS)) {
-            return ['success' => false, 'error' => 'tooManyEmailChanges'];
         }
 
         $currentEmail = $this->clientRepository->accountDataFindById($userId)?->getEmail();
 
+        if ($currentEmail !== null && mb_strtolower($currentEmail) === mb_strtolower($newEmail)) {
+            return ['success' => false, 'error' => 'sameEmail'];
+        }
+
+        $accountKey = 'email-change:' . $userId;
+
+        if (!$this->rateLimiter->reserve($accountKey, self::EMAIL_CHANGE_MAX_MAILS, self::EMAIL_CHANGE_DECAY_SECONDS)) {
+            return ['success' => false, 'error' => 'tooManyEmailChanges'];
+        }
+
+        if ($this->clientRepository->findByEmail($newEmail)) {
+            return ['success' => false, 'error' => 'emailExists'];
+        }
+
+        $recipientKey = 'email-change-to:' . hash('sha256', mb_strtolower($newEmail));
+
+        if (!$this->rateLimiter->reserve($recipientKey, self::EMAIL_CHANGE_MAX_MAILS, self::EMAIL_CHANGE_DECAY_SECONDS)) {
+            $this->rateLimiter->release($accountKey);
+
+            return ['success' => false, 'error' => 'tooManyEmailChanges'];
+        }
+
         $token = bin2hex(random_bytes(16));
         $cancelToken = bin2hex(random_bytes(16));
-        $this->clientRepository->savePendingEmail($userId, $newEmail, $token, $cancelToken, self::EMAIL_TOKEN_MINUTES);
+        $saved = $this->clientRepository->withUnchangedPassword(
+            $userId,
+            $currentHash,
+            fn () => $this->clientRepository->savePendingEmail($userId, $newEmail, $token, $cancelToken, self::EMAIL_TOKEN_MINUTES)
+        );
+
+        if (!$saved) {
+            return ['success' => false, 'error' => 'wrongPassword'];
+        }
 
         $link = rtrim(env('APP_URL', ''), '/') . '/potwierdzEmail?' . http_build_query(['token' => $token]);
 
-        $this->mailManager->send(
+        $sent = $this->sendMail(
             'EmailChangeConfirmMail',
             ['link' => $link, 'newEmail' => $newEmail, 'translations' => $translations],
             $newEmail,
             $translations['emailChangeMail']['confirm_title']
         );
+
+        if (!$sent) {
+            $this->clientRepository->clearPendingEmail($userId);
+            $this->rateLimiter->release($accountKey);
+            $this->rateLimiter->release($recipientKey);
+
+            return ['success' => false, 'error' => 'mailFailed'];
+        }
 
         if ($currentEmail) {
             try {
@@ -712,6 +795,10 @@ class ClientManager
         if (!$client) {
             $clientId = $this->clientRepository->findByEmail($email);
             $client = $clientId ? $this->clientRepository->accountDataFindById($clientId) : null;
+
+            if ($client && mb_strtolower($client->getEmail()) !== mb_strtolower($email)) {
+                $client = null;
+            }
 
             if ($client) {
                 $this->clientRepository->linkGoogleAccount($client->getId(), $googleId);

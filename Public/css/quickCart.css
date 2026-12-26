@@ -257,7 +257,20 @@
     box-sizing: border-box;
 }
 
+.cart-field-label {
+    display: none;
+}
+
 @media screen and (max-width: 992px) {
+    .cart-field-label {
+        display: block;
+        margin-bottom: 4px;
+        color: #555;
+        font-family: Arial, sans-serif;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
     .cart-details-container {
         width: 90%;
     }

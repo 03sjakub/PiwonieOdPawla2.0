@@ -1,6 +1,7 @@
 <?php
 $productsHTML = '<div class="cart-details-container">';
-$productsHTML .= '<form method="POST" action="" id="fast-form">';
+$productsHTML .= '<form method="POST" action="" id="fast-form">
+    <input type="hidden" name="requestToken" value="' . bin2hex(random_bytes(16)) . '">';
 
 $productsHTML .= "<div class='cart-products-header'>
                     <h2>Szybki koszyk</h2>
@@ -20,15 +21,19 @@ foreach ($peonies as $product) {
     $productsHTML .= "<div class='cart-product-item'>
                         <div class='cart-product-column product-name'>{$productName}</div>
                         <div class='cart-product-column product-price'>
-                            <input type='number' name='priceEur[{$product->getPeonyId()}]' 
+                            <label class='cart-field-label'>Cena EUR</label>
+                            <input type='number' min='0.01' required name='priceEur[{$product->getPeonyId()}]' 
                                    value='{$product->getPeonyPriceEUR()}' class='price-input' step='0.01'>
                         </div>
                         <div class='cart-product-column product-price'>
-                            <input type='number' name='pricePln[{$product->getPeonyId()}]' 
+                            <label class='cart-field-label'>Cena PLN</label>
+                            <input type='number' min='0.01' required name='pricePln[{$product->getPeonyId()}]' 
                                    value='{$product->getPeonyPricePLN()}' class='price-input' step='0.01'>
                         </div>
                         <div class='cart-product-column product-quantity'>
-                            <input type='number' name='quantity[{$product->getPeonyId()}]' 
+                            <label class='cart-field-label'>Ilość</label>
+                            <input type='hidden' name='originalQuantity[{$product->getPeonyId()}]' value='{$product->getQuantity()}'>
+                            <input type='number' required name='quantity[{$product->getPeonyId()}]' 
                                    value='{$product->getQuantity()}' class='quantity-input' min='0'>
                         </div>
                       </div>";

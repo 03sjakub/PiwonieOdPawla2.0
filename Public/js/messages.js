@@ -107,6 +107,18 @@ window.messages = {
         pl: 'Złożono zbyt wiele zamówień w krótkim czasie. Spróbuj ponownie później lub skontaktuj się z nami.',
         en: 'Too many orders have been placed in a short time. Please try again later or contact us.'
     },
+    totalChanged: {
+        pl: 'Kwota zamówienia się zmieniła. Sprawdź podsumowanie i zatwierdź je jeszcze raz.',
+        en: 'The order total has changed. Please check the summary and confirm it again.'
+    },
+    connectionError: {
+        pl: 'Nie udało się połączyć ze sklepem. Sprawdź internet i spróbuj ponownie.',
+        en: 'Could not connect to the shop. Check your internet connection and try again.'
+    },
+    mailFailed: {
+        pl: 'Nie udało się wysłać wiadomości. Spróbuj ponownie za chwilę.',
+        en: 'The message could not be sent. Please try again in a moment.'
+    },
     orderFailed: {
         pl: 'Nie udało się złożyć zamówienia. Spróbuj ponownie, a jeśli problem się powtórzy, skontaktuj się z nami.',
         en: 'Your order could not be placed. Please try again, and if the problem persists, contact us.'
@@ -119,7 +131,7 @@ window.messages = {
         pl: 'Dane zostały zaktualizowane.',
         en: 'The data has been updated.'
     },
-	noOrdersToPrint: {
+    noOrdersToPrint: {
         pl: 'Nie ma nowych zamówień do wydrukowania.',
         en: 'There are no new orders to print.'
     }
@@ -150,6 +162,10 @@ window.showToast = function (text, type = 'error') {
         style: { background: background }
     }).showToast();
 };
+window.showMessage = function (key) {
+    window.showToast(window.messages[key][language] || window.messages[key].pl);
+};
+
 document.addEventListener("DOMContentLoaded", function() {
     if (window.deleteError) {
         Toastify({
@@ -167,7 +183,7 @@ document.addEventListener("DOMContentLoaded", function() {
             const message = window.messages[key][language] || window.messages[key].pl;
 
             const successKeys = ['emailChangeCancelled', 'googleLinked', 'aktualizacjadanychT', 'passwordconfirm', 'emailChanged', 'emailConfirmSent',
-                                            'createAccountT', 'sendMail', 'productDeleted', "noOrdersToPrint", 'customerUpdated'];
+                'createAccountT', 'sendMail', 'productDeleted', "noOrdersToPrint", 'customerUpdated'];
             const isSuccess = successKeys.includes(key);
             const bgColor = isSuccess
                 ? 'linear-gradient(to right,rgb(4, 122, 0), rgb(25, 202, 19))'
@@ -176,7 +192,7 @@ document.addEventListener("DOMContentLoaded", function() {
             Toastify({
                 escapeMarkup: true,
                 text: message,
-                duration: key === 'googleLinked' || key === 'accountBlocked' || key === 'orderFailed' ? 12000 : 5000,
+                duration: key === 'googleLinked' || key === 'accountBlocked' || key === 'orderFailed' || key === 'totalChanged' ? 12000 : 5000,
                 close: true,
                 gravity: "top",
                 position: "right",

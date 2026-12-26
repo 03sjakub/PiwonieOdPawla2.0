@@ -80,7 +80,7 @@ return [
     ],
 
     "footer" => [
-        "copyright" => "&copy;2021-2026 Piwonie od Pawła. Wszystkie prawa zastrzeżone.",
+        "copyright" => "&copy;2021-" . date('Y') . " Piwonie od Pawła. Wszystkie prawa zastrzeżone.",
         "facebook_alt" => "Piwonie od Pawła na Facebooku",
         "regulamin" => "Regulamin",
         "contact" => "Kontakt"
@@ -138,6 +138,7 @@ return [
         'sort' => 'Sortuj',
         'price_range' => 'Cena',
         'reset-filters' => 'Usuń filtry',
+        'no_results' => 'Brak odmian pasujących do wyszukiwania. Zmień lub usuń filtry.',
     ],
 
     'product' => [
@@ -389,6 +390,7 @@ return [
         'paymentStatus' => 'Status płatności:',
         'deliveryMethod' => 'Sposób dostawy:',
         'accountNumber' => 'Numer konta:',
+        'transferTitle' => 'Tytuł przelewu:',
         'secondSentence' => 'Twoje zamówienie zostało przyjęte.',
         'secondSentence2' => 'Zaczynamy realizować przesyłki w październiku, 
                             gdy zamówienie zostanie spakowane zostanie wysłane 
@@ -442,6 +444,7 @@ return [
         'title' => 'Twoje zamówienie zostało spakowane!',
         'heading' => 'Dziękujemy za zakupy w Piwonie Od Pawła!',
         'firstSentence' => 'Chciałbym poinformować, że Twoje zamówienie zostało spakowane i czeka na odbiór przez kuriera!',
+        'pickupSentence' => 'Chciałbym poinformować, że Twoje zamówienie zostało spakowane i czeka na odbiór osobisty!',
         'attachment' => 'W załączniku jest podsumowanie Twojego zamówienia!'
     ],
 
@@ -458,6 +461,7 @@ return [
         'title'  => 'Dostaliśmy powiadomienie, że Twoje zamówienie zostało dostarczone!',
         'heading' => 'Dziękujemy za zakupy w Piwonie Od Pawła!',
         'firstSentence' => 'Chciałbym poinformować, że Twoje zamówienie zostało dostarczone na wskazany adres!',
+        'pickupSentence' => 'Chciałbym potwierdzić, że Twoje zamówienie zostało odebrane!',
         'attachment' => 'W załączniku jest podsumowanie Twojego zamówienia!'
     ],
 

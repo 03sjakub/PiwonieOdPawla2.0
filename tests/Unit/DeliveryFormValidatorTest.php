@@ -55,7 +55,7 @@ class DeliveryFormValidatorTest extends TestCase
         return [
             'house number longer than database column' => ['houseNumber', '123456789'],
             'apartment number longer than database column' => ['apartmentNumber', '123456789'],
-            'email longer than database column' => ['email', str_repeat('a', 30) . '@example.com'],
+            'email longer than database column' => ['email', str_repeat('a', 60) . '@' . str_repeat('b', 40) . '.com'],
             'unknown country' => ['country', 'US'],
             'country lowercase' => ['country', 'pl'],
             'polish zip code in wrong format' => ['zipCode', '20001'],
@@ -64,7 +64,7 @@ class DeliveryFormValidatorTest extends TestCase
             'phone too short' => ['phoneNumber', '123'],
             'empty phone' => ['phoneNumber', ''],
             'country code with letters' => ['countryCode', '+4a'],
-            'name lowercase' => ['name', 'jan'],
+            'name longer than database column' => ['name', str_repeat('a', 51)],
             'invalid email' => ['email', 'jan@'],
         ];
     }

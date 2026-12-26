@@ -1,4 +1,11 @@
 <?php
+$countryOptions = '';
+
+foreach ($countryNames as $code => $countryName) {
+    $countryOptions .= '<option value="' . htmlspecialchars($code, ENT_QUOTES, 'UTF-8') . '"' . ($code === $customer->getCountry() ? ' selected' : '') . '>'
+        . htmlspecialchars($countryName, ENT_QUOTES, 'UTF-8') . '</option>';
+}
+
 $payload = '
     <form method="post" class="edit-form-user">
         <input type="hidden" name="id" value="' . htmlspecialchars($customer->getId()) . '">
@@ -55,8 +62,8 @@ $payload = '
         </div>
 
         <div class="form-group">
-            <label for="county">Kraj</label>
-            <input type="text" name="county" id="county" value="' . htmlspecialchars($customer->getCountry()) . '">
+            <label for="country">Kraj</label>
+            <select name="country" id="country">' . $countryOptions . '</select>
         </div>
 
         <div class="form-group">

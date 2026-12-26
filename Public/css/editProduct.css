@@ -1,3 +1,12 @@
+.edit-product-message {
+    margin: 20px auto 0;
+    color: #740000;
+    font-family: Arial, sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    text-align: center;
+}
+
 .edit-product-header {
     margin-bottom: 20px;
 }

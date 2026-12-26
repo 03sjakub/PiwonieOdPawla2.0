@@ -63,7 +63,8 @@ class UserContextMiddleware implements MiddlewareInterface
                 $_SESSION['app']['dostawa'],
                 $_SESSION['app']['dostawaOwner'],
                 $_SESSION['app']['deliveryMethod'],
-                $_SESSION['app']['paymentMethod']
+                $_SESSION['app']['paymentMethod'],
+                $_SESSION['app']['parcelPoint']
             );
         }
     }

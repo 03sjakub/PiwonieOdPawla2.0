@@ -119,10 +119,32 @@ class ClientRepository extends BaseRepository
         return new Client($row);
     }
 
-    public function updatePasswordFromTokenById(Client $client): bool {
-        $sql = "UPDATE clients SET password = ?, resetToken = ?, tokenExpires = ?, pendingEmail = NULL, emailToken = NULL, emailTokenExpires = NULL, emailCancelToken = NULL WHERE id = ?";
+    public function withUnchangedPassword(int $userId, ?string $expectedHash, callable $action): bool {
+        $this->connection->begin_transaction();
 
-        return $this->updateQuery($sql, $client->toPasswordResetArray());
+        try {
+            $row = $this->selectOne("SELECT password FROM clients WHERE id = ? FOR UPDATE", [$userId]);
+
+            if ($expectedHash === null || !$row || $row['password'] !== $expectedHash) {
+                $this->connection->rollback();
+
+                return false;
+            }
+
+            $action();
+            $this->connection->commit();
+        } catch (\Throwable $e) {
+            $this->connection->rollback();
+            throw $e;
+        }
+
+        return true;
+    }
+
+    public function updatePasswordFromTokenById(Client $client, string $token): bool {
+        $sql = "UPDATE clients SET password = ?, resetToken = ?, tokenExpires = ?, pendingEmail = NULL, emailToken = NULL, emailTokenExpires = NULL, emailCancelToken = NULL WHERE id = ? AND resetToken = ? AND tokenExpires > NOW()";
+
+        return $this->updateQuery($sql, [...$client->toPasswordResetArray(), hash('sha256', $token)]) > 0;
     }
 
     public function savePendingEmail(int $userId, string $email, string $token, string $cancelToken, int $validMinutes): bool {

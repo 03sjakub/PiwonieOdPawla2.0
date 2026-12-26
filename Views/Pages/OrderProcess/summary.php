@@ -95,7 +95,7 @@
 
                             <div class="produktInfo">
                                 <p><?= htmlspecialchars($produkt['title']); ?></p>
-                                <p><?= $produkt['quantity']; ?> <?= $_SESSION['user']['lang'] == 'pl' ? 'st' : 'pc'; ?></p>
+                                <p><?= $produkt['quantity']; ?> <?= $_SESSION['user']['lang'] == 'pl' ? 'szt.' : 'pcs'; ?></p>
                                 <p><?= number_format($productPrice, 2); ?> <?= htmlspecialchars($currency); ?></p>
                             </div>
                         </div>
@@ -155,6 +155,7 @@
                 <form id="regulamin-form" method="post" action="<?= url('info') ?>">
 
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(\App\Helpers\Csrf::token()) ?>">
+                    <input type="hidden" name="shownTotal" value="<?= htmlspecialchars($shownTotal, ENT_QUOTES, 'UTF-8') ?>">
 
                     <div id="regulamin">
                         <label class="checkbox-container">

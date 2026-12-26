@@ -123,11 +123,9 @@ class AuthController extends BaseController
                     $jsInline[] = 'window.tooManyRegistrations = true;';
                 }
 
-                if ($jsInline) {
-                    $this->page->assets()->addJsInline(
-                        implode("\n", $jsInline)
-                    );
-                }
+                $this->page->assets()->addJsInline(
+                    $jsInline ? implode("\n", $jsInline) : 'window.aktualizacjadanychF = true;'
+                );
             }
         }
 

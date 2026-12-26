@@ -1,4 +1,6 @@
 <?php
+date_default_timezone_set('Europe/Warsaw');
+
 $dotenv = file_exists(__DIR__ . '/.env') ? @parse_ini_file(__DIR__ . '/.env', false, INI_SCANNER_RAW) : [];
 if ($dotenv === false) {
     $dotenvError = error_get_last()['message'] ?? 'nieznany błąd';

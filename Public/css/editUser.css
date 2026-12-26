@@ -31,7 +31,8 @@
 .edit-form-user input[type="text"],
 .edit-form-user input[type="email"],
 .edit-form-user input[type="tel"],
-.edit-form-user input[type="number"] {
+.edit-form-user input[type="number"],
+.edit-form-user select {
     display: block;
     width: 100%;
     min-height: 46px;
@@ -53,14 +54,16 @@
 .edit-form-user input[type="text"]:hover,
 .edit-form-user input[type="email"]:hover,
 .edit-form-user input[type="tel"]:hover,
-.edit-form-user input[type="number"]:hover {
+.edit-form-user input[type="number"]:hover,
+.edit-form-user select:hover {
     border-color: #c5b5a5;
 }
 
 .edit-form-user input[type="text"]:focus,
 .edit-form-user input[type="email"]:focus,
 .edit-form-user input[type="tel"]:focus,
-.edit-form-user input[type="number"]:focus {
+.edit-form-user input[type="number"]:focus,
+.edit-form-user select:focus {
     background: #fff;
     border-color: #740000;
     box-shadow: 0 0 0 4px rgba(116, 0, 0, .10);

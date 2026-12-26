@@ -56,6 +56,7 @@
 }
 
 #dane li {
+    overflow-wrap: anywhere;
     margin-bottom: 7px;
     color: #555;
     font-size: 16px;
@@ -534,6 +535,15 @@ input:invalid ~ .checkmark {
 }
 
 @media screen and (max-width: 768px) {
+    .produktInfo {
+        flex-wrap: wrap;
+        gap: 4px 15px;
+    }
+
+    .produktInfo p:first-child {
+        flex: 1 1 100%;
+    }
+
     #podsumowanie {
         width: 100%;
         gap: 15px;

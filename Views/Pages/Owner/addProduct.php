@@ -16,12 +16,12 @@ $payload .= '
 
     <div class="form-group">
         <label for="pricePLN">Cena (PLN):</label>
-        <input type="number" step="1" id="pricePLN" name="pricePLN" required>
+               <input type="number" step="0.01" min="0.01" id="pricePLN" name="pricePLN" required>
     </div>
 
     <div class="form-group">
         <label for="priceEUR">Cena (EUR):</label>
-        <input type="number" step="1" id="priceEUR" name="priceEUR" required>
+               <input type="number" step="0.01" min="0.01" id="priceEUR" name="priceEUR" required>
     </div>
 
     <div class="form-group">

@@ -110,6 +110,8 @@ document.addEventListener("DOMContentLoaded", async function () {
                 window.setTimeout(function () {
                     openInpostMap((attempt || 0) + 1);
                 }, 250);
+            } else {
+                window.showMessage("connectionError");
             }
 
             return;
@@ -368,7 +370,9 @@ document.addEventListener("DOMContentLoaded", async function () {
             }
         };
 
-        if (!validateAddressForm(form)) {
+        const addressIsValid = validateAddressForm(form);
+
+        if (!addressIsValid) {
             errors = true;
         }
 
@@ -425,6 +429,10 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         if (errors) {
             event.preventDefault();
+        }
+
+        if (errors && addressIsValid) {
+            scrollToError([deliveryError, inpostPointError, paymentError].find(element => element?.innerText));
         }
 
     });

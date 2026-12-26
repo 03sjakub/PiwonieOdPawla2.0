@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Core\BaseController;
+use App\Helpers\Price;
 use App\Core\MenuInterface;
 use App\Core\OrderMenuManager;
 use App\Core\OrderPricing;
@@ -176,10 +177,12 @@ class OrderController extends BaseController
                 'country' => $clientData->getCountry(),
                 'street' => $clientData->getStreet(),
                 'houseNumber' => $clientData->getHouseNumber(),
+                'apartmentNumber' => $clientData->getApartmentNumber() ?? '',
                 'zipCode' => $clientData->getZipCode(),
                 'city' => $clientData->getCity(),
                 'email' => $clientData->getEmail(),
                 'phoneNumber' => $clientData->getPhoneNumber(),
+                'countryCode' => $clientData->getCountryCode() ?: '+48',
             ];
         } else {
             $dane = [
@@ -248,6 +251,11 @@ class OrderController extends BaseController
             $this->page->assets()->addJsInline('window.orderLimit = true;');
         }
 
+        if (!empty($_SESSION['app']['totalChanged'])) {
+            unset($_SESSION['app']['totalChanged']);
+            $this->page->assets()->addJsInline('window.totalChanged = true;');
+        }
+
         if (!empty($_SESSION['app']['orderFailed'])) {
             unset($_SESSION['app']['orderFailed']);
             $this->page->assets()->addJsInline('window.orderFailed = true;');
@@ -260,6 +268,7 @@ class OrderController extends BaseController
             [
                 'additional_fee' => $pricing['additionalFee'],
                 'deliveryCost' => $pricing['deliveryCost'],
+                'shownTotal' => Price::shown($pricing['fullPrice'], $pricing['currency']),
                 'countryName' => $this->countryManager->getCountryName(
                     $_SESSION['app']['dostawa']['country'],
                     $this->langManager->getLanguage()

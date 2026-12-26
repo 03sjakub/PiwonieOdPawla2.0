@@ -154,7 +154,9 @@ class PdfManager
 
         $details[] = $translations['order_status']['status'] . ': ' . self::translate($translations, 'order_status', strtolower($order->getOrderStatus()));
         $details[] = $translations['payment_status']['status'] . ': ' . self::translate($translations, 'payment_status', strtolower($order->getPaymentStatus()));
-        $details[] = $translations['pdf']['bank_account_number'] . ': ' . bank_account($currency);
+        if ($order->getPaymentMethod() === 'bank_transfer') {
+            $details[] = $translations['pdf']['bank_account_number'] . ': ' . bank_account($currency);
+        }
 
         return [$client, $addressLines, $details];
     }
