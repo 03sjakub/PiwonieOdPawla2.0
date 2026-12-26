@@ -4,6 +4,7 @@ namespace App\Helpers;
 
 class RateLimiter
 {
+    public const STALE_SECONDS = 7200;
     private string $dir;
 
     public function __construct(?string $dir = null)
@@ -114,7 +115,7 @@ class RateLimiter
 
     private function removeStaleFiles(): void
     {
-        $from = time() - 86400;
+        $from = time() - self::STALE_SECONDS;
 
         foreach (glob($this->dir . '/*.json') ?: [] as $file) {
             if (@filemtime($file) < $from) {

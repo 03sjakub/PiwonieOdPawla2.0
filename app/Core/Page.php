@@ -2,6 +2,9 @@
 
 namespace App\Core;
 
+use App\Helpers\Seo;
+use App\Managers\SeasonManager;
+
 class Page
 {
     protected string $title = "Piwonie od Pawła";
@@ -10,12 +13,15 @@ class Page
     protected ?array $menuButtons = null;
     protected bool $showMenuToggle = true;
     protected bool $showCart = true;
+    protected bool $showSplash = false;
+    protected ?array $structuredData = null;
+    protected ?string $canonicalUrl = null;
     protected ShoppingCart $cart;
     protected AssetManager $assetManager;
     protected LanguageManager $languageManager;
     protected CurrencyManager $currencyManager;
 
-    public function __construct(ShoppingCart $cart, AssetManager $assetManager, LanguageManager $languageManager, CurrencyManager $currencyManager)
+    public function __construct(ShoppingCart $cart, AssetManager $assetManager, LanguageManager $languageManager, CurrencyManager $currencyManager, private SeasonManager $seasonManager)
     {
         $this->cart = $cart;
         $this->assetManager = $assetManager;
@@ -75,6 +81,26 @@ class Page
         $this->showCart = $show;
     }
 
+    public function setShowSplash(bool $show): void
+    {
+        $this->showSplash = $show;
+    }
+
+    public function setStructuredData(array $data): void
+    {
+        $this->structuredData = $data;
+    }
+
+    public function setCanonicalPath(string $path): void
+    {
+        $this->canonicalUrl = Seo::absoluteUrl($path);
+    }
+
+    public function getOfferYear(): int
+    {
+        return $this->seasonManager->getOfferYear();
+    }
+
     public function assets(): AssetManager
     {
         return $this->assetManager;
@@ -92,6 +118,8 @@ class Page
         $title = $this->title;
         $description = $this->description ?? $this->languageManager->t('meta.default');
         $css = $this->assetManager->renderCss();
+        $structuredData = $this->structuredData;
+        $canonicalUrl = $this->canonicalUrl;
 
         include __DIR__ . "/../../Views/Layout/Header.php";
     }
@@ -105,6 +133,7 @@ class Page
         $showMenuToggle = $this->showMenuToggle;
         $cartHtml = $this->showCart ? $this->cart->render() : '';
         $content = $this->content;
+        $showSplash = $this->showSplash;
 
         include __DIR__ . "/../../Views/Layout/Content.php";
     }

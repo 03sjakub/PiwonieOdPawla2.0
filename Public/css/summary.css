@@ -56,6 +56,7 @@
 }
 
 #dane li {
+    overflow-wrap: anywhere;
     margin-bottom: 7px;
     color: #555;
     font-size: 16px;
@@ -95,11 +96,24 @@
 }
 
 .produktInfo {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) 80px 100px;
+    display: flex;
     align-items: center;
     gap: 15px;
     width: 100%;
+    min-width: 0;
+}
+
+.produktInfo p {
+    flex: 0 0 80px;
+}
+
+.produktInfo p:first-child {
+    flex: 1;
+    min-width: 0;
+}
+
+.produktInfo p:last-child {
+    flex-basis: 100px;
 }
 
 .produktNazwa {
@@ -521,6 +535,15 @@ input:invalid ~ .checkmark {
 }
 
 @media screen and (max-width: 768px) {
+    .produktInfo {
+        flex-wrap: wrap;
+        gap: 4px 15px;
+    }
+
+    .produktInfo p:first-child {
+        flex: 1 1 100%;
+    }
+
     #podsumowanie {
         width: 100%;
         gap: 15px;

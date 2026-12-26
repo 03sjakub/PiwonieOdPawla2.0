@@ -6,6 +6,7 @@ use App\Core\BaseController;
 use App\Helpers\HtmlSanitizer;
 use App\Entities\Order;
 use App\Entities\OrderingCustomer;
+use App\Helpers\Price;
 use App\Managers\ClientManager;
 use App\Managers\CountryManager;
 use App\Managers\DiggingManager;
@@ -14,6 +15,7 @@ use App\Managers\MailDataManager;
 use App\Managers\MailManager;
 use App\Managers\OrderManager;
 use App\Managers\OrderingCustomerManager;
+use App\Managers\FurgonetkaManager;
 use App\Managers\ShippingManager;
 use App\Managers\OrderItemsManager;
 use App\Managers\PdfManager;
@@ -98,6 +100,12 @@ class AdminController extends BaseController
             case 'diggingPdf':
                 $this->showDiggingPdf();
                 break;
+            case 'furgonetka':
+                $this->connectFurgonetka();
+                break;
+            case 'furgonetkaCallback':
+                $this->finishFurgonetkaConnection();
+                break;
             case 'szybkiKoszyk':
                 $this->fastCart();
                 break;
@@ -143,6 +151,8 @@ class AdminController extends BaseController
                 $this->orderManager->deleteOrder(
                         (int)$_POST['delete_order']
                 );
+
+                redirect('orders');
             }
 
             elseif (
@@ -163,12 +173,12 @@ class AdminController extends BaseController
                             $status
                     );
 
-                    if (!$changed) {
-                        continue;
-                    }
-
                     if ($status === 'packed') {
                         $packedOrderIds[] = $orderId;
+                    }
+
+                    if (!$changed) {
+                        continue;
                     }
 
                     $order = $this->orderManager->getOrder($orderId);
@@ -190,11 +200,13 @@ class AdminController extends BaseController
                 }
 
                 if ($packedOrderIds) {
-                    $this->shippingReport = $this->shippingManager->shipOrders(
+                    $_SESSION['app']['shippingReport'] = $this->shippingManager->shipOrders(
                             $packedOrderIds,
                             $_POST['parcel_size'] ?? null
                     );
                 }
+
+                redirect('orders');
             }
         }
 
@@ -202,9 +214,16 @@ class AdminController extends BaseController
         $shipments = $this->shippingManager->getShipments(
                 array_map(fn ($order) => $order->getId(), $result)
         );
-        $shippingReport = $this->shippingReport;
+        $shippingReport = $_SESSION['app']['shippingReport'] ?? null;
+        unset($_SESSION['app']['shippingReport']);
+        $this->showFailedMails();
+        $furgonetkaNotice = $_SESSION['furgonetkaNotice'] ?? null;
+        unset($_SESSION['furgonetkaNotice']);
+        $furgonetkaConnected = FurgonetkaManager::isConnected();
         $parcelSizes = ShippingManager::PARCEL_SIZES;
-        $defaultParcelSize = ShippingManager::DEFAULT_SIZE;
+        $suggestedSizes = $this->shippingManager->suggestedSizes(
+                array_map(fn ($order) => $order->getId(), $result)
+        );
 
         $this->page->setTitle("Wszystkie zamówienia");
 
@@ -212,15 +231,15 @@ class AdminController extends BaseController
 
         $this->render(
                 "Pages/Owner/orders.php",
-                compact("filters", "result", "orderYears", "shipments", "shippingReport", "parcelSizes", "defaultParcelSize")
+                compact("filters", "result", "orderYears", "shipments", "shippingReport", "parcelSizes", "suggestedSizes", "furgonetkaNotice", "furgonetkaConnected")
         );
     }
 
     private function renderOrdersListAjax(array $result): void
     {
-        $shipments = $this->shippingManager->getShipments(
-                array_map(fn ($order) => $order->getId(), $result)
-        );
+        $orderIds = array_map(fn ($order) => $order->getId(), $result);
+        $shipments = $this->shippingManager->getShipments($orderIds);
+        $suggestedSizes = $this->shippingManager->suggestedSizes($orderIds);
 
         ob_start();
 
@@ -257,7 +276,7 @@ class AdminController extends BaseController
                         <?= htmlspecialchars($order->getOrderDate()?->format('Y-m-d H:i:s') ?? '') ?>
                     </p>
                     <p><strong>Łączna cena:</strong>
-                        <?= htmlspecialchars(number_format($order->getTotalPrice(), 2, '.', '')) ?> <?= htmlspecialchars($order->getCurrency()) ?>
+                        <?= htmlspecialchars(number_format($order->getFullPrice(), 2, '.', '')) ?> <?= htmlspecialchars($order->getCurrency()) ?>
                     </p>
                     <p><strong>Dostawa:</strong>
                         <?= htmlspecialchars($this->getHistoryTranslation((string) $order->getDeliveryMethod())) ?>
@@ -322,6 +341,7 @@ class AdminController extends BaseController
 
     private function showOrderDetailsOwner(): void{
         $this->page->assets()->loadCss("Public/css/orderDetails.css");
+        $this->page->assets()->loadJs("https://furgonetka.pl/js/dist/map/map.js");
         $this->page->assets()->loadJs("Public/js/orderDetailsOwner.js");
 
         $orderId = $this->getOrderId();
@@ -329,6 +349,7 @@ class AdminController extends BaseController
         [$order, $items, $orderingCustomer] = $this->loadData($orderId);
 
         $this->handlePost($order, $orderingCustomer, $orderId);
+        $this->showFailedMails();
 
         $this->page->setTitle('Szczegóły zamówienia');
 
@@ -343,7 +364,7 @@ class AdminController extends BaseController
                 'shipment' => $this->shippingManager->getShipment($orderId),
                 'shippingReport' => $this->shippingReport,
                 'parcelSizes' => ShippingManager::PARCEL_SIZES,
-                'defaultParcelSize' => ShippingManager::DEFAULT_SIZE,
+                'suggestedSize' => $this->shippingManager->suggestedSizes([$orderId])[$orderId],
         ]);
     }
 
@@ -354,6 +375,12 @@ class AdminController extends BaseController
         $orderId = $this->getOrderId();
 
         $customer = $this->orderingCustomerManager->getOrderingCustomerByOrderId($orderId);
+
+        if ($customer === null) {
+            http_response_code(404);
+            die("Nie znaleziono zamówienia.");
+        }
+
         $customer->setOrderId($orderId);
 
         if (isset($_POST['zapiszDane'])) {
@@ -368,6 +395,10 @@ class AdminController extends BaseController
             $customer->setZipCode($_POST['zipCode']);
             $customer->setCountryCode($_POST['countryCode']);
 
+            if ($this->countryManager->getCountry(post_string('country')) !== null) {
+                $customer->setCountry(post_string('country'));
+            }
+
 
             if($this->orderingCustomerManager->updateOrderingCustomer($customer))
             {
@@ -377,7 +408,9 @@ class AdminController extends BaseController
 
         $this->page->setTitle('Edytuj użytkownika');
 
-        $this->render("Pages/Owner/editUser.php", compact("customer"));
+        $countryNames = $this->countryManager->getCountryNames();
+
+        $this->render("Pages/Owner/editUser.php", compact("customer", "countryNames"));
     }
 
     private function editOrder(): void{
@@ -512,15 +545,32 @@ class AdminController extends BaseController
             $pricesEUR = $_POST['priceEur'] ?? [];
             $pricesPLN = $_POST['pricePln'] ?? [];
 
-            $this->storageManager->updateProductsPricesAndQuantities(
-                    $quantities, $pricesEUR, $pricesPLN);
+            $token = post_string('requestToken');
+
+            if ($token === '' || DiggingManager::isRequestTokenUsed($token)) {
+                redirect('szybkiKoszyk');
+            }
+
+            DiggingManager::rememberRequestToken($token);
+
+            $allSaved = $this->storageManager->updateProductsPricesAndQuantities(
+                    $quantities, $pricesEUR, $pricesPLN, $_POST['originalQuantity'] ?? []);
+
+            $_SESSION['app']['quickCartMessage'] = $allSaved
+                    ? 'Zapisano zmiany.'
+                    : 'Część zmian nie została zapisana. Ceny muszą być większe od zera, a ilość nie może być pusta.';
+
+            redirect('szybkiKoszyk');
         }
+
+        $message = $_SESSION['app']['quickCartMessage'] ?? null;
+        unset($_SESSION['app']['quickCartMessage']);
 
         $this->page->setTitle('Szybki koszyk');
 
         $peonies = $this->storageManager->getAllPeonies();
 
-        $this->render("Pages/Owner/quickCart.php", compact("peonies"));
+        $this->render("Pages/Owner/quickCart.php", compact("peonies", "message"));
     }
 
     private function digging(): void
@@ -658,6 +708,7 @@ class AdminController extends BaseController
         $this->page->assets()->loadCss('Public/vendor/quill/quill.snow.css');
         $this->page->assets()->loadJs('Public/vendor/quill/quill.js');
         $this->page->assets()->loadCss("Public/css/addProduct.css");
+        $this->page->assets()->loadJs("Public/js/imageResize.js");
         $this->page->assets()->loadJs("Public/js/addProduct.js");
 
 
@@ -667,8 +718,8 @@ class AdminController extends BaseController
 
             $data = [
                     'name' => $_POST['name'] ?? '',
-                    'pricePLN' => (float)($_POST['pricePLN'] ?? 0),
-                    'priceEUR' => (float)($_POST['priceEUR'] ?? 0),
+                    'pricePLN' => Price::parse($_POST['pricePLN'] ?? null),
+                    'priceEUR' => Price::parse($_POST['priceEUR'] ?? null),
                     'height' => (int)($_POST['height'] ?? 0),
                     'quantity' => (int)($_POST['quantity'] ?? 0),
                     'peonyVariant' => $_POST['peonyVariant'] ?? '',
@@ -682,8 +733,8 @@ class AdminController extends BaseController
                 $this->validateDescriptions($data);
                 $this->storageManager->addNewProduct($data, $_FILES);
                 $message = "Produkt dodany";
-            } catch (\Exception $e) {
-                $message = "Error " . $e->getMessage();
+            } catch (\Throwable $e) {
+                $message = "Błąd: " . $e->getMessage();
             }
         }
 
@@ -696,6 +747,7 @@ class AdminController extends BaseController
         $this->page->assets()->loadCss('Public/vendor/quill/quill.snow.css');
         $this->page->assets()->loadJs('Public/vendor/quill/quill.js');
         $this->page->assets()->loadCss("Public/css/editProduct.css");
+        $this->page->assets()->loadJs("Public/js/imageResize.js");
         $this->page->assets()->loadJs("Public/js/editProduct.js");
 
 
@@ -718,10 +770,11 @@ class AdminController extends BaseController
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $data = [
                     'name' => $_POST['peonyName'] ?? '',
-                    'pricePLN' => (float)($_POST['peonyPricePLN'] ?? 0),
-                    'priceEUR' => (float)($_POST['peonyPriceEUR'] ?? 0),
+                    'pricePLN' => Price::parse($_POST['peonyPricePLN'] ?? null),
+                    'priceEUR' => Price::parse($_POST['peonyPriceEUR'] ?? null),
                     'height' => (int)($_POST['peonyHeight'] ?? 0),
                     'quantity' => (int)($_POST['quantity'] ?? 0),
+                    'originalQuantity' => (int)($_POST['originalQuantity'] ?? $_POST['quantity'] ?? 0),
                     'peonyVariant' => $_POST['peonyVariant'] ?? '',
                     'color' => $_POST['color'] ?? '',
                     'descriptionPL' => is_string($_POST['descriptionPL'] ?? null) ? $_POST['descriptionPL'] : '',
@@ -730,7 +783,12 @@ class AdminController extends BaseController
 
             $deleteImages = $_POST['deleteImages'] ?? [];
 
+
             try {
+                if (DiggingManager::isRequestTokenUsed($_POST['requestToken'] ?? null)) {
+                    redirect('edytujProdukt', ['id' => $id, 'success' => true]);
+                }
+
                 $this->validateDescriptions($data);
                 $this->storageManager->updateProduct(
                         $id,
@@ -740,9 +798,11 @@ class AdminController extends BaseController
                         $slug
                 );
 
+                DiggingManager::rememberRequestToken($_POST['requestToken']);
+
                 redirect('edytujProdukt', ['id' => $id, 'success' => true]);
             } catch (\Throwable $e) {
-                $message = "Error: " . $e->getMessage();
+                $message = "Błąd: " . $e->getMessage();
             }
         }
 
@@ -756,6 +816,10 @@ class AdminController extends BaseController
 
         if ($name === '' || mb_strlen($name) > self::PRODUCT_NAME_MAX_LENGTH) {
             throw new \RuntimeException('Nazwa produktu jest wymagana i może mieć najwyżej ' . self::PRODUCT_NAME_MAX_LENGTH . ' znaków.');
+        }
+
+        if ($data['pricePLN'] === null || $data['priceEUR'] === null) {
+            throw new \RuntimeException('Obie ceny są wymagane i muszą być większe od zera, np. 49,99.');
         }
 
         foreach (['descriptionPL' => 'polski', 'descriptionEN' => 'angielski'] as $key => $label) {
@@ -787,6 +851,56 @@ class AdminController extends BaseController
             $_SESSION['app']['errorMessage'] = $e->getMessage();
             redirect('zamow');
         }
+    }
+
+    private function connectFurgonetka(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            redirect('orders');
+        }
+
+        try {
+            $request = FurgonetkaManager::createClient()->oauth()->authorizationUrl();
+        } catch (\Throwable $e) {
+            error_log('Furgonetka: ' . $e->getMessage());
+            $_SESSION['furgonetkaNotice'] = 'Nie można rozpocząć łączenia z Furgonetką. Sprawdź FURGONETKA_CLIENT_ID, FURGONETKA_CLIENT_SECRET i FURGONETKA_REDIRECT_URI w .env.';
+            redirect('orders');
+        }
+
+        $_SESSION['furgonetkaOAuthState'] = $request->state;
+
+        header('Location: ' . $request->url);
+        exit;
+    }
+
+    private function finishFurgonetkaConnection(): void
+    {
+        $expectedState = (string) ($_SESSION['furgonetkaOAuthState'] ?? '');
+        unset($_SESSION['furgonetkaOAuthState']);
+
+        $code = is_string($_GET['code'] ?? null) ? $_GET['code'] : '';
+        $state = is_string($_GET['state'] ?? null) ? $_GET['state'] : '';
+
+        if ($expectedState === '' || $state === '' || !hash_equals($expectedState, $state)) {
+            $_SESSION['furgonetkaNotice'] = 'Nieprawidłowa odpowiedź z Furgonetki (brak lub niezgodny parametr state). Kliknij „Połącz z Furgonetką” ponownie.';
+            redirect('orders');
+        }
+
+        if ($code === '') {
+            $reason = is_string($_GET['error_description'] ?? null) ? $_GET['error_description'] : (is_string($_GET['error'] ?? null) ? $_GET['error'] : '');
+            $_SESSION['furgonetkaNotice'] = 'Furgonetka nie udzieliła dostępu' . ($reason !== '' ? ': ' . mb_substr($reason, 0, 200) : '') . '. Spróbuj połączyć ponownie.';
+            redirect('orders');
+        }
+
+        try {
+            FurgonetkaManager::createClient()->connectWithAuthorizationCode($code, $state, $expectedState);
+            $_SESSION['furgonetkaNotice'] = 'Połączono z Furgonetką.';
+        } catch (\Throwable $e) {
+            error_log('Furgonetka: ' . $e->getMessage());
+            $_SESSION['furgonetkaNotice'] = 'Nie udało się połączyć z Furgonetką: ' . mb_substr($e->getMessage(), 0, 200);
+        }
+
+        redirect('orders');
     }
 
     private function authorize(): void
@@ -843,7 +957,21 @@ class AdminController extends BaseController
 
         $action = $_POST['action'] ?? null;
 
+        $savesParcelSize = in_array($action, ['saveParcelSize', 'sendShipment'], true)
+                || ($action === 'changeStatus' && ($_POST['status'] ?? '') === 'packed');
+
+        if ($savesParcelSize && isset($_POST['parcel_size'])) {
+            $this->shippingManager->saveSize($orderId, $_POST['parcel_size']);
+        }
+
         switch ($action) {
+
+            case 'saveParcelSize':
+                break;
+
+            case 'changeParcelPoint':
+                $this->changeParcelPoint($order, $orderId);
+                break;
 
             case 'updateAmounts':
                 $this->updateAmounts($orderId);
@@ -860,33 +988,44 @@ class AdminController extends BaseController
                 );
                 break;
             case 'sendShipment':
-                $this->shippingReport = $this->shippingManager->shipOrders(
-                        [$orderId],
-                        $_POST['parcel_size'] ?? null
-                );
+                $this->shippingReport = $this->shippingManager->shipOrders([$orderId]);
                 break;
             case 'SendPaymentStatus':
-                $this->sendOrderMail('PaymentStatusMail', 'statusMail.heading', $orderId, $order, $orderingCustomer);
+                $this->sendOrderMail('PaymentStatusMail', 'paymentStatusMail.heading', $orderId, $order, $orderingCustomer);
                 break;
+        }
+    }
+
+    private function changeParcelPoint($order, int $orderId): void
+    {
+        $point = DeliveryFormValidator::parcelPoint($_POST['parcelPointCode'] ?? null, $_POST['parcelPointName'] ?? null);
+        $shipment = $this->shippingManager->getShipment($orderId);
+
+        if ($point === null || $order->getDeliveryMethod() !== 'inpost' || $shipment?->isSent()) {
+            return;
+        }
+
+        if ($this->orderManager->updateParcelPoint($orderId, $point['code'], $point['name'])) {
+            $order->setParcelPoint($point['code'], $point['name']);
         }
     }
 
     private function updateAmounts(int $orderId): void
     {
-        $discount = filter_input(INPUT_POST, 'discount', FILTER_VALIDATE_FLOAT) ?? 0;
-        $deposit = filter_input(INPUT_POST, 'deposit', FILTER_VALIDATE_FLOAT) ?? 0;
-        $fullPrice = filter_input(INPUT_POST, 'fullPrice', FILTER_VALIDATE_FLOAT) ?? 0;
+        $discount = filter_input(INPUT_POST, 'discount', FILTER_VALIDATE_FLOAT) ?: 0;
+        $deposit = filter_input(INPUT_POST, 'deposit', FILTER_VALIDATE_FLOAT) ?: 0;
 
         if (
                 $this->orderManager->updateAmounts(
                         $orderId,
                         $discount,
-                        $deposit,
-                        $fullPrice
+                        $deposit
                 )
         ) {
             redirect('szczegolyZamowieniaOwner', ['id' => $orderId]);
         }
+
+        $this->showError('Kwoty nie zostały zmienione. Rabat i zaliczka nie mogą być ujemne ani razem przekraczać kwoty zamówienia.');
     }
 
     private function changeOrderStatus(Order $order, OrderingCustomer $orderingCustomer): void {
@@ -910,10 +1049,7 @@ class AdminController extends BaseController
         );
 
         if ($status === 'packed') {
-            $this->shippingReport = $this->shippingManager->shipOrders(
-                    [$order->getId()],
-                    $_POST['parcel_size'] ?? null
-            );
+            $this->shippingReport = $this->shippingManager->shipOrders([$order->getId()]);
         }
     }
 
@@ -944,33 +1080,49 @@ class AdminController extends BaseController
     }
 
     private function sendOrderMail(string $template, string $subjectKey, int $orderId, Order $order, OrderingCustomer $orderingCustomer): void {
-        $countryCode = $orderingCustomer->getCountry();
-
-        $documentLanguage = $this->countryManager->getDocumentLanguage($countryCode);
-
-        $translations = $this->langManager->getTranslationsForLanguage($documentLanguage);
-
-        $pdfPath = $this->pdfManager->generate($orderId, true);
-
-        $mailData = $this->mailDataManager->buildComplexVariables($order, $orderingCustomer);
-
-        $mailData['translations'] = $translations;
-
-        $subject = $this->getTranslationByKey($translations, $subjectKey);
+        $pdfPath = null;
 
         try {
+            $documentLanguage = $this->countryManager->getDocumentLanguage($orderingCustomer->getCountry());
+            $translations = $this->langManager->getTranslationsForLanguage($documentLanguage);
+
+            $mailData = $this->mailDataManager->buildComplexVariables($order, $orderingCustomer);
+            $mailData['translations'] = $translations;
+
+            $pdfPath = $this->pdfManager->generate($orderId, true);
+
             $this->mailManager->send(
                     $template,
                     $mailData,
                     $orderingCustomer->getEmail(),
-                    $subject,
+                    $this->getTranslationByKey($translations, $subjectKey),
                     $pdfPath
             );
+        } catch (\Throwable $e) {
+            error_log('Order ' . $order->getOrderNumber() . ': mail ' . $template . ' failed: ' . $e->getMessage());
+            $_SESSION['app']['failedMails'][] = $order->getOrderNumber();
         } finally {
             if ($pdfPath && is_file($pdfPath)) {
                 @unlink($pdfPath);
             }
         }
+    }
+
+    private function showFailedMails(): void {
+        $failedMails = $_SESSION['app']['failedMails'] ?? [];
+        unset($_SESSION['app']['failedMails']);
+
+        if (!$failedMails) {
+            return;
+        }
+
+        $this->showError('Nie udało się wysłać maila do zamówień: ' . implode(', ', $failedMails) . '. Status został zapisany.');
+    }
+
+    private function showError(string $text): void {
+        $this->page->assets()->addJsInline(
+                'window.deleteError = true; window.errorMessage = ' . json_encode($text, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) . ';'
+        );
     }
 
     private function sendStatusMail(string $status, Order $order, OrderingCustomer $orderingCustomer): void {

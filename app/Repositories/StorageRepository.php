@@ -57,7 +57,6 @@ class StorageRepository extends BaseRepository
             peonyPriceEUR = ?,
             peonyHeight = ?,
             peonyVariant = ?,
-            quantity = ?,
             descriptionPL = ?,
             descriptionEN = ?,
             color = ?
@@ -82,6 +81,13 @@ class StorageRepository extends BaseRepository
 
         if ($userStatus < 2) {
             $query .= " AND s.visibility = 1";
+        } else {
+            $query .= match ($filters['availability'] ?? null) {
+                'available' => " AND s.visibility = 1 AND s.quantity > 0",
+                'sold_out' => " AND s.visibility = 1 AND s.quantity <= 0",
+                'hidden' => " AND s.visibility = 0",
+                default => "",
+            };
         }
 
         $params = [];
@@ -108,7 +114,7 @@ class StorageRepository extends BaseRepository
             $params[] = $filters['max_cena'];
         }
 
-        $query .= " ORDER BY s.peonyName ASC";
+        $query .= " ORDER BY s.peonyName ASC, s.peonyId ASC";
 
         return self::toEntities($this->select($query, $params));
     }
@@ -150,6 +156,12 @@ class StorageRepository extends BaseRepository
         return $affectedRows > 0;
     }
 
+    public function changeQuantity(int $peonyId, int $difference): void {
+        if ($difference !== 0) {
+            $this->updateQuery("UPDATE storage SET quantity = GREATEST(0, quantity + ?) WHERE peonyId = ?", [$difference, $peonyId]);
+        }
+    }
+
     public function increasePeonyQuantityById(int $peonyId, int $quantity): bool {
         $sql = "UPDATE storage SET quantity = quantity + ? WHERE peonyId = ?";
 
@@ -161,28 +173,8 @@ class StorageRepository extends BaseRepository
         $this->updateQuery($sql, [$visibility, $peonyId]);
     }
 
-    public function updateProductPriceAndQuantity(int $productId, int $quantity, ?float $priceEUR, ?float $pricePLN): bool {
-        $query = "UPDATE storage SET quantity = ?";
-        $types = "i";
-        $values = [$quantity];
-
-        if ($priceEUR !== null) {
-            $query .= ", peonyPriceEUR = ?";
-            $types .= "d";
-            $values[] = $priceEUR;
-        }
-
-        if ($pricePLN !== null) {
-            $query .= ", peonyPricePLN = ?";
-            $types .= "d";
-            $values[] = $pricePLN;
-        }
-
-        $query .= " WHERE peonyId = ?";
-        $types .= "i";
-        $values[] = $productId;
-
-        return $this->updateQuery($query, $values, $types);
+    public function updatePrices(int $peonyId, float $priceEUR, float $pricePLN): void {
+        $this->updateQuery("UPDATE storage SET peonyPriceEUR = ?, peonyPricePLN = ? WHERE peonyId = ?", [$priceEUR, $pricePLN, $peonyId]);
     }
 
     public function getProductBySlug(string $slug, bool $includeHidden = false): ?Storage {
@@ -190,4 +182,16 @@ class StorageRepository extends BaseRepository
         return self::toEntity($this->selectOne($sql, [$slug]));
     }
 
+    public function getNeighbour(Storage $product, bool $next, bool $includeHidden = false): ?Storage {
+        $sign = $next ? '>' : '<';
+        $direction = $next ? 'ASC' : 'DESC';
+
+        return self::toEntity($this->selectOne(
+            "SELECT * FROM storage
+             WHERE (peonyName $sign ? OR (peonyName = ? AND peonyId $sign ?))"
+            . ($includeHidden ? '' : ' AND visibility = 1')
+            . " ORDER BY peonyName $direction, peonyId $direction LIMIT 1",
+            [$product->getPeonyName(), $product->getPeonyName(), $product->getPeonyId()]
+        ));
+    }
 }

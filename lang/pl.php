@@ -61,7 +61,7 @@ return [
 
     'menu' => [
         'home' => 'Strona główna',
-        'offer' => 'Oferta 2027',
+        'offer' => 'Oferta',
         'contact' => 'Kontakt',
         'login' => 'Logowanie',
         'register' => 'Rejestracja',
@@ -80,14 +80,21 @@ return [
     ],
 
     "footer" => [
-        "copyright" => "&copy;2021-2026 Piwonie od Pawła. Wszystkie prawa zastrzeżone.",
+        "copyright" => "&copy;2021-" . date('Y') . " Piwonie od Pawła. Wszystkie prawa zastrzeżone.",
         "facebook_alt" => "Piwonie od Pawła na Facebooku",
         "regulamin" => "Regulamin",
         "contact" => "Kontakt"
     ],
 
+    'notFound' => [
+        'title' => 'Nie znaleziono strony | Piwonie od Pawła',
+        'heading' => 'Nie ma takiej strony',
+        'text' => 'Adres mógł się zmienić albo ten produkt nie jest już dostępny.',
+        'offer' => 'Zobacz ofertę',
+        'home' => 'Strona główna',
+    ],
     "home" => [
-        "title" => "Piwonie od Pawła",
+        'title' => 'Sadzonki piwonii prosto z plantacji | Piwonie od Pawła',
 
         "slide1_alt" => "widok na piwonie rosnące na polu przed ścięciem",
         "slide2_alt" => "widok na piwonie rosnące na polu przed ścięciem",
@@ -97,7 +104,7 @@ return [
     ],
 
     "roots" => [
-        "title" => "Sadzonki",
+        "title" => "Sadzonki piwonii",
 
         "subtitle" => "Sprzedaż korzeni 3/5",
         "description" => "Marzysz o bujnych piwoniach w ogrodzie? Nasze korzenie to najlepszy początek! Wysyłamy sprawdzone odmiany, które zachwycą Cię kwiatami"
@@ -118,9 +125,9 @@ return [
     ],
 
     'offer' => [
-        'title' => 'Zamówienie',
+        'title' => 'Oferta sadzonek piwonii – odmiany i ceny | Piwonie od Pawła',
 
-        'inscription' => "Wysyłkę zamówień realizujemy w październiku",
+        'inscription' => "Sadzonki piwonii – wysyłka w październiku",
 
         'search_by_name' => 'Szukaj po nazwie',
         'select_variant' => 'Wybierz kolor',
@@ -131,9 +138,13 @@ return [
         'sort' => 'Sortuj',
         'price_range' => 'Cena',
         'reset-filters' => 'Usuń filtry',
+        'no_results' => 'Brak odmian pasujących do wyszukiwania. Zmień lub usuń filtry.',
     ],
 
     'product' => [
+        'prev' => 'Poprzedni produkt',
+        'next' => 'Następny produkt',
+        'title_suffix' => ' – sadzonka piwonii | Piwonie od Pawła',
         'price_per_piece' => 'Cena za sztukę',
         'estimated_length' => 'Szacowana długość',
         'variety_type' => 'Pora kwitnienia',
@@ -379,6 +390,7 @@ return [
         'paymentStatus' => 'Status płatności:',
         'deliveryMethod' => 'Sposób dostawy:',
         'accountNumber' => 'Numer konta:',
+        'transferTitle' => 'Tytuł przelewu:',
         'secondSentence' => 'Twoje zamówienie zostało przyjęte.',
         'secondSentence2' => 'Zaczynamy realizować przesyłki w październiku, 
                             gdy zamówienie zostanie spakowane zostanie wysłane 
@@ -421,7 +433,7 @@ return [
 
     'paymentStatusMail' => [
         'hi' => 'Dzień dobry,',
-        'heading' => 'Twoje płatność wpłynęła na moje konto!',
+        'heading' => 'Twoja płatność wpłynęła na moje konto!',
         'firstSentence' => 'Uprzejmie informuję, że płatność została zaksięgowana i wartość zaliczki w zamówieniu została zaktualizowana!',
         'paymentConfirmation' => 'Potwierdzenie wpłynięcia płatności!',
         'attachment' => 'W załączniku jest podsumowanie Twojego zamówienia!'
@@ -432,6 +444,7 @@ return [
         'title' => 'Twoje zamówienie zostało spakowane!',
         'heading' => 'Dziękujemy za zakupy w Piwonie Od Pawła!',
         'firstSentence' => 'Chciałbym poinformować, że Twoje zamówienie zostało spakowane i czeka na odbiór przez kuriera!',
+        'pickupSentence' => 'Chciałbym poinformować, że Twoje zamówienie zostało spakowane i czeka na odbiór osobisty!',
         'attachment' => 'W załączniku jest podsumowanie Twojego zamówienia!'
     ],
 
@@ -448,6 +461,7 @@ return [
         'title'  => 'Dostaliśmy powiadomienie, że Twoje zamówienie zostało dostarczone!',
         'heading' => 'Dziękujemy za zakupy w Piwonie Od Pawła!',
         'firstSentence' => 'Chciałbym poinformować, że Twoje zamówienie zostało dostarczone na wskazany adres!',
+        'pickupSentence' => 'Chciałbym potwierdzić, że Twoje zamówienie zostało odebrane!',
         'attachment' => 'W załączniku jest podsumowanie Twojego zamówienia!'
     ],
 
@@ -475,6 +489,21 @@ return [
         'page_button' => 'Potwierdź zmianę adresu',
         'regards' => 'Pozdrawiamy,',
         'team' => 'Zespół Piwonie Od Pawła',
+    ],
+
+    'loginUnlockMail' => [
+        'title' => 'Odblokowanie logowania',
+        'heading' => 'Odblokuj logowanie do konta',
+        'hello' => 'Witaj,',
+        's1' => 'Ktoś wielokrotnie próbował zalogować się na Twoje konto błędnym hasłem, więc logowanie zostało tymczasowo zablokowane. Przed chwilą podano poprawne hasło. Jeśli to Ty, kliknij link poniżej, aby zalogować się od razu:',
+        's2' => 'Link działa jednorazowo przez 30 minut. Jeśli to nie Ty, zignoruj tę wiadomość i rozważ zmianę hasła.',
+        's3p1' => 'Pozdrawiamy,',
+        's3p2' => 'Zespół Piwonie Od Pawła'
+    ],
+    'loginUnlock' => [
+        'title' => 'Odblokowanie logowania',
+        'text' => 'Kliknij przycisk, aby zalogować się na swoje konto. To urządzenie zostanie zapamiętane jako zaufane.',
+        'button' => 'Zaloguj się'
     ],
 
     'resetPasswordMail' => [

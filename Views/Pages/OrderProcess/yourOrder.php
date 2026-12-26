@@ -125,8 +125,8 @@
                   data-eur="<?= $totalEUR ?>">
 
                 <?= $currency === 'PLN'
-                        ? $totalPLN . ' PLN'
-                        : $totalEUR . ' EUR' ?>
+                        ? number_format($totalPLN, 2, '.', '') . ' PLN'
+                        : number_format($totalEUR, 2, '.', '') . ' EUR' ?>
             </span>
         </h6>
 

@@ -87,6 +87,17 @@ function getCountryByDialCode(dialCode) {
     return null;
 }
 
+function hasDialCode(phone, countryCode, parsedPhone) {
+    if (/^(\+|00)/.test(phone)) {
+        return true;
+    }
+
+    const digits = phone.replace(/\D/g, "");
+
+    return Boolean(parsedPhone) &&
+        digits === countryCode.replace(/\D/g, "") + parsedPhone.nationalNumber;
+}
+
 function showError(form, field, message) {
     const errorElement = form.querySelector(`[id="${field}Error"]`);
 
@@ -100,6 +111,15 @@ function showError(form, field, message) {
     if (inputElement) {
         inputElement.classList.add("error-field");
     }
+}
+
+function scrollToError(element) {
+    if (!element) {
+        return;
+    }
+
+    element.scrollIntoView({ block: "center" });
+    element.focus({ preventScroll: true });
 }
 
 function clearErrors(form) {
@@ -118,25 +138,26 @@ function validateAddressForm(form) {
 
     const errorMessages = {
         pl: {
-            name: "Imię musi zaczynać się dużą literą i mieć 2-25 znaków bez cyfr.",
-            surname: "Nazwisko musi zaczynać się dużą literą i mieć 2-25 znaków bez cyfr.",
-            login: "Login musi mieć co najmniej 4 znaki.",
+            name: "Imię musi mieć 2-50 znaków, bez cyfr.",
+            surname: "Nazwisko musi mieć 2-50 znaków, bez cyfr.",
+            login: "Login: 4-24 znaki, tylko litery bez polskich znaków, cyfry, _ i -.",
             password: "Hasło musi zawierać dużą literę i mieć co najmniej 8 znaków!",
             confirmPassword: "Hasła się różnią!",
-            email: "Podaj poprawny email, który zawiera @ i domenę.",
-            city: "Miasto musi zaczynać się dużą literą i mieć 2-100 znaków bez cyfr.",
-            street: "Ulica musi mieć 2-100 znaków: litery, cyfry, kropki, myślniki i spacje.",
+            email: "Podaj poprawny email (najwyżej 100 znaków).",
+            city: "Miasto musi zaczynać się literą i mieć 2-100 znaków.",
+            street: "Ulica musi mieć 2-100 znaków i nie może zawierać znaków specjalnych.",
             houseNumber: "Niepoprawny format.",
             apartmentNumber: "Niepoprawny format.",
             zip: "Niepoprawny format kodu pocztowego.",
             phone: "Niepoprawny numer telefonu.",
+            phonePrefix: "Wpisz numer bez kierunkowego (np. bez +48). Kierunkowy wybierz z listy.",
             invalidCountry: "Wybierz poprawny kraj."
         },
 
         en: {
-            name: "The name must start with a capital letter and be 2-25 characters long without numbers.",
-            surname: "The surname must start with a capital letter and be 2-25 characters long without numbers.",
-            login: "Login must have at least 4 characters.",
+            name: "The name must be 2-50 characters long, without numbers.",
+            surname: "The surname must be 2-50 characters long, without numbers.",
+            login: "Login: 4-24 characters, only a-z letters, digits, _ and -.",
             password: "The password must contain an uppercase letter and be at least 8 characters long!",
             confirmPassword: "The passwords do not match.",
             email: "Please enter a valid email.",
@@ -146,6 +167,7 @@ function validateAddressForm(form) {
             apartmentNumber: "Invalid format.",
             zip: "Invalid postal code format.",
             phone: "Invalid phone number.",
+            phonePrefix: "Enter the number without the country code (e.g. without +48). Choose the code from the list.",
             invalidCountry: "Please select a valid country."
         }
     };
@@ -246,7 +268,7 @@ function validateAddressForm(form) {
         errors = true;
     }
 
-    if (!email.includes("@")) {
+    if (!/^\S+@\S+\.\S+$/.test(email) || /^\.|\.\.|\.@/.test(email) || email.length > 100) {
         showError(form, "email", messages.email);
         errors = true;
     }
@@ -288,10 +310,21 @@ function validateAddressForm(form) {
                 phoneCountry
             );
 
-        if (!parsedPhone || !parsedPhone.isValid()) {
+        if (hasDialCode(phone, countryCode, parsedPhone)) {
+            showError(form, "phoneNumber", messages.phonePrefix);
+            errors = true;
+        } else if (
+            !validationRule('phoneNumber').test(phone) ||
+            !parsedPhone ||
+            !parsedPhone.isValid()
+        ) {
             showError(form, "phoneNumber", messages.phone);
             errors = true;
         }
+    }
+
+    if (errors) {
+        scrollToError(form.querySelector(".error-field"));
     }
 
     return !errors;

@@ -21,6 +21,19 @@ class ClientRegistrationTest extends TestCase
         $this->limiterDir = sys_get_temp_dir() . '/piwpaw-register-test-' . bin2hex(random_bytes(4));
 
         $this->clients = new class extends ClientRepository {
+            public bool $passwordChangedMeanwhile = false;
+
+            public function withUnchangedPassword(int $userId, ?string $expectedHash, callable $action): bool
+            {
+                if ($expectedHash === null || $this->passwordChangedMeanwhile) {
+                    return false;
+                }
+
+                $action();
+
+                return true;
+            }
+
             public array $rows = [];
 
             public function __construct()

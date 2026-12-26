@@ -6,17 +6,21 @@ use App\Core\BaseController;
 use App\Core\OrderPricing;
 use App\Core\ShoppingCartManager;
 use App\Helpers\Csrf;
+use App\Helpers\Price;
 use App\Managers\CountryManager;
+use App\Managers\HomeContentManager;
 use App\Managers\MailDataManager;
 use App\Managers\MailManager;
 use App\Managers\OrderManager;
 use App\Managers\PdfManager;
 use App\Managers\StorageManager;
 use App\Helpers\RateLimiter;
+use App\Helpers\Seo;
 
 class MainController extends BaseController
 {
     public const ORDER_MAX_PER_HOUR=5;
+    public const ORDER_MAX_PER_IP=50;
     private OrderManager $orderManager;
     private PdfManager $pdfManager;
     private MailManager $mailManager;
@@ -26,6 +30,7 @@ class MainController extends BaseController
     private ShoppingCartManager $shoppingCartManager;
     private OrderPricing $orderPricing;
     private RateLimiter $rateLimiter;
+    private HomeContentManager $homeContentManager;
 
     public function __construct(
         \App\Core\Page $page,
@@ -39,7 +44,8 @@ class MainController extends BaseController
         CountryManager $countryManager,
         ShoppingCartManager $shoppingCartManager,
         OrderPricing $orderPricing,
-        RateLimiter $rateLimiter
+        RateLimiter $rateLimiter,
+        HomeContentManager $homeContentManager
     ) {
         parent::__construct($page, $langManager, $currencyManager);
 
@@ -53,6 +59,7 @@ class MainController extends BaseController
         $this->mailDataManager = $mailDataManager;
         $this->countryManager = $countryManager;
         $this->rateLimiter = $rateLimiter;
+        $this->homeContentManager = $homeContentManager;
     }
 
     public function handle(string $action, array $params): void
@@ -83,22 +90,42 @@ class MainController extends BaseController
             case 'FaQ':
                 $this->showFaQ();
                 break;
+            case 'notFound':
+                $this->showNotFound();
+                break;
+            case 'sitemap.xml':
+                $this->showSitemap();
+                break;
         }
     }
 
     private function showHomePage(): void {
-        $this->page->setTitle("Piwonie od Pawła");
-
         $this->page->assets()->loadCss('Public/css/home.css');
         $this->page->assets()->loadCss('Public/css/slide.css');
 
         $this->page->assets()->loadJs('Public/js/slide.js');
         $this->page->assets()->loadJs('Public/js/home.js');
 
+        if (empty($_COOKIE['splashShown'])) {
+            setcookie('splashShown', '1', [
+                'path' => '/',
+                'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ]);
+            $this->page->assets()->loadCss('Public/css/splash.css');
+            $this->page->assets()->loadJs('Public/js/splash.js');
+            $this->page->setShowSplash(true);
+        }
+
         $this->page->setTitleKey('home.title');
         $this->page->setDescriptionKey('meta.home');
+        $this->page->setCanonicalPath('');
 
-        $this->render("Pages/Main/home.php");
+        $slides = $this->homeContentManager->getSlides();
+        $sections = $this->homeContentManager->getSections($this->langManager->getLanguage());
+
+        $this->render("Pages/Main/home.php", compact('slides', 'sections'));
     }
 
     private function showOrderPage(): void {
@@ -141,7 +168,8 @@ class MainController extends BaseController
             'name' => $_POST['name'] ?? null,
             'color' => $_POST['color'] ?? null,
             'min_cena' => $_POST['min_cena'] ?? null,
-            'max_cena' => $_POST['max_cena'] ?? null
+            'max_cena' => $_POST['max_cena'] ?? null,
+            'availability' => $_POST['availability'] ?? null
         ];
 
         $products = $this->storageManager->getProductWithFilters(
@@ -152,23 +180,44 @@ class MainController extends BaseController
 
         $this->page->setTitleKey('offer.title');
         $this->page->setDescriptionKey('meta.offer');
+        $this->page->setCanonicalPath('zamow');
 
         $this->render('Pages/Main/offer.php', compact('products', 'filters'));
     }
 
+    private function showNotFound(): void
+    {
+        http_response_code(404);
+
+        $this->page->assets()->loadCss('Public/css/notFound.css');
+        $this->page->setTitleKey('notFound.title');
+
+        $this->render('Pages/Main/notFound.php');
+    }
+
+    private function showSitemap(): void
+    {
+        header('Content-Type: application/xml; charset=utf-8');
+        echo Seo::sitemap($this->storageManager->getProductWithFilters([], 0, 'PLN'));
+        exit;
+    }
+
     private function showProductPage(string $slug): void {
-        $this->page->assets()->loadCss('Public/css/product.css');
-        $this->page->assets()->loadJs('Public/js/product.js');
         $data = $this->storageManager->getProduct($slug, (int) ($_SESSION['user']['userStatus'] ?? 0));
 
         if (!$data) {
-            redirect('zamow');
+            $this->showNotFound();
+            return;
         }
+
+        $this->page->assets()->loadCss('Public/css/product.css');
+        $this->page->assets()->loadJs('Public/js/product.js');
 
         $lang = $this->langManager->getLanguage();
 
         $product = $data['product'];
         $images = $data['images'];
+        $neighbours = ['prev' => $data['previous'], 'next' => $data['next']];
 
         $mainImage = null;
 
@@ -183,14 +232,22 @@ class MainController extends BaseController
             $mainImage = $images[0];
         }
 
-        $this->page->setTitle($product->getPeonyName());
+        $this->page->setTitle($product->getPeonyName() . $this->langManager->t('product.title_suffix'));
+        $this->page->setCanonicalPath(Seo::productPath($product));
 
         $productDescription = $product->getDescription($lang);
         if (trim(strip_tags($productDescription)) !== '') {
             $this->page->setDescription($product->getPeonyName() . ' – ' . $productDescription);
         }
 
-        $this->render('Pages/Main/product.php', compact('product', 'images', 'mainImage','lang'));
+        $this->page->setStructuredData(Seo::productData(
+            $product,
+            $images,
+            $lang,
+            $_SESSION['user']['currency'] ?? 'PLN'
+        ));
+
+        $this->render('Pages/Main/product.php', compact('product', 'images', 'mainImage', 'lang', 'neighbours'));
     }
 
     private function showInfo(): void
@@ -225,6 +282,10 @@ class MainController extends BaseController
         }
 
         if (!isset($_SESSION['app']['dostawa']) || empty($_SESSION['app']['koszyk']['items'])) {
+            if (!empty($_SESSION['orderConfirmation'])) {
+                redirect('info');
+            }
+
             redirect('glowna');
         }
 
@@ -240,9 +301,13 @@ class MainController extends BaseController
             redirect('zamowienie');
         }
 
-        $this->orderPricing->storeInSession(
-            $this->orderPricing->calculate($_SESSION)
-        );
+        $pricing = $this->orderPricing->calculate($_SESSION);
+        $this->orderPricing->storeInSession($pricing);
+
+        if (($_POST['shownTotal'] ?? '') !== Price::shown($pricing['fullPrice'], $pricing['currency'])) {
+            $_SESSION['app']['totalChanged'] = true;
+            redirect('podsumowanie');
+        }
 
         $isAdmin = ($_SESSION['user']['userStatus'] ?? 0) >= 2;
         $orderKey = 'order-ip:' . RateLimiter::clientIp();
@@ -250,7 +315,7 @@ class MainController extends BaseController
         $recipient = mb_strtolower(trim((string) ($_SESSION['app']['dostawa']['email'] ?? '')));
         $recipientKey = 'order-email:' . hash('sha256', $recipient);
 
-        if (!$isAdmin && !$this->rateLimiter->reserve($orderKey, self::ORDER_MAX_PER_HOUR, 3600)) {
+        if (!$isAdmin && !$this->rateLimiter->reserve($orderKey, self::ORDER_MAX_PER_IP, 3600)) {
             $_SESSION['app']['orderLimit'] = true;
             redirect('podsumowanie');
         }
@@ -269,7 +334,8 @@ class MainController extends BaseController
                 $this->rateLimiter->release($recipientKey);
             }
 
-            redirect('glowna');
+            $_SESSION['app']['orderFailed'] = true;
+            redirect('podsumowanie');
         }
 
         $app = $_SESSION['app'];
@@ -328,6 +394,7 @@ class MainController extends BaseController
 
         $this->page->setTitleKey('contact.title');
         $this->page->setDescriptionKey('meta.contact');
+        $this->page->setCanonicalPath('kontakt');
 
         $this->render('Pages/Main/contact.php');
     }
@@ -338,6 +405,7 @@ class MainController extends BaseController
 
         $this->page->setTitleKey('terms.title');
         $this->page->setDescriptionKey('meta.terms');
+        $this->page->setCanonicalPath('regulamin');
 
         $this->render('Pages/Main/terms.php');
     }
@@ -354,6 +422,7 @@ class MainController extends BaseController
 
         $this->page->setTitle('FaQ');
         $this->page->setDescriptionKey('meta.faq');
+        $this->page->setCanonicalPath('FaQ');
 
         $this->render($view);
     }

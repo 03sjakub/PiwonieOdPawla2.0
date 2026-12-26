@@ -4,9 +4,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!form) return;
 
+    const orderButton = document.getElementById("order");
+
+    window.addEventListener("pageshow", () => {
+        orderButton.disabled = false;
+    });
+
     form.addEventListener("submit", async (e) => {
 
         e.preventDefault();
+
+        if (orderButton.disabled) return;
 
         const acceptCheckbox = document.getElementById("accept");
         const err = document.getElementById('regulaminError');
@@ -22,6 +30,8 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        orderButton.disabled = true;
+
         try {
 
             const response = await fetch('ajaxValidateOrder', {
@@ -36,7 +46,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const data = await response.json();
 
-            if (!data.success) return;
+            if (!data.success) {
+                orderButton.disabled = false;
+                return;
+            }
 
             if (data.cart) {
 
@@ -59,6 +72,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (data.hasChanges) {
                 if (!data.cart?.items?.length) {
 
+                    orderButton.disabled = false;
                     showCartUpdatedModal(data);
 
                     return;
@@ -79,6 +93,8 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (err) {
 
             console.error(err);
+            orderButton.disabled = false;
+            window.showMessage('connectionError');
         }
     });
     const modalData = sessionStorage.getItem('cartModal');
@@ -187,6 +203,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
             btnForce.onclick = async () => {
+
+                if (!document.getElementById("accept").checked) {
+                    closeModal();
+                    form.requestSubmit();
+                    document.getElementById("regulaminError").scrollIntoView({ block: "center" });
+                    return;
+                }
 
                 btnForce.disabled = true;
 

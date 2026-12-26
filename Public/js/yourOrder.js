@@ -68,6 +68,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         } catch (e) {
             console.error("updateCart error:", e);
+            window.showMessage('connectionError');
         }
     }
 
@@ -131,7 +132,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     );
                 }
 
-                if (value < 1 || isNaN(value)) {
+                if (this.value !== '' && (value < 1 || isNaN(value))) {
                     this.value = 1;
                 }
             });
@@ -219,8 +220,8 @@ function updateTotals(data) {
     const el = document.getElementById('totalValue');
     if (!el) return;
 
-    const pln = data.totalPLN ?? data.cart?.totalPricePLN ?? 0;
-    const eur = data.totalEUR ?? data.cart?.totalPriceEUR ?? 0;
+    const pln = Number(data.totalPLN ?? data.cart?.totalPricePLN ?? 0).toFixed(2);
+    const eur = Number(data.totalEUR ?? data.cart?.totalPriceEUR ?? 0).toFixed(2);
 
     el.dataset.pln = pln;
     el.dataset.eur = eur;

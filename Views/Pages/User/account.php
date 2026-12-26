@@ -339,7 +339,7 @@ function edytujEmail($client, $translations) {
                 <label for="currentEmail">' . $translations['account_edit_email']['current_email_label'] . '</label>
             </div>
             <div class="form-group">
-                <input type="email" id="newEmail" name="newEmail" placeholder=" " maxlength="40" required>
+                                <input type="email" id="newEmail" name="newEmail" placeholder=" " maxlength="100" required>
                 <label for="newEmail">' . $translations['account_edit_email']['new_email_label'] . '</label>
                 <span id="newEmailError" class="error"></span>
             </div>

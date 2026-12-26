@@ -22,6 +22,8 @@ class RouterTest extends TestCase
         $_SESSION = [];
         $this->calls = new \ArrayObject();
         putenv('MAINTENANCE_MODE');
+        putenv('MAINTENANCE_UNTIL');
+        unset($_ENV['MAINTENANCE_MODE'], $_ENV['MAINTENANCE_UNTIL']);
         putenv('MAINTENANCE_BYPASS_TOKEN');
     }
 
@@ -30,6 +32,8 @@ class RouterTest extends TestCase
         $_SESSION = [];
         $_SERVER['REQUEST_URI'] = '/';
         putenv('MAINTENANCE_MODE');
+        putenv('MAINTENANCE_UNTIL');
+        unset($_ENV['MAINTENANCE_MODE'], $_ENV['MAINTENANCE_UNTIL']);
         putenv('MAINTENANCE_BYPASS_TOKEN');
     }
 
@@ -104,6 +108,20 @@ class RouterTest extends TestCase
         $this->assertSame(MainController::class, $this->calls[0][0]);
         $this->assertSame('produkt/bartzella', $this->calls[0][1]);
         $this->assertSame(['slug' => 'bartzella'], $this->calls[0][2]);
+    }
+
+    public function testUnknownAddressShowsNotFoundPage(): void
+    {
+        $this->dispatch('/nie-ma-takiej-strony');
+
+        $this->assertSame([MainController::class, 'notFound', []], $this->calls[0]);
+    }
+
+    public function testMissingPublicFileDoesNotRenderPage(): void
+    {
+        $this->dispatch('/Public/img/brak.jpg');
+
+        $this->assertCount(0, $this->calls);
     }
 
     public function testMaintenanceModeShowsMaintenancePage(): void

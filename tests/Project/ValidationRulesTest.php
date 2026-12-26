@@ -26,6 +26,7 @@ class ValidationRulesTest extends TestCase
         $this->assertSame(ClientValidator::SURNAME_REGEX, '/' . $rules['surname'] . '/u');
         $this->assertSame(ClientValidator::PLACE_REGEX, '/' . $rules['place'] . '/u');
         $this->assertSame(ClientValidator::HOUSE_NUMBER_REGEX, '/' . $rules['houseNumber'] . '/u');
+        $this->assertSame(ClientValidator::PHONE_REGEX, '/' . $rules['phoneNumber'] . '/');
     }
 
     public function testJavaScriptDoesNotKeepOwnCopiesOfRules(): void

@@ -105,6 +105,8 @@ class UserController extends BaseController
 
                     if (isset($resultUpdate['errors']['emailExists'])) {
                         $this->page->assets()->addJsInline('window.emailExists = true;');
+                    } else {
+                        $this->page->assets()->addJsInline('window.aktualizacjadanychF = true;');
                     }
                 }
             } elseif (isset($_POST['editemail']) && empty($_SESSION['user']['isGoogle'])) {
@@ -127,6 +129,7 @@ class UserController extends BaseController
                         'tooManyEmailChanges' => 'tooManyEmailChanges',
                         'emailExists' => 'emailTaken',
                         'sameEmail' => 'sameEmail',
+                        'mailFailed' => 'mailFailed',
                         default => 'invalidEmail',
                     };
                     $this->page->assets()->addJsInline('window.' . $flag . ' = true;');

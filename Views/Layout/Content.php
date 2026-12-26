@@ -1,3 +1,6 @@
+<?php if ($showSplash): ?>
+    <?php include __DIR__ . "/Splash.php"; ?>
+<?php endif; ?>
 <div id="kontener">
     <div id="baner">
         <a href="<?= BASE_URL ?>/glowna">

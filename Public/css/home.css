@@ -1,11 +1,13 @@
-.sekcja-zawartosc h5 {
+.sekcja-zawartosc .sekcja-podtytul {
+    margin-top: 33px;
     text-align: center;
     color: #333;;
     font-size: 20px;
     margin-bottom: 10px;
 }
 
-.sekcja-zawartosc h4 {
+.sekcja-zawartosc .sekcja-tytul {
+    margin: 29px 0;
     color: #333;;
     font-weight: 600;
     font-size: 22px;
@@ -86,6 +88,7 @@
 #kwiaty, #korzenie, #plantpassport {
     background-color: #ecd7be;
     width: 90%;
+    box-sizing: border-box;
     margin: 0 auto;
     display: flex;
     justify-content: space-between;
@@ -193,7 +196,7 @@
 
     .sekcja-zawartosc .zdjecie-right {
         order: 0;
-}
+    }
 
     .sekcja-zawartosc .opis-right {
         text-align: center;

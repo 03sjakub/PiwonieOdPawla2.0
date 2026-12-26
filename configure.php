@@ -1,5 +1,14 @@
 <?php
-$dotenv = file_exists(__DIR__ . '/.env') ? parse_ini_file(__DIR__ . '/.env', false, INI_SCANNER_RAW) : false;
+date_default_timezone_set('Europe/Warsaw');
+
+$dotenv = file_exists(__DIR__ . '/.env') ? @parse_ini_file(__DIR__ . '/.env', false, INI_SCANNER_RAW) : [];
+if ($dotenv === false) {
+    $dotenvError = error_get_last()['message'] ?? 'nieznany błąd';
+    error_log('.env: ' . $dotenvError);
+    http_response_code(500);
+    exit('Plik .env ma błąd składni: ' . (PHP_SAPI === 'cli' || in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true) ? htmlspecialchars($dotenvError) : 'szczegóły w logu serwera.'));
+}
+
 if ($dotenv) {
     foreach ($dotenv as $key => $value) {
         putenv("$key=$value");
@@ -66,7 +75,7 @@ if (PHP_SAPI !== 'cli' && !headers_sent()) {
             "frame-src https://*.facebook.com https://furgonetka.pl https://*.furgonetka.pl",
             "object-src 'none'",
             "base-uri 'self'",
-            "form-action 'self'",
+            "form-action 'self' https://furgonetka.pl https://*.furgonetka.pl",
             "frame-ancestors 'self'",
         ]));
 

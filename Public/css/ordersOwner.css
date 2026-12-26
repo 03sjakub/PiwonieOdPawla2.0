@@ -33,8 +33,12 @@
 #order-filter-form .filter-group {
     display: flex;
     flex-direction: column;
-    min-width: 160px;
+    min-width: 100px;
     flex: 1;
+}
+
+#order-filter-form .filter-group:has(#search) {
+    flex: 1 1 calc(100% - 160px);
 }
 
 #order-filter-form label {
@@ -353,9 +357,8 @@ body.bulk-mode #bulk-bar {
 }
 
 .orders-list {
-    display: grid;
-    grid-template-columns:
-        repeat(auto-fit, minmax(280px, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 18px;
     padding-bottom: 30px;
 }
@@ -364,7 +367,7 @@ body.bulk-mode #bulk-bar {
     position: relative;
     display: flex;
     flex-direction: column;
-    height: 100%;
+    width: calc((100% - 54px) / 4);
     padding: 22px;
     background: #fff;
     border: 1px solid rgba(116, 0, 0, .08);
@@ -567,6 +570,57 @@ body.bulk-mode .order-item:has(
     transform: translateY(0);
 }
 
+.furgonetka-connection {
+    margin-bottom: 20px;
+    text-align: center;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+}
+
+.furgonetka-connection p {
+    margin: 0 0 8px;
+}
+
+.furgonetka-connection form {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.furgonetka-connect-button {
+    min-height: 38px;
+    padding: 0 16px;
+    background: #fff;
+    border: 1px solid #d8d8d8;
+    border-radius: 12px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+@media screen and (max-width: 1470px) {
+    .order-item {
+        width: calc((100% - 36px) / 3);
+    }
+}
+
+@media screen and (max-width: 1100px) {
+    .order-item {
+        width: calc((100% - 18px) / 2);
+    }
+}
+
+@media screen and (min-width: 769px) and (max-width: 900px) {
+    #order-filter-form {
+        gap: 12px 8px;
+    }
+
+    #order-filter-form select {
+        padding: 0 6px;
+    }
+}
+
 @media screen and (max-width: 768px) {
 
     #filtrowanieDanych,
@@ -590,6 +644,10 @@ body.bulk-mode .order-item:has(
     #order-filter-form .filter-group {
         width: 100%;
         min-width: 0;
+    }
+
+    #order-filter-form .filter-group:has(#search) {
+        flex: 1;
     }
 
     #order-filter-form select,
@@ -620,11 +678,11 @@ body.bulk-mode .order-item:has(
     }
 
     .orders-list {
-        grid-template-columns: 1fr;
         gap: 14px;
     }
 
     .order-item {
+        width: 100%;
         padding: 19px;
         border-radius: 16px;
     }

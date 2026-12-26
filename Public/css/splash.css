@@ -1,0 +1,28 @@
+#splash {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    background: #e2ceb6;
+    cursor: pointer;
+    transition: opacity .6s, visibility .6s;
+    animation: splash-timeout .6s 10s forwards;
+}
+
+#splash img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+#splash.hide {
+    opacity: 0;
+    visibility: hidden;
+}
+
+@keyframes splash-timeout {
+    to {
+        opacity: 0;
+        visibility: hidden;
+    }
+}

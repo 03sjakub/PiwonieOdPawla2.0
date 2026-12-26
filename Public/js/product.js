@@ -1,3 +1,30 @@
+document.addEventListener("DOMContentLoaded", function () {
+    const nav = document.querySelector(".product-nav");
+    const products = JSON.parse(sessionStorage.getItem("offerProducts") || "[]");
+    const position = JSON.parse(sessionStorage.getItem("offerPosition") || "null");
+    const index = products.findIndex(product => product.id === nav.dataset.product);
+
+    if (index === -1) {
+        return;
+    }
+
+    [["prev", products[index - 1]], ["next", products[index + 1]]].forEach(function ([direction, product]) {
+        const link = nav.querySelector(".product-nav-" + direction);
+
+        link.hidden = !product;
+
+        if (product) {
+            link.href = product.path;
+            link.querySelector("span").textContent = product.name;
+        }
+    });
+
+    if (position) {
+        position.id = nav.dataset.product;
+        sessionStorage.setItem("offerPosition", JSON.stringify(position));
+    }
+});
+
 document.addEventListener('DOMContentLoaded', function() {
     const galleryItems = document.querySelectorAll('.gallery-item');
     const mainImage = document.getElementById('main-image');

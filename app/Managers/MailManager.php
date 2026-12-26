@@ -15,6 +15,20 @@ class MailManager
         $this->deliver($template, $data, $email, $subject, null, $attachments);
     }
 
+    public function render(string $template, array $data): string {
+        extract($data, EXTR_SKIP);
+
+        ob_start();
+
+        try {
+            require __DIR__ . "/../Mails/$template.php";
+
+            return ob_get_contents();
+        } finally {
+            ob_end_clean();
+        }
+    }
+
     private function deliver(string $template, array $data, string $customerEmail, string $subject, ?string $pdfPath, array $attachments): void {
         $mail = new PHPMailer(true);
 
@@ -33,22 +47,16 @@ class MailManager
         $mail->addAddress($customerEmail);
 
         if($pdfPath) {
-            $mail->addAttachment($pdfPath);
+            $mail->addAttachment($pdfPath, preg_replace('/^[0-9a-f]{16}_/', '', basename($pdfPath)));
         }
 
         foreach ($attachments as $path => $name) {
             $mail->addAttachment($path, $name);
         }
 
-        extract($data, EXTR_SKIP);
-
-        ob_start();
-        require __DIR__ . "/../Mails/$template.php";
-        $content = ob_get_clean();
-
         $mail->isHTML(true);
         $mail->Subject = $subject;
-        $mail->Body = $content;
+        $mail->Body = $this->render($template, $data);
         $mail->Debugoutput = 'html';
 
         $mail->send();

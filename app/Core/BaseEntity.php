@@ -28,6 +28,8 @@ class BaseEntity
                 } else {
                     $prop->setValue($this, (array)$value);
                 }
+            } elseif ($value === null && $type && !$type->allowsNull()) {
+                continue;
             } else {
                 $prop->setValue($this, $value);
             }

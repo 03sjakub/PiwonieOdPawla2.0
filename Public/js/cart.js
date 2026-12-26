@@ -195,8 +195,8 @@ document.addEventListener("DOMContentLoaded", function() {
             updateCartDisplay();
 
         } catch (e) {
-
             console.error(e);
+            window.showMessage('connectionError');
         }
     };
 
@@ -388,8 +388,8 @@ document.addEventListener("DOMContentLoaded", function() {
             window.location.href = url('zamowienie');
 
         } catch (e) {
-
             console.error('ajaxValidateOrder error:', e);
+            window.showMessage('connectionError');
         }
     });
     updateCartDisplay();

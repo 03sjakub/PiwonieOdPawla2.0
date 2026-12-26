@@ -10,7 +10,7 @@ $payload = '
         <div class="accordion-content">
             <p>To place an order, follow these steps:</p>
             <ol>
-            <li>Go to the <strong>Offer 2026</strong> tab and find the peony you are interested in.</li>
+            <li>Go to the <strong>Offer ' . $offerYear . '</strong> tab and find the peony you are interested in.</li>
             <li>If you want to choose a specific variety, color, or price range, use the filters:
                 <ul>
                     <li>After selecting a color, the page will automatically refresh, displaying peonies in the selected color.</li>

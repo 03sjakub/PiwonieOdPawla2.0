@@ -8,11 +8,58 @@ document.addEventListener("DOMContentLoaded", function () {
     const minCenaValue = document.getElementById("min-cena-value");
     const maxCenaValue = document.getElementById("max-cena-value");
 
-    const color = document.querySelector('select[name="color"]');
     const searchInput = filterForm.querySelector('input[name="name"]');
     const resetButton = document.querySelector(".reset-filters-button");
 
+    const positionKey = "offerPosition";
+    const filtersKey = "offerFilters";
+    const maxPrice = 5000;
+
     let timeout = null;
+
+    function savePosition(event) {
+        const link = event.target.closest(".product-link, .edit-button, .delete-button");
+
+        if (!link) return;
+
+        const product = link.closest("[data-product]");
+
+        sessionStorage.setItem(positionKey, JSON.stringify({
+            id: product.dataset.product,
+            top: product.getBoundingClientRect().top,
+            scroll: window.scrollY
+        }));
+
+        sessionStorage.setItem("offerProducts", JSON.stringify(
+            Array.from(container.querySelectorAll(".product")).map(item => ({
+                id: item.dataset.product,
+                path: item.querySelector(".product-link").pathname,
+                name: item.querySelector(".product-title").textContent
+            }))
+        ));
+    }
+
+    function restorePosition() {
+        const saved = sessionStorage.getItem(positionKey);
+        if (!saved) return;
+
+        sessionStorage.removeItem(positionKey);
+
+        const position = JSON.parse(saved);
+        const product = container.querySelector(`[data-product="${Number(position.id)}"]`);
+
+        function scrollToPosition() {
+            window.scrollTo({
+                top: product
+                    ? product.getBoundingClientRect().top + window.scrollY - position.top
+                    : position.scroll,
+                behavior: "instant"
+            });
+        }
+
+        scrollToPosition();
+        requestAnimationFrame(() => requestAnimationFrame(scrollToPosition));
+    }
 
     function saveFilters() {
         const data = Object.fromEntries(new FormData(filterForm));
@@ -20,13 +67,13 @@ document.addEventListener("DOMContentLoaded", function () {
         data.min_cena = minCena.value;
         data.max_cena = maxCena.value;
 
-        sessionStorage.setItem("filters", JSON.stringify(data));
+        sessionStorage.setItem(filtersKey, JSON.stringify(data));
 
         history.pushState(data, "", "");
     }
 
     function restoreFilters() {
-        const saved = sessionStorage.getItem("filters");
+        const saved = sessionStorage.getItem(filtersKey);
         if (!saved) return;
 
         const data = JSON.parse(saved);
@@ -76,20 +123,21 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     noUiSlider.create(sliderEl, {
-        start: [0, 1000],
+        start: [0, maxPrice],
         connect: true,
         range: {
-            min: 0,
-            max: 1000
+            min: [0, 1],
+            "50%": [300, 5],
+            "75%": [1000, 50],
+            max: maxPrice
         },
-        step: 1,
         format: {
             to: v => Math.round(v),
             from: v => Math.round(v)
         }
     });
 
-    sliderEl.noUiSlider.on("update", function (values) {
+    sliderEl.noUiSlider.on("update", function (values, handle, unencoded, tap, positions) {
         const min = Number(values[0]);
         const max = Number(values[1]);
 
@@ -99,24 +147,21 @@ document.addEventListener("DOMContentLoaded", function () {
         minCenaValue.innerText = min;
         maxCenaValue.innerText = max;
 
-        const minPercent = (min / 1000) * 100;
-        const maxPercent = (max / 1000) * 100;
-
-        minCenaValue.style.left = minPercent + "%";
-        maxCenaValue.style.left = maxPercent + "%";
+        minCenaValue.style.left = positions[0] + "%";
+        maxCenaValue.style.left = positions[1] + "%";
     });
 
     sliderEl.noUiSlider.on("change", debounceFetch);
 
     searchInput.addEventListener("input", debounceFetch);
-    color.addEventListener("change", debounceFetch);
+    filterForm.querySelectorAll("select").forEach(select => select.addEventListener("change", debounceFetch));
 
     resetButton?.addEventListener("click", function () {
 
-        sessionStorage.removeItem("filters");
+        sessionStorage.removeItem(filtersKey);
 
         filterForm.reset();
-        sliderEl.noUiSlider.set([0, 1000]);
+        sliderEl.noUiSlider.set([0, maxPrice]);
 
         history.pushState({}, "", "");
 
@@ -140,8 +185,17 @@ document.addEventListener("DOMContentLoaded", function () {
         fetchProducts(false);
     });
 
+    container.addEventListener("click", savePosition);
+
+    if (sessionStorage.getItem(positionKey)) {
+        history.scrollRestoration = "manual";
+    }
+
     restoreFilters();
-    fetchProducts(false);
+    fetchProducts(false).then(function () {
+        restorePosition();
+        history.scrollRestoration = "auto";
+    });
 
 });
 

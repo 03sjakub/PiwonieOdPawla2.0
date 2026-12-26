@@ -20,7 +20,7 @@ class OrderRepository extends BaseRepository {
     }
 
     public function getAllOrdersByUserId(int $userId): array {
-        $sql = "SELECT id, orderId, orderYear, orderDate, totalPrice, orderStatus, paymentStatus 
+        $sql = "SELECT id, orderId, orderYear, orderDate, totalPrice, fullPrice, currency, orderStatus, paymentStatus 
                 FROM orders
                 WHERE clientId = ? 
                 ORDER BY orderDate DESC";
@@ -34,6 +34,18 @@ class OrderRepository extends BaseRepository {
         }
 
         return $orders;
+    }
+
+    public function lockOrderNumbers(): void {
+        $row = $this->selectOne("SELECT GET_LOCK(CONCAT(DATABASE(), '.orderNumber'), 10) AS locked");
+
+        if ((int) ($row['locked'] ?? 0) !== 1) {
+            throw new \RuntimeException('Order number lock not acquired');
+        }
+    }
+
+    public function unlockOrderNumbers(): void {
+        $this->selectOne("SELECT RELEASE_LOCK(CONCAT(DATABASE(), '.orderNumber')) AS released");
     }
 
     public function getNextOrderNumber(int $year): int {
@@ -60,18 +72,18 @@ class OrderRepository extends BaseRepository {
         return $this->insertQuery($sql, $order->toInsertArray());
     }
 
-    public function updateOrderAmounts(float $discount, float $deposit, float $fullPrice, float $endPrice, int $id): bool {
+    public function updateOrderAmounts(float $discount, float $deposit, int $id): bool {
         $sql = "
             UPDATE orders
             SET
                 discount = ?,
                 deposit = ?,
-                fullPrice = ?,
-                endPrice = ?
+                fullPrice = totalPrice + deliveryCost,
+                endPrice = totalPrice + deliveryCost - deposit - discount
             WHERE id = ?
         ";
 
-        return $this->updateQuery($sql, [$discount, $deposit, $fullPrice, $endPrice, $id]) > 0;
+        return $this->updateQuery($sql, [$discount, $deposit, $id]) > 0;
     }
     public function updateOrderStatus(int $id, string $status): bool
     {
@@ -84,6 +96,13 @@ class OrderRepository extends BaseRepository {
         $affected = $this->updateQuery($sql, [$status, $id, $status]);
 
         return $affected > 0;
+    }
+
+    public function updateParcelPoint(int $id, string $code, string $name): bool {
+        return $this->updateQuery(
+                "UPDATE orders SET parcelPointCode = ?, parcelPointName = ? WHERE id = ? AND deliveryMethod = 'inpost'",
+                [$code, $name, $id]
+            ) > 0;
     }
 
     public function updatePaymentStatus(int $id, string $paymentStatus): bool {
@@ -105,7 +124,7 @@ class OrderRepository extends BaseRepository {
     public function getAllOrders(array $filters): array {
         $query =
             "SELECT DISTINCT orders.id, orders.orderId, orders.orderYear, orders.orderDate, 
-                orders.totalPrice, orders.orderStatus, orders.clientId, orders.guestId, 
+                orders.totalPrice, orders.fullPrice, orders.orderStatus, orders.clientId, orders.guestId, 
                 orders.paymentStatus, orders.paymentMethod, orders.deliveryMethod, orders.parcelPointCode, orders.currency,
                 COALESCE(oc1.name, oc2.name) AS customerName,
                 COALESCE(oc1.surname, oc2.surname) AS customerSurname
@@ -114,60 +133,63 @@ class OrderRepository extends BaseRepository {
 			LEFT JOIN orderingcustomers AS oc2 ON orders.guestId = oc2.guestId
             WHERE 1=1";
 
-    $params = [];
+        $params = [];
 
-    if (!empty($filters['statusOrder'])) {
-        $query .= " AND orders.orderStatus = ?";
-        $params[] = $filters['statusOrder'];
-    }
+        if (!empty($filters['statusOrder'])) {
+            $query .= " AND orders.orderStatus = ?";
+            $params[] = $filters['statusOrder'];
+        }
 
-    if (!empty($filters['paymentMethod'])) {
-        $query .= " AND orders.paymentMethod = ?";
-        $params[] = $filters['paymentMethod'];
-    }
+        if (!empty($filters['paymentMethod'])) {
+            $query .= " AND orders.paymentMethod = ?";
+            $params[] = $filters['paymentMethod'];
+        }
 
-    if (!empty($filters['deliveryMethod'])) {
-        $query .= " AND orders.deliveryMethod = ?";
-        $params[] = $filters['deliveryMethod'];
-    }
+        if (!empty($filters['deliveryMethod'])) {
+            $query .= " AND orders.deliveryMethod = ?";
+            $params[] = $filters['deliveryMethod'];
+        }
 
-    if (!empty($filters['statusPayment'])) {
-        $query .= " AND orders.paymentStatus = ?";
-        $params[] = $filters['statusPayment'];
-    }
+        if (!empty($filters['statusPayment'])) {
+            $query .= " AND orders.paymentStatus = ?";
+            $params[] = $filters['statusPayment'];
+        }
 
-    if (!empty($filters['orderYear'])) {
-        $query .= " AND orders.orderYear = ?";
-        $params[] = $filters['orderYear'];
-    }
+        if (!empty($filters['orderYear'])) {
+            $query .= " AND orders.orderYear = ?";
+            $params[] = $filters['orderYear'];
+        }
 
-    if (!empty($filters['search'])) {
-        $search = '%' . $filters['search'] . '%';
+        if (!empty($filters['search'])) {
+            $text = trim((string) $filters['search']);
+            $digits = (string) preg_replace('/[\s-]+/', '', $text);
+            $conditions = [];
 
-        $query .= " AND (
-                CAST(orders.orderId AS CHAR) LIKE ?
-                OR oc1.name LIKE ?
-                OR oc1.surname LIKE ?
-                OR oc2.name LIKE ?
-                OR oc2.surname LIKE ?
-            )";
+            if (ctype_digit($digits)) {
+                $conditions["CAST(orders.orderId AS CHAR) LIKE ?"] = '%' . $digits . '%';
 
-        $params = array_merge(
-            $params,
-            [
-                $search,
-                $search,
-                $search,
-                $search,
-                $search
-            ]
-        );
-    }
+                if (strlen($digits) >= 5) {
+                    foreach (['oc1', 'oc2'] as $customer) {
+                        $conditions["REPLACE(REPLACE($customer.phoneNumber, ' ', ''), '-', '') LIKE ?"] = '%' . $digits . '%';
+                    }
+                }
+            } else {
+                $conditions["CONCAT(orders.orderId, '/', orders.orderYear) = ?"] = $text;
 
-    $query .= " ORDER BY orders.orderDate ASC";
+                foreach (['oc1', 'oc2'] as $customer) {
+                    $conditions["CONCAT($customer.name, ' ', $customer.surname) LIKE ?"] = '%' . $text . '%';
+                    $conditions["$customer.email LIKE ?"] = '%' . $text . '%';
+                }
+            }
+
+            $query .= " AND (" . implode(' OR ', array_keys($conditions)) . ")";
+            $params = array_merge($params, array_values($conditions));
+        }
+
+        $query .= " ORDER BY orders.orderDate ASC";
 
         return array_map(fn (array $row) => new Order($row), $this->select($query, $params));
-}
+    }
 
     public function getOrderYears(): array {
         return array_map(
@@ -247,29 +269,29 @@ class OrderRepository extends BaseRepository {
             'discountValue' => (float) ($result['discountValue'] ?? 0)
         ];
     }
-	
-	public function updatePrintedStatus(array $ordersId): void
-	{
-	    if (empty($ordersId)) {
-	        return;
-	    }
-	
-	    $placeholders = implode(',', array_fill(0, count($ordersId), '?'));
-	
-	    $query = "UPDATE orders 
+
+    public function updatePrintedStatus(array $ordersId): void
+    {
+        if (empty($ordersId)) {
+            return;
+        }
+
+        $placeholders = implode(',', array_fill(0, count($ordersId), '?'));
+
+        $query = "UPDATE orders 
 	              SET printed = 1 
 	              WHERE id IN ($placeholders)";
-	
-	    $this->updateQuery($query, $ordersId);
-	}
 
-	public function updateOrderPrices(int $orderId, float $totalPrice): void
-	{
-	    $this->updateQuery(
-	        "UPDATE orders
+        $this->updateQuery($query, $ordersId);
+    }
+
+    public function updateOrderPrices(int $orderId, float $totalPrice): void
+    {
+        $this->updateQuery(
+            "UPDATE orders
 	         SET totalPrice = ?, fullPrice = ? + deliveryCost, endPrice = fullPrice - deposit - discount
 	         WHERE id = ?",
-	        [$totalPrice, $totalPrice, $orderId]
-	    );
-	}
+            [$totalPrice, $totalPrice, $orderId]
+        );
+    }
 }

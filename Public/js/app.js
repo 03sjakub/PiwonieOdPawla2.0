@@ -40,6 +40,21 @@
 
     const originalFetch = window.fetch.bind(window);
 
+    async function reloadWhenExpired(response) {
+        if (response.status !== 403) {
+            return;
+        }
+
+        const data = await response.clone().json().catch(() => null);
+
+        if (data?.error !== 'csrf') {
+            return;
+        }
+
+        window.showMessage?.('csrfExpired');
+        setTimeout(() => window.location.reload(), 2500);
+    }
+
     window.fetch = function (input, init) {
         init = init || {};
 
@@ -53,7 +68,13 @@
             init = Object.assign({}, init, { headers: headers });
         }
 
-        return originalFetch(input, init);
+        const request = originalFetch(input, init);
+
+        if (method !== 'GET' && url.origin === window.location.origin) {
+            request.then(reloadWhenExpired, () => {});
+        }
+
+        return request;
     };
 
     const allowedHandlers = [

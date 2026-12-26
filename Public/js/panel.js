@@ -69,8 +69,8 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    const tabId = window.location.hash.replace('#', '') || 'panel';
-    activateTab(tabId);
+    const tabId = window.location.hash.replace('#', '');
+    activateTab(document.querySelector(`.tab[data-tab="${CSS.escape(tabId)}"]`) ? tabId : 'kasa');
 
     const form = document.getElementById('cash-filter-form');
     const cashValue = document.getElementById('cashValue');
@@ -97,7 +97,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const formData = new FormData(form);
 
         try {
-            const res = await fetch('/filterCash', {
+            const res = await fetch(window.BASE_URL + '/filterCash', {
                 method: 'POST',
                 body: formData
             });

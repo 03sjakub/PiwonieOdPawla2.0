@@ -28,6 +28,11 @@ class RequestMiddleware implements MiddlewareInterface
             if (isset($_POST['currency']) && in_array($_POST['currency'], ['PLN', 'EUR'], true)) {
                 $_SESSION['user']['currency'] = $_POST['currency'];
             }
+
+            if ((isset($_POST['lang']) || isset($_POST['currency'])) && !array_diff(array_keys($_POST), ['csrf_token', 'lang', 'currency'])) {
+                $this->redirectToSamePage();
+                return;
+            }
         }
 
         $next();
@@ -49,6 +54,11 @@ class RequestMiddleware implements MiddlewareInterface
 
         $_SESSION['app']['csrfExpired'] = true;
 
+        $this->redirectToSamePage();
+    }
+
+    private function redirectToSamePage(): void
+    {
         $path = (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
         $path = '/' . ltrim(str_replace('\\', '/', $path), '/');
         $query = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_QUERY);

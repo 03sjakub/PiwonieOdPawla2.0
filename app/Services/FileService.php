@@ -2,11 +2,12 @@
 
 namespace App\Services;
 
-use App\Services\ImageService;
 use finfo;
 
 class FileService
 {
+    private const PAGE_IMAGE_PREFIX = 'upload';
+
     public function __construct(
         private ImageService $imageService
     ) {}
@@ -17,6 +18,8 @@ class FileService
             throw new \InvalidArgumentException('Unsafe product folder name.');
         }
 
+        self::checkUploads($files);
+
         $uploadDir = "Public/img/photos/" . $slug;
 
         if (!is_dir($uploadDir)) {
@@ -26,7 +29,6 @@ class FileService
         $images = [];
 
         try {
-            // MAIN IMAGE
             if (isset($files['mainImage']) && is_uploaded_file($files['mainImage']['tmp_name'])) {
 
                 $mainFile = $this->storeImage(
@@ -47,10 +49,12 @@ class FileService
                 );
             }
 
-            // GALLERY IMAGES
             if (!empty($files['galleryImages']['tmp_name'][0])) {
 
                 foreach ($files['galleryImages']['tmp_name'] as $i => $tmp) {
+                    if ($tmp === '') {
+                        continue;
+                    }
 
                     $fileData = [
                         'tmp_name' => $tmp,
@@ -84,6 +88,17 @@ class FileService
     }
 
 
+    private static function checkUploads(array $files): void
+    {
+        foreach (['mainImage', 'galleryImages'] as $field) {
+            foreach ((array) ($files[$field]['error'] ?? []) as $error) {
+                if ($error !== UPLOAD_ERR_OK && $error !== UPLOAD_ERR_NO_FILE) {
+                    throw new \RuntimeException('Nie udało się wysłać zdjęcia. Plik może być za duży.');
+                }
+            }
+        }
+    }
+
     public function deleteProductFiles(string $productName, array $files): void
     {
         $slug = $this->slugify($productName);
@@ -102,7 +117,19 @@ class FileService
         }
     }
 
-    private function storeImage(array $file, string $dir, ?string $prefix = null, ?string $slug = null): string
+    public function storePageImage(array $file, string $dir, int $maxSize): string
+    {
+        return $dir . "/" . $this->storeImage($file, $dir, null, self::PAGE_IMAGE_PREFIX, $maxSize);
+    }
+
+    public function deletePageImage(string $path): void
+    {
+        if (preg_match('~\APublic/img/(slider|home)/' . self::PAGE_IMAGE_PREFIX . '_[0-9a-f]{24}\.(jpg|png|webp)\z~', $path) === 1) {
+            $this->safeDelete($path);
+        }
+    }
+
+    private function storeImage(array $file, string $dir, ?string $prefix = null, ?string $slug = null, int $maxSize = ImageService::MAX_PHOTO_SIZE): string
     {
         $this->validateImage($file['tmp_name']);
 
@@ -123,7 +150,7 @@ class FileService
         }
 
         try {
-            $this->imageService->limitSize($path);
+            $this->imageService->limitSize($path, $maxSize);
         } catch (\Throwable $e) {
             $this->safeDelete($path);
             throw $e;
@@ -144,7 +171,7 @@ class FileService
         ];
 
         if (!in_array($mime, $allowed, true)) {
-            throw new \Exception("Invalid file type: " . $mime);
+            throw new \RuntimeException('Zdjęcie musi być w formacie JPG, PNG lub WebP.');
         }
     }
 

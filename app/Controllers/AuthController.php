@@ -40,8 +40,12 @@ class AuthController extends BaseController
             case 'resetPassword':
                 $this->resetPassword();
                 break;
+            case 'odblokujLogowanie':
+                $this->unlockLogin();
+                break;
             case 'wyloguj':
                 $this->logout();
+                break;
         }
     }
 
@@ -119,11 +123,9 @@ class AuthController extends BaseController
                     $jsInline[] = 'window.tooManyRegistrations = true;';
                 }
 
-                if ($jsInline) {
-                    $this->page->assets()->addJsInline(
-                        implode("\n", $jsInline)
-                    );
-                }
+                $this->page->assets()->addJsInline(
+                    $jsInline ? implode("\n", $jsInline) : 'window.aktualizacjadanychF = true;'
+                );
             }
         }
 
@@ -175,13 +177,15 @@ class AuthController extends BaseController
             $login = post_string('login');
             $password = post_string('password');
 
-            $client = $this->clientManager->login($login, $password);
+            $client = $this->clientManager->login($login, $password, $this->getTranslations());
             $error = SessionHelper::getLoginError();
 
             if ($error === 'invalid') {
                 $this->page->assets()->addJsInline('window.wrongLogin = true;');
             }  elseif ($error === 'blocked') {
                 $this->page->assets()->addJsInline('window.tooManyAttempts = true;');
+            }  elseif ($error === 'accountBlocked') {
+                $this->page->assets()->addJsInline('window.accountBlocked = true;');
             }
 
             if ($client) {
@@ -197,6 +201,27 @@ class AuthController extends BaseController
         $this->page->setTitleKey("login.title");
 
         $this->render('Pages/Auth/login.php');
+    }
+
+    private function unlockLogin(): void {
+        $token = is_string($_GET['token'] ?? null) ? $_GET['token'] : '';
+
+        if ($token === '') {
+            redirect('logowanie', ['wrongLink' => 1]);
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['unlock'])) {
+            if ($this->clientManager->unlockLogin($token)) {
+                redirect('zamow');
+            }
+
+            redirect('logowanie', ['wrongLink' => 1]);
+        }
+
+        $this->page->assets()->loadCss('Public/css/login.css');
+        $this->page->setTitleKey('loginUnlock.title');
+
+        $this->render('Pages/Auth/unlockLogin.php');
     }
 
     private function resetPassword(): void {

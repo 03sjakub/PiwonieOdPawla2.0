@@ -22,6 +22,7 @@ class ShoppingCartManager
 
         $komunikaty = [];
 
+        $currency = ($_SESSION['user']['currency'] ?? 'PLN') === 'EUR' ? 'EUR' : 'PLN';
         $includeHidden = (int) ($_SESSION['user']['userStatus'] ?? 0) >= 2;
 
         foreach ($cart['items'] ?? [] as $produkt) {
@@ -37,7 +38,7 @@ class ShoppingCartManager
             $nazwa = $dane?->getPeonyName() ?? (string) ($produkt['title'] ?? '');
             $iloscDostepna = $dane?->getQuantity() ?? 0;
 
-            if (!$dane || $iloscDostepna < 1) {
+            if (!$dane || $iloscDostepna < 1 || $dane->getPrice($currency) <= 0) {
                 $komunikaty[] = [
                     'type' => 'error',
                     'product' => $nazwa,

@@ -306,7 +306,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
         sessionStorage.removeItem(SCROLL_KEY);
 
+        const shippingReport = document.querySelector(".shipping-report");
+
         requestAnimationFrame(() => {
+            if (shippingReport) {
+                shippingReport.scrollIntoView({ block: "center" });
+                return;
+            }
+
             window.scrollTo(0, parseInt(saved, 10) || 0);
         });
     }

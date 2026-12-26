@@ -5,6 +5,7 @@ namespace App\Managers;
 use App\Entities\Order;
 use App\Entities\OrderingCustomer;
 use VeryCodeCom\FurgonetkaApi\Auth\Store\FileTokenStore;
+use VeryCodeCom\FurgonetkaApi\Command\PollingPolicy;
 use VeryCodeCom\FurgonetkaApi\Dto\Package;
 use VeryCodeCom\FurgonetkaApi\Dto\Parcel;
 use VeryCodeCom\FurgonetkaApi\Dto\Pickup;
@@ -12,10 +13,12 @@ use VeryCodeCom\FurgonetkaApi\Dto\Receiver;
 use VeryCodeCom\FurgonetkaApi\Dto\ShipmentRequest;
 use VeryCodeCom\FurgonetkaApi\Enum\AgreementOwner;
 use VeryCodeCom\FurgonetkaApi\Enum\Carrier;
+use VeryCodeCom\FurgonetkaApi\Exception\FurgonetkaApiBadRequestException;
+use VeryCodeCom\FurgonetkaApi\Exception\FurgonetkaApiCommandTimeoutException;
 use VeryCodeCom\FurgonetkaApi\Exception\FurgonetkaApiConflictException;
 use VeryCodeCom\FurgonetkaApi\Exception\FurgonetkaApiException;
 use VeryCodeCom\FurgonetkaApi\Exception\FurgonetkaApiHttpException;
-use VeryCodeCom\FurgonetkaApi\Exception\FurgonetkaApiLabelNotReadyException;
+use VeryCodeCom\FurgonetkaApi\Exception\FurgonetkaApiNotFoundException;
 use VeryCodeCom\FurgonetkaApi\Exception\FurgonetkaApiReauthorizationRequiredException;
 use VeryCodeCom\FurgonetkaApi\Exception\FurgonetkaApiValidationException;
 use VeryCodeCom\FurgonetkaApi\FurgonetkaApiClient;
@@ -24,9 +27,15 @@ use VeryCodeCom\FurgonetkaApi\FurgonetkaApiConfig;
 class FurgonetkaManager
 {
     public const PARCEL_DIMENSIONS = [
-        'A' => [38, 64, 8],
-        'B' => [38, 64, 19],
-        'C' => [38, 64, 41],
+        'A' => [36, 60, 7],
+        'B' => [36, 60, 18],
+        'C' => [36, 60, 38],
+    ];
+
+    public const PARCEL_WEIGHTS = [
+        'A' => 5.0,
+        'B' => 10.0,
+        'C' => 15.0,
     ];
 
     private const SENDER_ENV = [
@@ -38,11 +47,20 @@ class FurgonetkaManager
         'FURGONETKA_SENDER_PHONE',
     ];
 
+    private const ORDER_CHUNK = 100;
+    private const ORDER_TIMEOUT = 45.0;
+    private const STILL_ORDERING = 'Furgonetka jeszcze zamawia przesyłkę. Odczekaj chwilę i kliknij „Ponów wysyłkę do Furgonetki”, sklep sprawdzi wynik i nie zamówi jej drugi raz.';
+
     private ?FurgonetkaApiClient $client = null;
 
     public static function tokenFile(): string
     {
         return env('FURGONETKA_TOKEN_FILE', dirname(__DIR__, 2) . '/storage/keys/furgonetka.json');
+    }
+
+    public static function isConnected(): bool
+    {
+        return is_file(self::tokenFile());
     }
 
     public static function createClient(): FurgonetkaApiClient
@@ -68,68 +86,138 @@ class FurgonetkaManager
             }
         }
 
-        return is_file(self::tokenFile());
+        return self::isConnected();
     }
 
-    public function send(Order $order, OrderingCustomer $customer, string $size, ?string $previousPackageId): array
+    public function sendMany(array $batch, ?callable $onCreated = null, ?callable $onOrdering = null): array
     {
-        $packageId = null;
+        $results = [];
 
         try {
             $client = $this->client ??= self::createClient();
-            $package = $previousPackageId !== null ? $this->reusablePackage($client, $previousPackageId) : null;
+            $serviceId = $this->inpostServiceId($client);
+        } catch (\Throwable $e) {
+            $error = $this->describe($e);
 
-            if ($package === null) {
-                $package = $client->createPackage($this->buildRequest($client, $order, $customer, $size));
-                $packageId = $package->id;
+            foreach ($batch as $orderId => $item) {
+                $results[$orderId] = $this->failure($item['previousPackageId'] ?? null, $error, $item['previousCommandUuid'] ?? null);
+            }
 
-                $result = $client->orderPackages([$package]);
+            return $results;
+        }
 
-                if (!$result->isSuccessful()) {
-                    $errors = $result->errorsFor((string) $package->id) ?: $result->generalErrors() ?: $result->errors;
+        $toOrder = [];
+        $ordered = [];
 
-                    return $this->failure($packageId, $errors ? implode('; ', array_map('strval', $errors)) : 'Furgonetka nie przyjęła zamówienia przesyłki.');
+        foreach ($batch as $orderId => $item) {
+            $previousPackageId = $item['previousPackageId'] ?? null;
+            $previousCommandUuid = $item['previousCommandUuid'] ?? null;
+
+            try {
+                if ($previousPackageId !== null) {
+                    $previous = $this->previousPackage($client, $previousPackageId, $previousCommandUuid);
+
+                    if ($previous instanceof Package) {
+                        $ordered[$orderId] = $previous;
+                        continue;
+                    }
+
+                    if ($previous !== null) {
+                        $results[$orderId] = $this->failure($previousPackageId, $previous, $previousCommandUuid);
+                        continue;
+                    }
+                }
+
+                $package = $client->createPackage($this->buildRequest($serviceId, $item['order'], $item['customer'], $item['size']));
+            } catch (\Throwable $e) {
+                $results[$orderId] = $this->failure(null, $this->describe($e));
+                continue;
+            }
+
+            try {
+                if ($onCreated !== null) {
+                    $onCreated($orderId, (string) $package->id);
+                }
+            } catch (\Throwable $e) {
+                error_log('Furgonetka: nie zapisano przesyłki ' . $package->id . ': ' . $e->getMessage());
+                $results[$orderId] = $this->failure(null, $this->discardUnsaved($client, $package));
+                continue;
+            }
+
+            $toOrder[$orderId] = $package;
+        }
+
+        foreach (array_chunk($toOrder, self::ORDER_CHUNK, true) as $chunk) {
+            $uuid = self::uuid();
+
+            if ($onOrdering !== null) {
+                foreach (array_keys($chunk) as $orderId) {
+                    $onOrdering($orderId, $uuid);
                 }
             }
 
-            $packageId = $package->id;
+            try {
+                $result = $client->orderPackages(array_values($chunk), uuid: $uuid, policy: new PollingPolicy(1.0, 1.5, 5.0, self::ORDER_TIMEOUT));
 
-            return [
-                'packageId' => $packageId,
-                'trackingNumber' => $client->fetchPackage($package)->waybillNumbers()[0] ?? null,
-                'label' => $this->fetchLabel($client, $package),
-                'error' => null,
-            ];
-        } catch (FurgonetkaApiConflictException) {
-            return $this->failure($packageId, 'Regulamin InPost nie jest zaakceptowany. Zaakceptuj go w panelu Furgonetki i ponów wysyłkę.');
-        } catch (FurgonetkaApiReauthorizationRequiredException) {
-            return $this->failure($packageId, 'Sesja Furgonetki wygasła. Zaloguj się ponownie: php tools/furgonetka-login.php');
-        } catch (FurgonetkaApiValidationException $e) {
-            return $this->failure($packageId, implode('; ', $e->errors));
-        } catch (FurgonetkaApiHttpException $e) {
-            return $this->failure($packageId, $e->errors ? implode('; ', array_map('strval', $e->errors)) : $e->getMessage());
-        } catch (FurgonetkaApiException|\RuntimeException $e) {
-            return $this->failure($packageId, $e->getMessage());
-        } catch (\Throwable $e) {
-            error_log('Furgonetka: ' . $e->getMessage());
+                foreach ($chunk as $orderId => $package) {
+                    $errors = $result->errorsFor((string) $package->id);
 
-            return $this->failure($packageId, 'Nieoczekiwany błąd połączenia z Furgonetką.');
+                    if ($errors) {
+                        $results[$orderId] = $this->failure($package->id, implode('; ', array_map('strval', $errors)), $uuid);
+                    } elseif ($result->hasFailed() || $result->isCancelled()) {
+                        $general = $result->generalErrors() ?: $result->errors;
+                        $results[$orderId] = $this->failure($package->id, $general ? implode('; ', array_map('strval', $general)) : 'Furgonetka nie przyjęła zamówienia przesyłki.', $uuid);
+                    } else {
+                        $ordered[$orderId] = $package;
+                    }
+                }
+            } catch (FurgonetkaApiCommandTimeoutException) {
+                foreach ($chunk as $orderId => $package) {
+                    $results[$orderId] = $this->failure($package->id, self::STILL_ORDERING, $uuid);
+                }
+            } catch (\Throwable $e) {
+                $error = $this->describe($e);
+
+                foreach ($chunk as $orderId => $package) {
+                    $results[$orderId] = $this->failure($package->id, $error, $uuid);
+                }
+            }
         }
+
+        $missingLabels = [];
+
+        foreach ($ordered as $orderId => $package) {
+            $results[$orderId] = [
+                'packageId' => (string) $package->id,
+                'trackingNumber' => $this->trackingNumber($client, $package),
+                'label' => $this->tryLabel($client, $package),
+                'error' => null,
+                'commandUuid' => null,
+            ];
+
+            if ($results[$orderId]['label'] === null) {
+                $missingLabels[] = $orderId;
+            }
+        }
+
+        if ($missingLabels) {
+            sleep(3);
+
+            foreach ($missingLabels as $orderId) {
+                $results[$orderId]['label'] = $this->tryLabel($client, $ordered[$orderId]);
+                $results[$orderId]['trackingNumber'] ??= $this->trackingNumber($client, $ordered[$orderId]);
+            }
+        }
+
+        return $results;
     }
 
-    public function buildRequest(FurgonetkaApiClient $client, Order $order, OrderingCustomer $customer, string $size): ShipmentRequest
+    public function buildRequest(int $serviceId, Order $order, OrderingCustomer $customer, string $size): ShipmentRequest
     {
-        $services = $client->listServices();
-        $service = $services->first(Carrier::InPost, AgreementOwner::Furgonetka) ?? $services->first(Carrier::InPost);
-
-        if ($service === null || $service->id === null) {
-            throw new \RuntimeException('Konto Furgonetki nie ma usługi InPost Paczkomaty.');
-        }
-
         [$width, $depth, $height] = self::PARCEL_DIMENSIONS[$size] ?? self::PARCEL_DIMENSIONS['B'];
 
         return new ShipmentRequest(
-            serviceId: $service->id,
+            serviceId: $serviceId,
             pickup: new Pickup(
                 (string) env('FURGONETKA_SENDER_STREET'),
                 (string) env('FURGONETKA_SENDER_POSTCODE'),
@@ -147,7 +235,7 @@ class FurgonetkaManager
                 phone: self::nationalPhone($customer->getPhoneNumber()),
                 point: (string) $order->getParcelPointCode(),
             ),
-            parcels: [Parcel::package($width, $depth, $height, (float) env('FURGONETKA_PARCEL_WEIGHT', 5), null, 'Sadzonki piwonii')],
+            parcels: [Parcel::package($width, $depth, $height, self::PARCEL_WEIGHTS[$size] ?? self::PARCEL_WEIGHTS['B'], null, '')],
             userReferenceNumber: $order->getOrderId() . '/' . $order->getOrderYear(),
         );
     }
@@ -163,37 +251,116 @@ class FurgonetkaManager
         return $digits;
     }
 
-    private function reusablePackage(FurgonetkaApiClient $client, string $packageId): ?Package
+    private function previousPackage(FurgonetkaApiClient $client, string $packageId, ?string $commandUuid): Package|string|null
     {
         try {
             $package = $client->fetchPackage($packageId);
+        } catch (FurgonetkaApiBadRequestException|FurgonetkaApiNotFoundException) {
+            return null;
+        } catch (FurgonetkaApiException $e) {
+            return 'Nie udało się sprawdzić poprzedniej przesyłki ' . $packageId . ': ' . $this->describe($e);
+        }
 
-            if ($package->isOrdered()) {
+        if ($package->isOrdered()) {
+            return $package;
+        }
+
+        if ($commandUuid !== null) {
+            try {
+                $command = $client->fetchOrderCommand($commandUuid);
+            } catch (FurgonetkaApiException $e) {
+                return 'Nie udało się sprawdzić poprzedniego zamówienia przesyłki: ' . $this->describe($e);
+            }
+
+            if (!$command->isFinished()) {
+                return self::STILL_ORDERING;
+            }
+
+            if ($command->isSuccessful() && !$command->errorsFor((string) $package->id)) {
                 return $package;
             }
+        }
 
+        try {
             $client->deletePackage($package);
+        } catch (FurgonetkaApiException $e) {
+            return 'Nie udało się usunąć poprzedniej przesyłki ' . $packageId . ' z koszyka Furgonetki, sprawdź ją w panelu: ' . $this->describe($e);
+        }
+
+        return null;
+    }
+
+    private function discardUnsaved(FurgonetkaApiClient $client, Package $package): string
+    {
+        try {
+            $client->deletePackage($package);
+
+            return 'Nie udało się zapisać przesyłki w bazie sklepu, więc została usunięta z Furgonetki. Sprawdź, czy wykonano migracje bazy, i ponów wysyłkę.';
         } catch (FurgonetkaApiException) {
+            return 'Nie udało się zapisać przesyłki ' . $package->id . ' w bazie sklepu ani usunąć jej z Furgonetki. Usuń ją ręcznie z koszyka Furgonetki przed ponowieniem.';
         }
-
-        return null;
     }
 
-    private function fetchLabel(FurgonetkaApiClient $client, Package $package): ?string
+    private static function uuid(): string
     {
-        for ($attempt = 1; $attempt <= 3; $attempt++) {
-            try {
-                return $client->fetchLabel($package)->bytes;
-            } catch (FurgonetkaApiLabelNotReadyException) {
-                sleep(2);
-            }
-        }
+        $bytes = random_bytes(16);
+        $bytes[6] = chr((ord($bytes[6]) & 0x0f) | 0x40);
+        $bytes[8] = chr((ord($bytes[8]) & 0x3f) | 0x80);
 
-        return null;
+        return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($bytes), 4));
     }
 
-    private function failure(?string $packageId, string $error): array
+    private function inpostServiceId(FurgonetkaApiClient $client): int
     {
-        return ['packageId' => $packageId, 'trackingNumber' => null, 'label' => null, 'error' => $error];
+        $services = $client->listServices();
+        $service = $services->first(Carrier::InPost, AgreementOwner::Furgonetka) ?? $services->first(Carrier::InPost);
+
+        if ($service === null || $service->id === null) {
+            throw new \RuntimeException('Konto Furgonetki nie ma usługi InPost Paczkomaty.');
+        }
+
+        return (int) $service->id;
+    }
+
+    private function trackingNumber(FurgonetkaApiClient $client, Package $package): ?string
+    {
+        try {
+            return $client->fetchPackage($package)->waybillNumbers()[0] ?? null;
+        } catch (FurgonetkaApiException) {
+            return null;
+        }
+    }
+
+    private function tryLabel(FurgonetkaApiClient $client, Package $package): ?string
+    {
+        try {
+            return $client->fetchLabel($package)->bytes;
+        } catch (FurgonetkaApiException) {
+            return null;
+        }
+    }
+
+    private function describe(\Throwable $e): string
+    {
+        return match (true) {
+            $e instanceof FurgonetkaApiConflictException => 'Regulamin InPost nie jest zaakceptowany. Zaakceptuj go w panelu Furgonetki i ponów wysyłkę.',
+            $e instanceof FurgonetkaApiReauthorizationRequiredException => 'Sesja Furgonetki wygasła. Kliknij „Połącz z Furgonetką” nad listą zamówień.',
+            $e instanceof FurgonetkaApiValidationException => implode('; ', $e->errors),
+            $e instanceof FurgonetkaApiHttpException => $e->errors ? implode('; ', array_map('strval', $e->errors)) : $e->getMessage(),
+            $e instanceof FurgonetkaApiException, $e instanceof \RuntimeException => $e->getMessage(),
+            default => $this->unexpected($e),
+        };
+    }
+
+    private function unexpected(\Throwable $e): string
+    {
+        error_log('Furgonetka: ' . $e->getMessage());
+
+        return 'Nieoczekiwany błąd połączenia z Furgonetką.';
+    }
+
+    private function failure(?string $packageId, string $error, ?string $commandUuid = null): array
+    {
+        return ['packageId' => $packageId, 'trackingNumber' => null, 'label' => null, 'error' => $error, 'commandUuid' => $commandUuid];
     }
 }

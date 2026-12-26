@@ -41,11 +41,33 @@ class OrderManager
         return $this->orderingCustomerRepository->findByOrderId($orderId);
     }
 
+    public function getRootCounts(array $orderIds): array
+    {
+        return $this->orderItemsRepository->getRootCounts($orderIds);
+    }
+
     public function getOrder(int $id): ?Order {
         return $this->orderRepository->findOneOrderById($id);
     }
 
     public function createOrder(array $session): array
+    {
+        try {
+            $this->orderRepository->lockOrderNumbers();
+        } catch (\Throwable $e) {
+            error_log('Order not saved: ' . $e->getMessage());
+
+            return ['success' => false, 'error' => $e->getMessage()];
+        }
+
+        try {
+            return $this->saveOrder($session);
+        } finally {
+            $this->orderRepository->unlockOrderNumbers();
+        }
+    }
+
+    private function saveOrder(array $session): array
     {
         $this->db->begin_transaction();
 
@@ -179,6 +201,8 @@ class OrderManager
 
             $this->db->rollBack();
 
+            error_log('Order not saved: ' . $e->getMessage());
+
             return [
                 'success' => false,
                 'error' => $e->getMessage()
@@ -207,6 +231,16 @@ class OrderManager
     }
 
     public function deleteOrder(int $id): array {
+        $this->orderRepository->lockOrderNumbers();
+
+        try {
+            return $this->removeOrder($id);
+        } finally {
+            $this->orderRepository->unlockOrderNumbers();
+        }
+    }
+
+    private function removeOrder(int $id): array {
         $this->db->begin_transaction();
 
         try {
@@ -242,17 +276,19 @@ class OrderManager
         return $this->orderRepository->getAllOrders($filters);
     }
 
-    public function updateAmounts(int $orderId, float $discount, float $deposit, float $fullPrice): bool {
+    public function updateAmounts(int $orderId, float $discount, float $deposit): bool {
+        $order = $this->getOrder($orderId);
 
-        $endPrice = $fullPrice - $deposit - $discount;
+        if (!$order || $discount < 0 || $deposit < 0 || round($discount + $deposit, 2) > round($order->getTotalPrice() + $order->getDeliveryCost(), 2)) {
+            return false;
+        }
 
-        return $this->orderRepository->updateOrderAmounts(
-            $discount,
-            $deposit,
-            $fullPrice,
-            $endPrice,
-            $orderId
-        );
+        return $this->orderRepository->updateOrderAmounts($discount, $deposit, $orderId);
+    }
+
+    public function updateParcelPoint(int $orderId, string $code, string $name): bool
+    {
+        return $this->orderRepository->updateParcelPoint($orderId, $code, $name);
     }
 
     public function updatePaymentStatus(int $orderId, string $paymentStatus): bool {

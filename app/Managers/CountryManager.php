@@ -27,6 +27,11 @@ class CountryManager
         return $this->countries[$countryCode] ?? null;
     }
 
+    public function getCountryNames(string $lang = 'pl'): array
+    {
+        return array_map(fn (array $country) => $country['name'][$lang], $this->countries);
+    }
+
     public function getDocumentLanguage(string $countryCode): string
     {
         return strtoupper($countryCode) === 'PL' ? 'pl' : 'en';

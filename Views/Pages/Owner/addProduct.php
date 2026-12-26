@@ -1,6 +1,6 @@
 <?php
 
-$payload = $message;
+$payload = $message !== '' && $message !== null ? '<p class="add-product-message">' . htmlspecialchars((string) $message, ENT_QUOTES, 'UTF-8') . '</p>' : '';
 
 $payload .= '
 <div class="add-product-header">
@@ -16,12 +16,12 @@ $payload .= '
 
     <div class="form-group">
         <label for="pricePLN">Cena (PLN):</label>
-        <input type="number" step="1" id="pricePLN" name="pricePLN" required>
+               <input type="number" step="0.01" min="0.01" id="pricePLN" name="pricePLN" required>
     </div>
 
     <div class="form-group">
         <label for="priceEUR">Cena (EUR):</label>
-        <input type="number" step="1" id="priceEUR" name="priceEUR" required>
+               <input type="number" step="0.01" min="0.01" id="priceEUR" name="priceEUR" required>
     </div>
 
     <div class="form-group">
@@ -46,12 +46,12 @@ $payload .= '
 
     <div class="form-group">
         <label for="mainImage">Zdjęcie główne:</label>
-        <input type="file" id="mainImage" name="mainImage" required>
+        <input type="file" id="mainImage" name="mainImage" accept="image/jpeg,image/png,image/webp" required>
     </div>
 
     <div class="form-group">
         <label for="galleryImages">Galeria (wiele zdjęć):</label>
-        <input type="file" id="galleryImages" name="galleryImages[]" multiple>
+         <input type="file" id="galleryImages" name="galleryImages[]" accept="image/jpeg,image/png,image/webp" multiple>
     </div>
 
     <div class="form-group">
@@ -72,7 +72,7 @@ $payload .= '
         <button
             type="button"
             class="add-product-back-button"
-            data-back
+            data-href="' . url('zamow') . '"
         >
             Powrót
         </button>

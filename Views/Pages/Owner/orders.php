@@ -94,6 +94,16 @@ $search =
     </form>
 
 </div>
+<div class="furgonetka-connection">
+    <?php if (!empty($furgonetkaNotice)): ?>
+        <p><?= htmlspecialchars($furgonetkaNotice) ?></p>
+    <?php endif; ?>
+    <form method="POST" action="<?= htmlspecialchars(url('furgonetka')) ?>">
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(\App\Helpers\Csrf::token()) ?>">
+        <span>Furgonetka: <?= $furgonetkaConnected ? 'połączono' : 'nie połączono' ?></span>
+        <button type="submit" class="furgonetka-connect-button"><?= $furgonetkaConnected ? 'Połącz ponownie' : 'Połącz z Furgonetką' ?></button>
+    </form>
+</div>
 <?php require __DIR__ . '/shippingReport.php'; ?>
 <div class="bulk-toggle-wrap">
     <span class="orders-count">
@@ -119,8 +129,9 @@ $search =
         <label class="bulk-parcel-size" hidden>
             Gabaryt paczkomatu
             <select name="parcel_size">
+                <option value="">z zamówienia (do 2 korzeni B, więcej C)</option>
                 <?php foreach ($parcelSizes as $parcelSize): ?>
-                    <option value="<?= htmlspecialchars($parcelSize) ?>" <?= $parcelSize === $defaultParcelSize ? 'selected' : '' ?>><?= htmlspecialchars($parcelSize) ?></option>
+                    <option value="<?= htmlspecialchars($parcelSize) ?>"><?= htmlspecialchars($parcelSize) ?></option>
                 <?php endforeach; ?>
             </select>
         </label>
@@ -160,12 +171,12 @@ $search =
                         >
                     </div>
                     <h3>Numer zamówienia:<?= htmlspecialchars($orderId) ?></h3>
-                    <p><strong>Data zamówienia:</strong><?= htmlspecialchars($order->getOrderDate()?->format('Y-m-d H:i:s') ?? '') ?></p>
-                    <p><strong>Łączna cena:</strong><?= htmlspecialchars(number_format($order->getTotalPrice(), 2, '.', '')) ?><?= htmlspecialchars($order->getCurrency()) ?></p>
-                    <p><strong>Dostawa:</strong><?= htmlspecialchars($translations['delivery_method'][(string) $order->getDeliveryMethod()] ?? (string) $order->getDeliveryMethod()) ?></p>
-                    <p><strong>Metoda płatności:</strong><?= htmlspecialchars($translations['payment_method'][$paymentMethod] ?? $paymentMethod) ?></p>
-                    <p><strong>Status płatności:</strong><?= htmlspecialchars($translations['payment_status'][$paymentStatus] ?? $paymentStatus) ?></p>
-                    <p><strong>Status zamówienia:</strong><?= htmlspecialchars($translations['order_status'][$orderStatus] ?? $orderStatus) ?></p>
+                    <p><strong>Data zamówienia: </strong><?= htmlspecialchars($order->getOrderDate()?->format('Y-m-d H:i:s') ?? '') ?></p>
+                    <p><strong>Łączna cena: </strong><?= htmlspecialchars(number_format($order->getFullPrice(), 2, '.', '')) ?> <?= htmlspecialchars($order->getCurrency()) ?></p>
+                    <p><strong>Dostawa: </strong><?= htmlspecialchars($translations['delivery_method'][(string) $order->getDeliveryMethod()] ?? (string) $order->getDeliveryMethod()) ?></p>
+                    <p><strong>Metoda płatności: </strong><?= htmlspecialchars($translations['payment_method'][$paymentMethod] ?? $paymentMethod) ?></p>
+                    <p><strong>Status płatności: </strong><?= htmlspecialchars($translations['payment_status'][$paymentStatus] ?? $paymentStatus) ?></p>
+                    <p><strong>Status zamówienia: </strong><?= htmlspecialchars($translations['order_status'][$orderStatus] ?? $orderStatus) ?></p>
                     <?php require __DIR__ . '/shipmentStatus.php'; ?>
 
                     <?php if (

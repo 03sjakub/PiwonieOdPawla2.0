@@ -4,14 +4,14 @@ namespace App\Validator;
 
 class ClientValidator
 {
-    public const NAME_REGEX = "/^\p{Lu}[\p{Ll}'-]{1,24}( \p{Lu}[\p{Ll}'-]{1,24})?$/u";
-    public const SURNAME_REGEX = "/^\p{Lu}[\p{Ll}'-]{1,24}([- ]\p{Lu}[\p{Ll}'-]{1,24})?$/u";
-    public const PLACE_REGEX = "/^\p{Lu}[\p{L}.'-]{1,24}( [\p{L}][\p{L}.'-]{1,24})*$/u";
-    public const STREET_REGEX = "/^(?=.{2,100}$)[\p{L}\d][\p{L}\d.'-]*( [\p{L}\d][\p{L}\d.'-]*)*$/u";
+    public const NAME_REGEX = "/^\p{L}[\p{L} .'’-]{1,49}$/u";
+    public const SURNAME_REGEX = "/^\p{L}[\p{L} .'’-]{1,49}$/u";
+    public const PLACE_REGEX = "/^[\p{L}'’][\p{L}\d .,'’()\/-]{1,99}$/u";
+    public const STREET_REGEX = "/^[\p{L}\d][\p{L}\d .,'’()\/-]{1,99}$/u";
     public const HOUSE_NUMBER_REGEX = '/^[\p{L}\d][\p{L}\d .\/,#-]{0,7}$/u';
     public const LOGIN_REGEX = '/^[0-9A-Za-z_-]{4,24}$/u';
     public const PASSWORD_REGEX = '/^(?=.*\p{Lu}).{8,}$/u';
-    public const EMAIL_MAX_LENGTH = 40;
+    public const EMAIL_MAX_LENGTH = 100;
     public const ZIP_CODE_REGEX = '/^[\p{L}\d][\p{L}\d -]{1,8}$/u';
     public const PHONE_REGEX = '/^[\d\s-]{4,15}$/';
     public const COUNTRY_CODE_REGEX = '/^\+?\d{1,4}$/';
@@ -182,6 +182,7 @@ class ClientValidator
             'houseNumber' => self::HOUSE_NUMBER_REGEX,
             'login' => self::LOGIN_REGEX,
             'password' => self::PASSWORD_REGEX,
+            'phoneNumber' => self::PHONE_REGEX,
         ];
 
         return array_map(

@@ -73,7 +73,6 @@ class Storage extends BaseEntity
             $this->peonyPriceEUR,
             $this->peonyHeight,
             $this->peonyVariant,
-            $this->quantity,
             $this->descriptionPL,
             $this->descriptionEN,
             $this->color,

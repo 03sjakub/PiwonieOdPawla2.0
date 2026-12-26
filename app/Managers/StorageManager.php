@@ -4,6 +4,7 @@ namespace App\Managers;
 
 use App\Entities\Storage;
 use App\Entities\StorageImages;
+use App\Helpers\Price;
 use App\Repositories\StorageImagesRepository;
 use App\Repositories\StorageRepository;
 use App\Services\FileService;
@@ -34,18 +35,25 @@ class StorageManager
         $this->storageRepository->updateVisibility($peonyId, $visibility);
     }
 
-    public function updateProductsPricesAndQuantities(array $quantities, array $pricesEUR, array $pricesPLN): void
+    public function updateProductsPricesAndQuantities(array $quantities, array $pricesEUR, array $pricesPLN, array $originalQuantities): bool
     {
-        foreach ($quantities as $productId => $quantity) {
-            $priceEUR = $pricesEUR[$productId] ?? null;
-            $pricePLN = $pricesPLN[$productId] ?? null;
+        $allSaved = true;
 
-            $result = $this->storageRepository->updateProductPriceAndQuantity(
-                (int)$productId,
-                (int)$quantity,
-                $priceEUR !== null ? (float)$priceEUR : null,
-                $pricePLN !== null ? (float)$pricePLN : null);
+        foreach ($originalQuantities as $productId => $original) {
+            $quantity = filter_var($quantities[$productId] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+            $priceEUR = Price::parse($pricesEUR[$productId] ?? null);
+            $pricePLN = Price::parse($pricesPLN[$productId] ?? null);
+
+            if ($quantity === false || $priceEUR === null || $pricePLN === null) {
+                $allSaved = false;
+                continue;
+            }
+
+            $this->storageRepository->updatePrices((int) $productId, $priceEUR, $pricePLN);
+            $this->storageRepository->changeQuantity((int) $productId, $quantity - (int) $original);
         }
+
+        return $allSaved;
     }
 
     public function getProductWithImages(int $id): array {
@@ -72,7 +80,9 @@ class StorageManager
 
         return [
             'product' => $product,
-            'images' => $images
+            'images' => $images,
+            'previous' => $this->storageRepository->getNeighbour($product, false, $userStatus >= 2),
+            'next' => $this->storageRepository->getNeighbour($product, true, $userStatus >= 2)
         ];
     }
 
@@ -149,21 +159,7 @@ class StorageManager
             $product = self::productFromForm($data);
             $product->setPeonyId($productId);
             $this->storageRepository->updateProduct($product);
-            $this->storageImagesRepository->unSetMain($productId);
-
-            $mainImage = !empty($_POST['main_image_id'])
-                ? $this->storageImagesRepository->getImageById((int) $_POST['main_image_id'], $productId)
-                : null;
-
-            if ($mainImage) {
-                $this->storageImagesRepository->setMain($mainImage->getId(), $productId);
-            } else {
-                $firstImage = $this->storageImagesRepository->getFirstImage($productId);
-
-                if ($firstImage) {
-                    $this->storageImagesRepository->setMain($firstImage->getId(), $productId);
-                }
-            }
+            $this->storageRepository->changeQuantity($productId, (int) $data['quantity'] - (int) $data['originalQuantity']);
 
             $filesToDelete = [];
 
@@ -190,6 +186,14 @@ class StorageManager
                 );
 
                 $position++;
+            }
+
+            $mainImage = $this->storageImagesRepository->getImageById((int) ($_POST['main_image_id'] ?? 0), $productId)
+                ?? $this->storageImagesRepository->getFirstImage($productId);
+
+            if ($mainImage) {
+                $this->storageImagesRepository->unSetMain($productId);
+                $this->storageImagesRepository->setMain($mainImage->getId(), $productId);
             }
 
             $this->db->commit();

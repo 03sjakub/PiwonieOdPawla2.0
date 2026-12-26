@@ -19,6 +19,19 @@ class ClientEmailChangeTest extends TestCase
     private function manager(?string $passwordHash, ?array $tokenRow = null): ClientManager
     {
         $this->clients = new class($passwordHash, $tokenRow) extends ClientRepository {
+            public bool $passwordChangedMeanwhile = false;
+
+            public function withUnchangedPassword(int $userId, ?string $expectedHash, callable $action): bool
+            {
+                if ($expectedHash === null || $this->passwordChangedMeanwhile) {
+                    return false;
+                }
+
+                $action();
+
+                return true;
+            }
+
             public array $calls = [];
 
             public function __construct(private ?string $hash, private ?array $tokenRow)
@@ -96,6 +109,8 @@ class ClientEmailChangeTest extends TestCase
             {
             }
 
+            public function deleteBySessionId(string $sessionId): bool { return true; }
+            public function deleteOlderThan(\DateTime $date): bool { return true; }
             public function deleteOtherSessions(int $userId, string $keepSessionId): bool
             {
                 $this->deletedOthers[] = $userId;
@@ -191,6 +206,38 @@ class ClientEmailChangeTest extends TestCase
         }
 
         $this->assertSame('tooManyEmailChanges', $manager->changeEmail(5, 'more@example.test', 'Secretpass1', $this->translations())['error']);
+    }
+
+    public function testTakenAddressesUseUpTheLimit(): void
+    {
+        $manager = $this->manager(password_hash('Secretpass1', PASSWORD_DEFAULT));
+
+        for ($i = 0; $i < ClientManager::EMAIL_CHANGE_MAX_MAILS; $i++) {
+            $this->assertSame('emailExists', $manager->changeEmail(5, 'taken@example.test', 'Secretpass1', $this->translations())['error']);
+        }
+
+        $this->assertSame('tooManyEmailChanges', $manager->changeEmail(5, 'taken@example.test', 'Secretpass1', $this->translations())['error']);
+    }
+
+    public function testMailsToOneAddressAreLimitedAcrossAccounts(): void
+    {
+        $manager = $this->manager(password_hash('Secretpass1', PASSWORD_DEFAULT));
+
+        for ($i = 0; $i < ClientManager::EMAIL_CHANGE_MAX_MAILS; $i++) {
+            $this->assertTrue($manager->changeEmail(10 + $i, 'victim@example.test', 'Secretpass1', $this->translations())['success']);
+        }
+
+        $this->assertSame('tooManyEmailChanges', $manager->changeEmail(50, 'Victim@example.test', 'Secretpass1', $this->translations())['error']);
+    }
+
+    public function testRequestsInProgressStopWhenThePasswordWasResetMeanwhile(): void
+    {
+        $manager = $this->manager(password_hash('Secretpass1', PASSWORD_DEFAULT));
+        $this->clients->passwordChangedMeanwhile = true;
+
+        $this->assertFalse($manager->changePassword(5, 'Secretpass1', 'Newpass123', 'Newpass123')['success']);
+        $this->assertFalse($manager->changeEmail(5, 'new@example.test', 'Secretpass1', $this->translations())['success']);
+        $this->assertSame([], $this->mail->sent);
     }
 
     public function testCorrectPasswordsDoNotUseUpTheAttemptLimit(): void

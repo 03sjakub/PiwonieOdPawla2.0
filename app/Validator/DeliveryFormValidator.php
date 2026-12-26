@@ -5,15 +5,15 @@ namespace App\Validator;
 class DeliveryFormValidator
 {
     public const MAX_LENGTHS = [
-        'name' => 25,
-        'surname' => 25,
+        'name' => 50,
+        'surname' => 50,
         'country' => 3,
         'street' => 100,
         'houseNumber' => 8,
         'apartmentNumber' => 8,
         'zipCode' => 9,
         'city' => 100,
-        'email' => 40,
+        'email' => ClientValidator::EMAIL_MAX_LENGTH,
         'phoneNumber' => 15,
         'countryCode' => 4,
     ];

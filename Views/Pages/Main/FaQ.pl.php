@@ -10,7 +10,7 @@ $payload = '
         <div class="accordion-content">
             <p>Aby złożyć zamówienie, wykonaj następujące kroki:</p>
             <ol>
-            <li>Przejdź do zakładki <strong>Oferta 2026</strong> i znajdź piwonię, która Cię interesuje.</li>
+            <li>Przejdź do zakładki <strong>Oferta ' . $offerYear . '</strong> i znajdź piwonię, która Cię interesuje.</li>
             <li>Jeśli chcesz wybrać konkretną odmianę, kolor, bądź przedział cenowy, użyj filtrów:
                 <ul>
                     <li>Po wybraniu koloru strona automatycznie się odświeży, wyświetlając piwonie w wybranym kolorze.</li>

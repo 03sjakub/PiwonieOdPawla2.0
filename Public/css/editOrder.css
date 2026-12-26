@@ -16,12 +16,22 @@
 
 .pseudo-table .table-head,
 .pseudo-table .table-row {
-    display: grid;
-    grid-template-columns: 2fr 2fr 1fr;
+    display: flex;
     align-items: center;
     gap: 12px;
     padding: 15px 18px;
     box-sizing: border-box;
+}
+
+.pseudo-table .table-head > div,
+.pseudo-table .table-row > div {
+    flex: 2;
+    min-width: 0;
+}
+
+.pseudo-table .table-head > div:last-child,
+.pseudo-table .table-row > div:last-child {
+    flex: 1;
 }
 
 .pseudo-table .table-head {
@@ -193,8 +203,7 @@
 .add-new-product {
     width: 90%;
     max-width: 1200px;
-    display: grid;
-    grid-template-columns: auto 1fr auto;
+    display: flex;
     align-items: center;
     gap: 12px;
     margin: 15px auto 20px;
@@ -206,6 +215,11 @@
             0 10px 25px rgba(0, 0, 0, .06),
             0 3px 10px rgba(0, 0, 0, .03);
     box-sizing: border-box;
+}
+
+.add-new-product .newProductId {
+    flex: 1;
+    min-width: 0;
 }
 
 .ord-buttons {
@@ -224,16 +238,29 @@
         width: 90%;
     }
 
+    .pseudo-table .table-head > div,
+    .pseudo-table .table-row > div {
+        flex: 1.5;
+    }
+
+    .pseudo-table .table-head > div:last-child,
+    .pseudo-table .table-row > div:last-child {
+        flex: 1;
+    }
+
     .pseudo-table .table-head,
     .pseudo-table .table-row {
-        grid-template-columns: 1.5fr 1.5fr 1fr;
         gap: 8px;
         padding: 14px;
     }
 
     .add-new-product {
         width: 90%;
-        grid-template-columns: auto 1fr;
+        flex-wrap: wrap;
+    }
+
+    .add-new-product .newProductId {
+        flex-basis: 300px;
     }
 
     .ord-buttons {
@@ -261,7 +288,9 @@
         border-bottom: 1px solid #eee;
     }
 
-    .pseudo-table .table-row > * {
+    .pseudo-table .table-row > div,
+    .pseudo-table .table-row > div:last-child {
+        flex: none;
         width: 100%;
     }
 
@@ -278,14 +307,15 @@
 
     .add-new-product {
         width: 94%;
-        grid-template-columns: 1fr;
+        flex-direction: column;
+        align-items: stretch;
         gap: 10px;
         padding: 16px;
         border-radius: 16px;
     }
 
-    .add-new-product > * {
-        width: 100%;
+    .add-new-product .newProductId {
+        flex: none;
     }
 
     .ord-buttons {

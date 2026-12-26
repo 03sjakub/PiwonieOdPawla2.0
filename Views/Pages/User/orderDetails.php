@@ -13,12 +13,14 @@ $payload =    '
         <div class="order-info">
             <p><strong>' . $translations['order_details_labels']['order_number'] . ':</strong> ' . $orderId . '</p>
             <p><strong>' . $translations['order_details_labels']['order_date'] . ':</strong> ' . $order->getOrderDate()->format('Y-m-d H:i:s') . '</p>
-            <p><strong>' . $translations['order_details_labels']['total_price'] . ':</strong> ' . $order->getTotalPrice() ." ".  $order->getCurrency() .'</p>
+            <p><strong>' . $translations['order_details_labels']['total_price'] . ':</strong> ' . $order->getTotalPrice() ." ".  htmlspecialchars((string) $order->getCurrency(), ENT_QUOTES, 'UTF-8') .'</p>
+            <p><strong>' . $translations['order_details_labels']['delivery_cost'] . ':</strong> ' . $order->getDeliveryCost() . ' ' . htmlspecialchars((string) $order->getCurrency(), ENT_QUOTES, 'UTF-8') . '</p>
+            <p><strong>' . $translations['order_details_labels']['full_price'] . ':</strong> ' . $order->getFullPrice() . ' ' . htmlspecialchars((string) $order->getCurrency(), ENT_QUOTES, 'UTF-8') . '</p>
 
-            ' . ($order->getDeposit() > 0 ? '<p><strong>'. $translations['order_details_labels']['deposit'] .':</strong> ' . $order->getDeposit() . ' ' . $order->getCurrency() . '</p>' : '') . '
-            ' . ($order->getDiscount() > 0 ? '<p><strong>'. $translations['order_details_labels']['discount'] .':</strong> ' . $order->getDiscount() . ' ' . $order->getCurrency() . '</p>' : '') . '
+            ' . ($order->getDeposit() > 0 ? '<p><strong>'. $translations['order_details_labels']['deposit'] .':</strong> ' . $order->getDeposit() . ' ' . htmlspecialchars((string) $order->getCurrency(), ENT_QUOTES, 'UTF-8') . '</p>' : '') . '
+            ' . ($order->getDiscount() > 0 ? '<p><strong>'. $translations['order_details_labels']['discount'] .':</strong> ' . $order->getDiscount() . ' ' . htmlspecialchars((string) $order->getCurrency(), ENT_QUOTES, 'UTF-8') . '</p>' : '') . '
             ' . (($order->getDiscount() > 0 || $order->getDeposit() > 0) ? '<p><strong>'. $translations['order_details_labels']['final_price'] .':</strong> ' .
-        number_format($order->getEndPrice(), 2) . ' ' . $order->getCurrency() . '</p>' : '') . '
+        number_format($order->getEndPrice(), 2) . ' ' . htmlspecialchars((string) $order->getCurrency(), ENT_QUOTES, 'UTF-8') . '</p>' : '') . '
 
             <p><strong>' . $translations['order_details_labels']['payment_method'] . ':</strong> 
                 <span class="paymentMethod ' . $paymentMethod . '">
@@ -43,7 +45,7 @@ $payload =    '
 
             <p><strong>' . $translations['order_details_labels']['payment_status'] . ':</strong> 
                 <span class="paymentStatus ' . $paymentStatus . '">
-                    ' . ($translations['payment_status'][$paymentStatus] ?? $order->getPaymentStatus()) . '
+                    ' . htmlspecialchars((string) ($translations['payment_status'][$paymentStatus] ?? $order->getPaymentStatus()), ENT_QUOTES, 'UTF-8') . '
                 </span>
             </p>
         </div>
@@ -61,7 +63,7 @@ if ($productsResult) {
         $payload .= '<div class="product-item">
                     <div class="product-column product-name">' . htmlspecialchars($product->getPeonyName()) . '</div>
                     <div class="product-column product-quantity">' . $product->getQuantity() . '</div>
-                    <div class="product-column product-price">' . number_format($product->getTotalPrice(), 2, '.', '') . " " . $product->getCurrency(). '</div>
+                    <div class="product-column product-price">' . number_format($product->getTotalPrice(), 2, '.', '') . " " . htmlspecialchars((string) $product->getCurrency(), ENT_QUOTES, 'UTF-8'). '</div>
                   </div>';
     }
 } else {

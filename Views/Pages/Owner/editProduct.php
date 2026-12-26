@@ -1,6 +1,8 @@
 <?php
 
-$payload = '
+$payload = $message !== '' && $message !== null ? '<p class="edit-product-message">' . htmlspecialchars((string) $message, ENT_QUOTES, 'UTF-8') . '</p>' : '';
+
+$payload .= '
     <form method="post" id="edytujProduktForm" enctype="multipart/form-data" action="">
 
         <div class="edit-product-header">
@@ -26,6 +28,8 @@ $payload = '
                     type="text"
                     id="peonyPricePLN"
                     name="peonyPricePLN"
+                    inputmode="decimal"
+                    required
                     value="' . htmlspecialchars($product->getPeonyPricePLN()) . '"
                 >
                 <span>zł</span>
@@ -39,6 +43,8 @@ $payload = '
                     type="text"
                     id="peonyPriceEUR"
                     name="peonyPriceEUR"
+                    inputmode="decimal"
+                    required
                     value="' . htmlspecialchars($product->getPeonyPriceEUR()) . '"
                 >
                 <span>€</span>
@@ -69,7 +75,20 @@ $payload = '
         </div>
 
         <div class="form-group">
+            <label for="color">Kolor:</label>
+            <input
+                type="text"
+                id="color"
+                name="color"
+                required
+                value="' . htmlspecialchars($product->getColor()) . '"
+            >
+        </div>
+
+        <div class="form-group">
             <label for="quantity">Dostępna ilość:</label>
+            <input type="hidden" name="requestToken" value="' . bin2hex(random_bytes(16)) . '">
+            <input type="hidden" name="originalQuantity" value="' . (int) $product->getQuantity() . '">
             <input
                 type="text"
                 id="quantity"
@@ -150,6 +169,7 @@ $payload .= '
                 type="file"
                 id="galleryImages"
                 name="galleryImages[]"
+                accept="image/jpeg,image/png,image/webp"
                 multiple
             >
         </div>
@@ -167,7 +187,7 @@ $payload .= '
             <button
                 type="button"
                 class="edit-product-back-button"
-                data-back
+                data-href="' . url('zamow') . '"
             >
                 Powrót
             </button>

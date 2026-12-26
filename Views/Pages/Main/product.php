@@ -1,6 +1,15 @@
 <?php
 $tytul = $product->getPeonyName();
-$payload = '
+$payload = '<nav class="product-nav" data-product="' . $product->getPeonyId() . '">';
+foreach ($neighbours as $direction => $neighbour) {
+    $payload .= '<a class="product-nav-' . $direction . '" rel="' . $direction . '"'
+        . ' href="' . ($neighbour ? url(\App\Helpers\Seo::productPath($neighbour)) : '') . '"'
+        . ' aria-label="' . $translations['product'][$direction] . '"' . ($neighbour ? '' : ' hidden') . '>'
+        . '<span>' . htmlspecialchars($neighbour?->getPeonyName() ?? '', ENT_QUOTES, 'UTF-8') . '</span></a>';
+}
+$payload .= '</nav>';
+
+$payload .= '
 <div class="product-detail">
     <div class="product-gallery">
         <div class="image-container">

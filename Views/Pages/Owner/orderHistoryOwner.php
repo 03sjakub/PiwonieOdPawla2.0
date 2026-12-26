@@ -32,11 +32,11 @@ if (!empty($orders)) {
 
         $orderNumber = $order->getOrderId() . '/' . $order->getOrderYear();
         $orderDate = $order->getOrderDate()->format('Y-m-d H:i:s');
-        $totalPrice = $order->getTotalPrice();
+        $totalPrice = number_format($order->getFullPrice(), 2, '.', '') . ' ' . htmlspecialchars((string) $order->getCurrency(), ENT_QUOTES, 'UTF-8');
 
         echo "
         <a href='" . url_with_params('szczegolyZamowieniaOwner', [
-                'id' => $order->getOrderId()
+                'id' => $order->getId()
             ]) . "' class='order-card'>
 
             <div class='order-card-header'>
@@ -56,7 +56,7 @@ if (!empty($orders)) {
                 <div class='order-info-item'>
                     <span class='order-info-label'>Cena</span>
                     <span class='order-info-value order-price'>
-                        {$totalPrice} zł
+                        {$totalPrice}
                     </span>
                 </div>
             </div>
