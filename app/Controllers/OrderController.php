@@ -106,6 +106,15 @@ class OrderController extends BaseController
 
         $isLogged = $_SESSION['user']['zalogowany'] ?? false;
 
+        if (isset($_GET['dalej'])) {
+            if ($komunikaty) {
+                $_SESSION['app']['cartMessages'] = $komunikaty;
+                redirect('zamowienie');
+            }
+
+            redirect($isLogged ? 'DoP' : 'LoR');
+        }
+
         $this->render(
             "Pages/OrderProcess/yourOrder.php",
             compact('items', 'totalPLN', 'totalEUR', 'isLogged', 'komunikaty')

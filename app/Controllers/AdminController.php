@@ -173,15 +173,15 @@ class AdminController extends BaseController
                             $status
                     );
 
-                    if ($status === 'packed') {
+                    $order = $this->orderManager->getOrder($orderId);
+
+                    if ($status === 'packed' && $order?->getDeliveryMethod() === 'inpost') {
                         $packedOrderIds[] = $orderId;
                     }
 
                     if (!$changed) {
                         continue;
                     }
-
-                    $order = $this->orderManager->getOrder($orderId);
 
                     $orderingCustomer =
                             $this->orderingCustomerManager
@@ -1048,7 +1048,7 @@ class AdminController extends BaseController
                 $orderingCustomer
         );
 
-        if ($status === 'packed') {
+        if ($status === 'packed' && $order->getDeliveryMethod() === 'inpost') {
             $this->shippingReport = $this->shippingManager->shipOrders([$order->getId()]);
         }
     }
