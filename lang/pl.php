@@ -94,7 +94,7 @@ return [
         'home' => 'Strona główna',
     ],
     "home" => [
-        'title' => 'Sadzonki piwonii prosto z plantacji | Piwonie od Pawła',
+        'title' => 'Piwonie od Pawła',
 
         "slide1_alt" => "widok na piwonie rosnące na polu przed ścięciem",
         "slide2_alt" => "widok na piwonie rosnące na polu przed ścięciem",
@@ -125,7 +125,7 @@ return [
     ],
 
     'offer' => [
-        'title' => 'Piwonie od Pawła',
+        'title' => 'Oferta sadzonek piwonii – odmiany i ceny | Piwonie od Pawła',
 
         'inscription' => "Sadzonki piwonii – wysyłka w październiku",
 

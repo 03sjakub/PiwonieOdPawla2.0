@@ -3,7 +3,7 @@
 An online shop selling peony roots, built from scratch in PHP and MySQL without a framework.
 
 
-**Live:** [piwonieodpawla.com](https://piwonieodpawla.com) · **In production since:** 28 December 2026 **First vesion:** since 2025
+**Live:** [piwonieodpawla.com](https://piwonieodpawla.com) · **In production since:** 28 December 2026 **First vesion:** since 25 April 2025
 
 The project covers the whole path of an order: from the product page, through checkout and e-mail with a PDF, to digging the roots, creating a parcel and printing its label. The shop runs in two languages and two currencies, and the owner manages it from a dedicated panel.
 
