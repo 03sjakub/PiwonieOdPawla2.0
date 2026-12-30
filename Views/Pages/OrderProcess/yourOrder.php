@@ -137,7 +137,7 @@
                 <?= $translations['main']['back'] ?>
             </button>
 
-            <a href="<?= $isLogged ? 'DoP' : 'LoR' ?>">
+            <a href="<?= url('zamowienie') ?>?dalej=1">
                 <button id="przejdzDoDostawy">
                     <?= $translations['your_order']['go_to_delivery'] ?>
                 </button>

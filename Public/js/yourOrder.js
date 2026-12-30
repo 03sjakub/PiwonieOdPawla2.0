@@ -5,6 +5,12 @@ document.addEventListener("DOMContentLoaded", function () {
     initPhpCart();
     initPhpMessages();
 
+    window.addEventListener('pageshow', function (event) {
+        if (event.persisted) {
+            window.location.reload();
+        }
+    });
+
     const t = {
         pl: {
             updated: 'Zaktualizowaliśmy koszyk',

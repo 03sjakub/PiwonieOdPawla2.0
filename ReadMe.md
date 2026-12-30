@@ -1,194 +1,191 @@
-# 🌸 Piwonie od Pawła – Online Roots Shop
+# 🌸 Piwonie od Pawła
 
-**Piwonie od Pawła** is an e-commerce web application dedicated exclusively to selling peony roots. The project was developed using PHP and MySQL, with a focus on clean application architecture, security, and user experience.
+An online shop selling peony roots, built from scratch in PHP and MySQL without a framework.
 
-The application includes both a customer-facing online store for browsing and purchasing peony roots and an administrative panel for managing products, users, and orders.
 
-## 📋 Table of Contents
+**Live:** [piwonieodpawla.com](https://piwonieodpawla.com) · **In production since:** 28 December 2026 **First vesion:** since 25 April 2025
 
-- [Project Overview](#-project-overview)
-- [Features](#-features)
-- [Technologies](#-technologies)
-- [Application Architecture](#-application-architecture)
-- [Requirements](#-requirements)
-- [Installation and Configuration](#-installation-and-configuration)
-- [Tests](#-tests)
-- [Security](#-security)
-- [Author](#-author)
+The project covers the whole path of an order: from the product page, through checkout and e-mail with a PDF, to digging the roots, creating a parcel and printing its label. The shop runs in two languages and two currencies, and the owner manages it from a dedicated panel.
 
-## 🌷 Project Overview
+## Contents
 
-The goal of this project was to develop a functional online store that allows customers to browse products, place orders, and manage their accounts.
+- [Highlights](#highlights)
+- [Features](#features)
+- [Tech stack](#tech-stack)
+- [Architecture](#architecture)
+- [Security](#security)
+- [Getting started](#getting-started)
+- [Configuration](#configuration)
+- [Tests](#tests)
+- [Author](#author)
 
-The application was designed using a custom MVC-inspired architecture, with responsibilities separated across different application layers.
+## Highlights
 
-The project follows Object-Oriented Programming (OOP) principles and uses repositories and managers to handle data access and business logic.
+- **Own MVC core:** router, middleware pipeline, dependency injection container with autowiring, repositories and managers.
+- **Safe ordering under load:** a database lock keeps order numbers unique and stock correct when many customers order at the same moment.
+- **Prices and stock always checked on the server:** the customer is told when a price or an available quantity has changed before the order is placed.
+- **Real integrations:** Google sign-in, Furgonetka shipping API with an InPost parcel locker map, SMTP e-mails and PDF documents.
+- **389 automated tests** that run without a database.
 
-## ✨ Features
+## Features
 
-### 👤 User Account
+### Customers
 
-- User registration and login.
-- Session management.
-- Password reset functionality.
-- Account information management.
-- Order history.
+- Product catalogue with search by name and filters
+- Cart and checkout for guests and registered users
+- Delivery by DPD, InPost parcel locker or own pickup
+- Payment by bank transfer or cash on delivery
+- Prices in PLN and EUR, interface in Polish and English
+- Account with order history, PDF confirmations, and e-mail and password changes
+- Sign-in with a password or with Google
 
-### 🛒 Online Store
+### Shop owner
 
-- Browsing available products.
-- Viewing product details.
-- Filtering products by color.
-- Product sorting.
-- Shopping cart.
-- Multi-currency support (PLN and EUR).
-- Order placement for both registered users and guests.
+- Products: photos with automatic thumbnails, prices, stock and visibility
+- Orders: search and filters, statuses, discounts, deposits, editing and bulk actions
+- Shipping: InPost parcels created through Furgonetka, labels sent by e-mail
+- Digging module: what to dig, how much is already done, printable list
+- Customer accounts and a quick cart for editing orders
+- Editor for the home page slider and sections, preview of every e-mail
+- Live traffic view and a cash summary per season
 
-### 📦 Order Management
+### Shop operation
 
-- Placing orders.
-- Support for multiple payment methods.
-- Delivery method selection.
-- Automatic delivery cost calculation.
-- Order status management.
-- Payment information management.
+- Countdown page that opens the shop automatically at a set time
+- Sitemap, structured product data and page descriptions for search engines
+- Automatic e-mails for orders, payments and delivery statuses
 
-### ⚙️ Administration Panel
+## Tech stack
 
-- Product management.
-- Adding and editing products.
-- Product availability management.
-- User management.
-- Order management.
-- Order status control.
-
-### 🌍 Additional Features
-
-- Polish and English language support.
-- Multi-currency support.
-- Email notifications.
-- PDF document generation.
-- Integration with Google services.
-
-## 💻 Technologies
-
-| Technology | Purpose |
+| Area | Technology |
 |---|---|
-| PHP | Backend logic and application development |
-| MySQL | Relational database |
-| HTML5 | Page structure |
-| CSS3 | Styling and layout |
-| JavaScript | Frontend interactivity |
-| Composer | Dependency management |
-| PHPMailer | Email communication |
-| TCPDF | PDF document generation |
-| Google API Client | Integration with Google services |
-| Git / GitHub | Version control |
+| Backend | PHP 8.5 |
+| Database | MySQL / MariaDB |
+| Frontend | HTML, CSS, vanilla JavaScript |
+| E-mail | PHPMailer |
+| PDF | tc-lib-pdf |
+| Sign-in | Google API Client |
+| Shipping | furgonetka-api-php |
+| Tests | PHPUnit 13 |
+| Dependencies | Composer |
 
-## 🏗️ Application Architecture
+## Architecture
 
-The project uses a custom application architecture based on Object-Oriented Programming (OOP) and separation of concerns.
-
-The main components include:
-
-- **Core** – fundamental application mechanisms, including the dependency container, kernel, and page handling.
-- **Router** – handles HTTP request routing.
-- **Middleware** – handles request processing, language, currency, and user context.
-- **Managers** – contain business logic and coordinate application operations.
-- **Repositories** – responsible for database communication and data operations.
-- **Config** – application and database configuration.
-- **Views** – presentation layer.
-
-This structure makes the application easier to maintain, extend, and develop further.
-
-## 🛠️ Requirements
-
-To run the application, you need:
-
-- PHP version compatible with the project dependencies.
-- MySQL.
-- Composer.
-- A web server (e.g. Apache).
-- PHP extensions required by the installed dependencies.
-
-## 🚀 Installation and Configuration
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/03sjakub/PiwonieOdPawla2.0.git
+```text
+Request → index.php → Kernel → Middleware → Router → Controller → Manager → Repository → Database
+                                                          ↓
+                                                        View
 ```
 
-Navigate to the project directory:
+| Directory | Responsibility |
+|---|---|
+| `app/Core` | Kernel, container, base classes, page rendering, cart and pricing |
+| `app/Router` | Maps addresses to controllers |
+| `app/Middleware` | CSRF protection, language, currency and user session |
+| `app/Controllers` | Handle requests and choose the response |
+| `app/Managers` | Business logic |
+| `app/Repositories` | Database queries |
+| `app/Entities` | Objects representing database rows |
+| `app/Validator` | Form rules shared by PHP and JavaScript |
+| `app/Services`, `app/Helpers` | Files, images, rate limiting, SEO |
+| `app/Mails` | E-mail templates |
+| `Views` | Page templates |
+| `Public` | CSS, JavaScript, fonts and images |
+| `lang` | Polish and English texts |
+| `database` | Table structure and migrations |
+| `tests` | Unit and project consistency tests |
 
-```bash
-cd PiwonieOdPawla2.0
-```
+## Security
 
-### 2. Install dependencies
+- Prepared statements for database queries
+- CSRF tokens on every POST request
+- Content Security Policy with a nonce for every request
+- Passwords hashed with `password_hash`, reset tokens stored only as SHA-256 hashes
+- Rate limits for sign-in, registration, password reset and orders
+- `HttpOnly`, `Secure` and `SameSite` session cookies, session ID renewed at sign-in
+- Other devices signed out after a password change
+- Uploaded images checked by their real type and saved under random names
+- Direct access to application code, configuration and logs blocked in `.htaccess`
 
-```bash
-composer install
-```
+Secrets are kept only in `.env`, which is never committed.
 
-### 3. Configure the database
+## Getting started
 
-Create a MySQL/MariaDB database and import the table structure from `database/schema.sql`, for example:
+### Requirements
 
-```bash
-mysql -u root -p piwonie_od_pawla < database/schema.sql
-```
+- PHP 8.5 or newer with `gd`, `mysqli`, `mbstring` and `fileinfo`
+- MySQL or MariaDB
+- Apache with `mod_rewrite`
+- Composer
 
-or use the Import tab in phpMyAdmin.
+### Installation
 
-### 4. Configure environment variables
+1. Clone the project into a directory served by Apache and install the dependencies:
 
-Create a `.env` file in the project's root directory.
+   ```bash
+   git clone --depth 1 https://github.com/03sjakub/PiwonieOdPawla2.0.git
+   cd PiwonieOdPawla2.0
+   composer install
+   ```
 
-Example configuration:
+2. Create a database and import its structure:
 
-```env
+   ```bash
+   mysql -u root -p -e "CREATE DATABASE piwonie_od_pawla CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci"
+   mysql -u root -p piwonie_od_pawla < database/schema.sql
+   ```
+
+3. Create a `.env` file in the project root, as described in [Configuration](#configuration).
+
+4. Make sure the web server can write to `storage`, `app/AutoPdf` and `Public/img`.
+
+5. Open the shop in a browser and register an account. To give it access to the owner panel, run:
+
+   ```sql
+   UPDATE clients SET status = 2 WHERE login = 'your_login';
+   ```
+
+## Configuration
+
+A minimal `.env` for local work:
+
+```ini
+APP_URL=http://localhost
+APP_DEBUG=true
+SESSION_COOKIE_SECURE=false
+
 DB_HOST=localhost
+DB_PORT=3306
 DB_USER=root
 DB_PASS=
 DB_NAME=piwonie_od_pawla
-FURGONETKA_MAP_KEY=
 ```
 
-Make sure to provide all other required configuration values, including email credentials and settings for external service integrations.
+The remaining settings turn on individual features:
 
-### 5. Run the application
+| Variables | Purpose |
+|---|---|
+| `APP_KEY` | Key for trusted devices, at least 32 characters. Generated automatically when empty. |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | Sending e-mails |
+| `SHOP_OWNER_EMAIL` | Address that receives shipping labels |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Google sign-in, callback path `/googleCallback` |
+| `FURGONETKA_ENV` | `sandbox` or `production`. **Production is used when empty.** |
+| `FURGONETKA_CLIENT_ID`, `FURGONETKA_CLIENT_SECRET`, `FURGONETKA_REDIRECT_URI` | Furgonetka API, callback path `/furgonetkaCallback` |
+| `FURGONETKA_MAP_KEY` | Parcel locker map |
+| `FURGONETKA_SENDER_NAME`, `_STREET`, `_POSTCODE`, `_CITY`, `_EMAIL`, `_PHONE`, `_POINT` | Sender details printed on labels |
+| `MAINTENANCE_MODE`, `MAINTENANCE_UNTIL` | Countdown page and opening time, e.g. `2026-12-28 18:00` |
+| `MAINTENANCE_BYPASS_TOKEN` | Secret address that lets you in during the countdown |
 
-Configure Apache to point to the project directory and open the application in your web browser.
+In production set `APP_DEBUG=false`, keep `SESSION_COOKIE_SECURE=true` and use a database user limited to `SELECT`, `INSERT`, `UPDATE` and `DELETE`.
 
-## 🧪 Tests
-
-The project uses PHPUnit. Install it once as a development dependency:
-
-```bash
-composer require --dev phpunit/phpunit
-```
-
-Run the tests:
+## Tests
 
 ```bash
 composer test
 ```
 
-The tests do not need a database. They cover form validation, delivery costs and cash on delivery fees, cart validation, language and currency selection, routing, helper functions and page descriptions. They also check that Polish and English translations have the same keys and that every view and asset referenced in the code exists.
+The suite covers validation, pricing and delivery costs, the cart, sign-in limits, sessions, shipping and routing. It also checks the project itself: both languages have the same keys, every referenced view and asset exists, entities match the database structure, and owner pages require authorisation.
 
-## 🔐 Security
+## Author
 
-The application uses PHP session management and session cookie security settings, including `HttpOnly`, `Secure`, and `SameSite`.
-
-Credentials for external services should be stored in environment variables. The `.env` file must not be committed to the public repository.
-
-## 👨‍💻 Author
-
-Developed and maintained independently by **Jakub Szymański**.
-
-GitHub: [@03sjakub](https://github.com/03sjakub)
-
----
-
-*Piwonie od Pawła – an online store dedicated to peonies.*
+Designed, developed and maintained by **Jakub Szymański** · [@03sjakub](https://github.com/03sjakub)

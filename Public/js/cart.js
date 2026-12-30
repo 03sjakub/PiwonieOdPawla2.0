@@ -195,6 +195,7 @@ document.addEventListener("DOMContentLoaded", function() {
             updateCartDisplay();
 
         } catch (e) {
+
             console.error(e);
             window.showMessage('connectionError');
         }
@@ -347,7 +348,7 @@ document.addEventListener("DOMContentLoaded", function() {
         }
     });
 
-    checkoutButton.addEventListener('click', async function() {
+    checkoutButton.addEventListener('click', function() {
 
         if (cartItems.length === 0) {
 
@@ -360,37 +361,7 @@ document.addEventListener("DOMContentLoaded", function() {
             return;
         }
 
-        try {
-            const res = await fetch(url('ajaxValidateOrder'), {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded'
-                }
-            });
-
-            const data = await res.json();
-
-            if (!data.success) {
-                return;
-            }
-
-            cartItems = data.cart.items || [];
-
-            totalPricePLN =
-                parseFloat(data.cart.totalPricePLN) || 0;
-
-            totalPriceEUR =
-                parseFloat(data.cart.totalPriceEUR) || 0;
-
-            saveCartToStorage();
-            updateCartDisplay();
-
-            window.location.href = url('zamowienie');
-
-        } catch (e) {
-            console.error('ajaxValidateOrder error:', e);
-            window.showMessage('connectionError');
-        }
+        window.location.href = url('zamowienie');
     });
     updateCartDisplay();
 });

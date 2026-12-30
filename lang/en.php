@@ -92,7 +92,7 @@ return [
         'home' => 'Home page',
     ],
     "home" => [
-        'title' => 'Peony roots straight from the field | Piwonie od Pawła',
+        'title' => 'Piwonie od Pawła',
 
         "slide1_alt" => "peonies growing in the field before cutting",
         "slide2_alt" => "peonies growing in the field before cutting",

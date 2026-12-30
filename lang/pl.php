@@ -94,7 +94,7 @@ return [
         'home' => 'Strona główna',
     ],
     "home" => [
-        'title' => 'Sadzonki piwonii prosto z plantacji | Piwonie od Pawła',
+        'title' => 'Piwonie od Pawła',
 
         "slide1_alt" => "widok na piwonie rosnące na polu przed ścięciem",
         "slide2_alt" => "widok na piwonie rosnące na polu przed ścięciem",
